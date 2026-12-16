@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="raven-bg" x1="12%" y1="6%" x2="88%" y2="94%">
+      <stop offset="0%" stop-color="#17223B"/>
+      <stop offset="52%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#050811"/>
+    </linearGradient>
+    <linearGradient id="raven-rim" x1="8%" y1="6%" x2="92%" y2="94%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.88"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="raven-wing" x1="12%" y1="18%" x2="92%" y2="86%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="52%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="raven-play" x1="20%" y1="15%" x2="88%" y2="88%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="60%" stop-color="#BAE6FD"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="raven-sheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian squircle chassis -->
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#raven-bg)" stroke="url(#raven-rim)" stroke-width="2.4"/>
+  <path d="M 36 10 L 92 10 C 106 10 118 22 118 36 L 118 52 C 88 42 40 44 10 56 L 10 36 C 10 22 22 10 36 10 Z" fill="url(#raven-sheen)"/>
+
+  <!-- Sweeping Raven wing arcs framing the luminous play prism -->
+  <path d="M 24 88 C 28 54 50 30 92 26 C 72 38 60 52 54 68 C 70 58 84 54 100 54 C 76 68 62 80 50 98 C 40 94 31 92 24 88 Z" fill="url(#raven-wing)" fill-opacity="0.24" stroke="url(#raven-wing)" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M 27 72 C 34 46 56 30 84 26" fill="none" stroke="#7DD3FC" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.72"/>
+
+  <!-- Precision luminous cinema play prism -->
+  <path d="M 52 43 L 88 64 L 52 85 Z" fill="url(#raven-play)" stroke="#E0F2FE" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M 55 48 L 81 64 L 55 64 Z" fill="#FFFFFF" fill-opacity="0.34"/>
+</svg>

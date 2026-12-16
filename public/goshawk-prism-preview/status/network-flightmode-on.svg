@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
+<defs>
+  <linearGradient id="air-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="air-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="air-g" x1="12%" y1="8%" x2="88%" y2="92%">
+    <stop offset="0%" stop-color="#CBEBFF" stop-opacity="0.50"/>
+    <stop offset="50%" stop-color="#3C6384" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#112233" stop-opacity="0.72"/>
+  </linearGradient>
+  <linearGradient id="air-dim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EA6C8" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#385874" stop-opacity="0.34"/>
+  </linearGradient>
+</defs>
+  
+    <path d="M 12 2.5 L 14.2 9.2 L 21 12 L 21 14.2 L 14.2 13 L 14.2 18 L 16.8 19.8 L 16.8 21.5 L 12 20.2 L 7.2 21.5 L 7.2 19.8 L 9.8 18 L 9.8 13 L 3 14.2 L 3 12 L 9.8 9.2 Z" fill="url(#air-g)"/>
+    <path d="M 12 2.5 L 14.2 9.2 L 21 12 L 21 14.2 L 14.2 13 L 14.2 18 L 16.8 19.8 L 16.8 21.5 L 12 20.2 L 7.2 21.5 L 7.2 19.8 L 9.8 18 L 9.8 13 L 3 14.2 L 3 12 L 9.8 9.2 Z" fill="none" stroke="url(#air-n)" stroke-width="3.65" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 12 2.5 L 14.2 9.2 L 21 12 L 21 14.2 L 14.2 13 L 14.2 18 L 16.8 19.8 L 16.8 21.5 L 12 20.2 L 7.2 21.5 L 7.2 19.8 L 9.8 18 L 9.8 13 L 3 14.2 L 3 12 L 9.8 9.2 Z" fill="none" stroke="url(#air-n)" stroke-width="2.23" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 12 2.5 L 14.2 9.2 L 21 12 L 21 14.2 L 14.2 13 L 14.2 18 L 16.8 19.8 L 16.8 21.5 L 12 20.2 L 7.2 21.5 L 7.2 19.8 L 9.8 18 L 9.8 13 L 3 14.2 L 3 12 L 9.8 9.2 Z" fill="none" stroke="url(#air-n)" stroke-width="1.35" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 12 2.5 L 14.2 9.2 L 21 12 L 21 14.2 L 14.2 13 L 14.2 18 L 16.8 19.8 L 16.8 21.5 L 12 20.2 L 7.2 21.5 L 7.2 19.8 L 9.8 18 L 9.8 13 L 3 14.2 L 3 12 L 9.8 9.2 Z" fill="none" stroke="#E8FFFF" stroke-width="0.46" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
+<defs>
+  <linearGradient id="dsctr-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="dsctr-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="dsctr-g" x1="12%" y1="8%" x2="88%" y2="92%">
+    <stop offset="0%" stop-color="#CBEBFF" stop-opacity="0.50"/>
+    <stop offset="50%" stop-color="#3C6384" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#112233" stop-opacity="0.72"/>
+  </linearGradient>
+  <linearGradient id="dsctr-dim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EA6C8" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#385874" stop-opacity="0.34"/>
+  </linearGradient>
+</defs>
+  
+    <path d="M 7.2 6.0 C 9.4 5.2 14.6 5.2 16.8 6.0 L 18.8 7.5 C 20.6 10.6 21.0 14.0 20.2 17.2 C 18.4 18.6 16.4 19.2 14.6 19.4 L 13.6 17.8 C 12.6 18.0 11.4 18.0 10.4 17.8 L 9.4 19.4 C 7.6 19.2 5.6 18.6 3.8 17.2 C 3.0 14.0 3.4 10.6 5.2 7.5 Z" fill="url(#dsctr-g)"/>
+    <path d="M 7.2 6.0 C 9.4 5.2 14.6 5.2 16.8 6.0 L 18.8 7.5 C 20.6 10.6 21.0 14.0 20.2 17.2 C 18.4 18.6 16.4 19.2 14.6 19.4 L 13.6 17.8 C 12.6 18.0 11.4 18.0 10.4 17.8 L 9.4 19.4 C 7.6 19.2 5.6 18.6 3.8 17.2 C 3.0 14.0 3.4 10.6 5.2 7.5 Z" fill="none" stroke="url(#dsctr-n)" stroke-width="3.65" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 7.2 6.0 C 9.4 5.2 14.6 5.2 16.8 6.0 L 18.8 7.5 C 20.6 10.6 21.0 14.0 20.2 17.2 C 18.4 18.6 16.4 19.2 14.6 19.4 L 13.6 17.8 C 12.6 18.0 11.4 18.0 10.4 17.8 L 9.4 19.4 C 7.6 19.2 5.6 18.6 3.8 17.2 C 3.0 14.0 3.4 10.6 5.2 7.5 Z" fill="none" stroke="url(#dsctr-n)" stroke-width="2.23" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 7.2 6.0 C 9.4 5.2 14.6 5.2 16.8 6.0 L 18.8 7.5 C 20.6 10.6 21.0 14.0 20.2 17.2 C 18.4 18.6 16.4 19.2 14.6 19.4 L 13.6 17.8 C 12.6 18.0 11.4 18.0 10.4 17.8 L 9.4 19.4 C 7.6 19.2 5.6 18.6 3.8 17.2 C 3.0 14.0 3.4 10.6 5.2 7.5 Z" fill="none" stroke="url(#dsctr-n)" stroke-width="1.35" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 7.2 6.0 C 9.4 5.2 14.6 5.2 16.8 6.0 L 18.8 7.5 C 20.6 10.6 21.0 14.0 20.2 17.2 C 18.4 18.6 16.4 19.2 14.6 19.4 L 13.6 17.8 C 12.6 18.0 11.4 18.0 10.4 17.8 L 9.4 19.4 C 7.6 19.2 5.6 18.6 3.8 17.2 C 3.0 14.0 3.4 10.6 5.2 7.5 Z" fill="none" stroke="#E8FFFF" stroke-width="0.46" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="9.2" cy="12.8" r="1.2" fill="none" stroke="url(#dsctr-n)" stroke-width="3.12" stroke-opacity="0.18"/>
+  <circle cx="9.2" cy="12.8" r="1.2" fill="none" stroke="url(#dsctr-n)" stroke-width="1.20" stroke-opacity="0.98"/>
+  <circle cx="9.2" cy="12.8" r="1.2" fill="none" stroke="#E8FFFF" stroke-width="0.45" stroke-opacity="0.86"/>
+    <circle cx="14.8" cy="12.8" r="1.2" fill="none" stroke="url(#dsctr-n)" stroke-width="3.12" stroke-opacity="0.18"/>
+  <circle cx="14.8" cy="12.8" r="1.2" fill="none" stroke="url(#dsctr-n)" stroke-width="1.20" stroke-opacity="0.98"/>
+  <circle cx="14.8" cy="12.8" r="1.2" fill="none" stroke="#E8FFFF" stroke-width="0.45" stroke-opacity="0.86"/>
+    
+</svg>

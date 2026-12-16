@@ -1,0 +1,265 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 320" width="360" height="320">
+  <defs>
+    <!-- Crisp 2px neon perimeter tube gradients -->
+    <linearGradient id="au-h" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#1E82FF"/>
+      <stop offset="50%" stop-color="#00DBFF"/>
+      <stop offset="100%" stop-color="#34FBA8"/>
+    </linearGradient>
+
+    <!-- Active window 16px outer background neon glow gradients (mathematically matched at all 4 corner joins) -->
+    <linearGradient id="glow-t" x1="0" y1="10" x2="0" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00D8FF" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#00D8FF" stop-opacity="0.06"/>
+      <stop offset="68%" stop-color="#00D8FF" stop-opacity="0.20"/>
+      <stop offset="88%" stop-color="#00E2FF" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#00ECFF" stop-opacity="0.62"/>
+    </linearGradient>
+    <linearGradient id="glow-b" x1="0" y1="106" x2="0" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00ECFF" stop-opacity="0.62"/>
+      <stop offset="12%" stop-color="#00E2FF" stop-opacity="0.42"/>
+      <stop offset="32%" stop-color="#00D8FF" stop-opacity="0.20"/>
+      <stop offset="65%" stop-color="#00D8FF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#00D8FF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="glow-l" x1="10" y1="0" x2="26" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E82FF" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#1E82FF" stop-opacity="0.08"/>
+      <stop offset="68%" stop-color="#1E82FF" stop-opacity="0.24"/>
+      <stop offset="88%" stop-color="#1E96FF" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#1EAEFF" stop-opacity="0.66"/>
+    </linearGradient>
+    <linearGradient id="glow-r" x1="86" y1="0" x2="102" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34FBA8" stop-opacity="0.66"/>
+      <stop offset="12%" stop-color="#2AF4B4" stop-opacity="0.46"/>
+      <stop offset="32%" stop-color="#20E8BE" stop-opacity="0.24"/>
+      <stop offset="65%" stop-color="#1AE0C4" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#1AE0C4" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Corner radial glows matching exact 10px rounded top corners (r=10..26) & crisp bottom corners (r=0..16) -->
+    <radialGradient id="glow-tl" cx="36" cy="36" r="26" gradientUnits="userSpaceOnUse">
+      <stop offset="38.5%" stop-color="#1EAEFF" stop-opacity="0.64"/>
+      <stop offset="48%" stop-color="#1E96FF" stop-opacity="0.44"/>
+      <stop offset="64%" stop-color="#1E88FF" stop-opacity="0.20"/>
+      <stop offset="82%" stop-color="#1E82FF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#1E82FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-tr" cx="76" cy="36" r="26" gradientUnits="userSpaceOnUse">
+      <stop offset="38.5%" stop-color="#34FBA8" stop-opacity="0.64"/>
+      <stop offset="48%" stop-color="#2AF4B4" stop-opacity="0.44"/>
+      <stop offset="64%" stop-color="#20E8BE" stop-opacity="0.20"/>
+      <stop offset="82%" stop-color="#1AE0C4" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#1AE0C4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-bl" cx="26" cy="106" r="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1EAEFF" stop-opacity="0.64"/>
+      <stop offset="18%" stop-color="#1E96FF" stop-opacity="0.42"/>
+      <stop offset="42%" stop-color="#1E88FF" stop-opacity="0.20"/>
+      <stop offset="70%" stop-color="#1E82FF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#1E82FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-br" cx="86" cy="106" r="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34FBA8" stop-opacity="0.64"/>
+      <stop offset="18%" stop-color="#2AF4B4" stop-opacity="0.42"/>
+      <stop offset="42%" stop-color="#20E8BE" stop-opacity="0.20"/>
+      <stop offset="70%" stop-color="#1AE0C4" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#1AE0C4" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Subtle dark ambient shadow for inactive windows (exact same 16px padding so windows never shift on focus) -->
+    <linearGradient id="sh-t" x1="0" y1="10" x2="0" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="65%" stop-color="#000000" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.34"/>
+    </linearGradient>
+    <linearGradient id="sh-b" x1="0" y1="106" x2="0" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.38"/>
+      <stop offset="40%" stop-color="#000000" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sh-l" x1="130" y1="0" x2="146" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="65%" stop-color="#000000" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.34"/>
+    </linearGradient>
+    <linearGradient id="sh-r" x1="206" y1="0" x2="222" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.34"/>
+      <stop offset="35%" stop-color="#000000" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="sh-tl" cx="156" cy="36" r="26" gradientUnits="userSpaceOnUse">
+      <stop offset="38.5%" stop-color="#000000" stop-opacity="0.34"/>
+      <stop offset="68%" stop-color="#000000" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sh-tr" cx="196" cy="36" r="26" gradientUnits="userSpaceOnUse">
+      <stop offset="38.5%" stop-color="#000000" stop-opacity="0.34"/>
+      <stop offset="68%" stop-color="#000000" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sh-bl" cx="146" cy="106" r="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.36"/>
+      <stop offset="45%" stop-color="#000000" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sh-br" cx="206" cy="106" r="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.36"/>
+      <stop offset="45%" stop-color="#000000" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Active Window Frame: 16px Translucent Background Neon Glow + 39px Seamless Glass Titlebar + 2px Crisp Neon Border -->
+  <!-- Grid: x = 10..36 (26px left), 36..76 (40px center), 76..102 (26px right); y = 10..65 (55px top), 65..96 (31px mid), 96..122 (26px bot) -->
+  <g id="decoration-topleft">
+    <rect x="10" y="10" width="26" height="55" fill="#000000" fill-opacity="0"/>
+    <!-- Outer corner radial neon bloom + left vertical continuation -->
+    <path d="M 10 10 L 36 10 L 36 26 A 10 10 0 0 0 26 36 L 10 36 Z" fill="url(#glow-tl)"/>
+    <rect x="10" y="36" width="16" height="29" fill="url(#glow-l)"/>
+    <!-- Rounded frosted dark glass corner + crisp 2px electric-blue border -->
+    <path d="M 36 26 A 10 10 0 0 0 26 36 L 26 65 L 36 65 Z" fill="#0B1522" fill-opacity="0.86"/>
+    <path d="M 36 26 A 10 10 0 0 0 26 36 L 26 65 L 28 65 L 28 36 A 8 8 0 0 1 36 28 Z" fill="#1E82FF" fill-opacity="0.98"/>
+  </g>
+  <g id="decoration-top">
+    <rect x="36" y="10" width="40" height="55" fill="#000000" fill-opacity="0"/>
+    <!-- Outer upward background neon bloom + color-matched inner aura -->
+    <rect x="36" y="10" width="40" height="16" fill="url(#glow-t)"/>
+    <rect x="36" y="21" width="40" height="5" fill="url(#au-h)" fill-opacity="0.22"/>
+    <rect x="36" y="24" width="40" height="2" fill="url(#au-h)" fill-opacity="0.42"/>
+    <!-- Seamless 39px glass titlebar + crisp 2px neon top tube -->
+    <rect x="36" y="26" width="40" height="39" fill="#0B1522" fill-opacity="0.86"/>
+    <rect x="36" y="26" width="40" height="2" fill="url(#au-h)" fill-opacity="0.98"/>
+  </g>
+  <g id="decoration-topright">
+    <rect x="76" y="10" width="26" height="55" fill="#000000" fill-opacity="0"/>
+    <!-- Outer corner radial neon bloom + right vertical continuation -->
+    <path d="M 76 10 L 102 10 L 102 36 L 86 36 A 10 10 0 0 0 76 26 Z" fill="url(#glow-tr)"/>
+    <rect x="86" y="36" width="16" height="29" fill="url(#glow-r)"/>
+    <!-- Rounded frosted dark glass corner + crisp 2px emerald-mint border -->
+    <path d="M 76 26 A 10 10 0 0 1 86 36 L 86 65 L 76 65 Z" fill="#0B1522" fill-opacity="0.86"/>
+    <path d="M 76 26 A 10 10 0 0 1 86 36 L 86 65 L 84 65 L 84 36 A 8 8 0 0 0 76 28 Z" fill="#34FBA8" fill-opacity="0.98"/>
+  </g>
+  <g id="decoration-left">
+    <rect x="10" y="65" width="26" height="31" fill="#000000" fill-opacity="0"/>
+    <rect x="10" y="65" width="16" height="31" fill="url(#glow-l)"/>
+    <rect x="26" y="65" width="2" height="31" fill="#1E82FF" fill-opacity="0.96"/>
+  </g>
+  <rect id="decoration-center" x="36" y="65" width="40" height="31" fill="#000000" fill-opacity="0"/>
+  <g id="decoration-right">
+    <rect x="76" y="65" width="26" height="31" fill="#000000" fill-opacity="0"/>
+    <rect x="86" y="65" width="16" height="31" fill="url(#glow-r)"/>
+    <rect x="84" y="65" width="2" height="31" fill="#34FBA8" fill-opacity="0.96"/>
+  </g>
+  <g id="decoration-bottomleft">
+    <rect x="10" y="96" width="26" height="26" fill="#000000" fill-opacity="0"/>
+    <rect x="10" y="96" width="16" height="10" fill="url(#glow-l)"/>
+    <rect x="10" y="106" width="16" height="16" fill="url(#glow-bl)"/>
+    <rect x="26" y="106" width="10" height="16" fill="url(#glow-b)"/>
+    <rect x="26" y="106" width="10" height="5" fill="#1E82FF" fill-opacity="0.22"/>
+    <rect x="26" y="106" width="10" height="2" fill="#1E82FF" fill-opacity="0.42"/>
+    <path d="M 26 96 L 28 96 L 28 104 L 36 104 L 36 106 L 26 106 Z" fill="#1E82FF" fill-opacity="0.96"/>
+  </g>
+  <g id="decoration-bottom">
+    <rect x="36" y="96" width="40" height="26" fill="#000000" fill-opacity="0"/>
+    <rect x="36" y="106" width="40" height="16" fill="url(#glow-b)"/>
+    <rect x="36" y="106" width="40" height="5" fill="url(#au-h)" fill-opacity="0.22"/>
+    <rect x="36" y="106" width="40" height="2" fill="url(#au-h)" fill-opacity="0.42"/>
+    <rect x="36" y="104" width="40" height="2" fill="url(#au-h)" fill-opacity="0.96"/>
+  </g>
+  <g id="decoration-bottomright">
+    <rect x="76" y="96" width="26" height="26" fill="#000000" fill-opacity="0"/>
+    <rect x="86" y="96" width="16" height="10" fill="url(#glow-r)"/>
+    <rect x="86" y="106" width="16" height="16" fill="url(#glow-br)"/>
+    <rect x="76" y="106" width="10" height="16" fill="url(#glow-b)"/>
+    <rect x="76" y="106" width="10" height="5" fill="#34FBA8" fill-opacity="0.22"/>
+    <rect x="76" y="106" width="10" height="2" fill="#34FBA8" fill-opacity="0.42"/>
+    <path d="M 84 96 L 86 96 L 86 106 L 76 106 L 76 104 L 84 104 Z" fill="#34FBA8" fill-opacity="0.96"/>
+  </g>
+
+  <!-- Inactive Window Frame: Calm Dark Shadow (same 16px padding) + Subtle Frosted Steel-Cyan 2px Border -->
+  <!-- Grid: x = 130..156 (26), 156..196 (40), 196..222 (26); y = 10..65 (55), 65..96 (31), 96..122 (26) -->
+  <g id="decoration-inactive-topleft">
+    <rect x="130" y="10" width="26" height="55" fill="#000000" fill-opacity="0"/>
+    <path d="M 130 10 L 156 10 L 156 26 A 10 10 0 0 0 146 36 L 130 36 Z" fill="url(#sh-tl)"/>
+    <rect x="130" y="36" width="16" height="29" fill="url(#sh-l)"/>
+    <path d="M 156 26 A 10 10 0 0 0 146 36 L 146 65 L 156 65 Z" fill="#0A131E" fill-opacity="0.78"/>
+    <path d="M 156 26 A 10 10 0 0 0 146 36 L 146 65 L 148 65 L 148 36 A 8 8 0 0 1 156 28 Z" fill="#2A6C96" fill-opacity="0.58"/>
+  </g>
+  <g id="decoration-inactive-top">
+    <rect x="156" y="10" width="40" height="55" fill="#000000" fill-opacity="0"/>
+    <rect x="156" y="10" width="40" height="16" fill="url(#sh-t)"/>
+    <rect x="156" y="26" width="40" height="39" fill="#0A131E" fill-opacity="0.78"/>
+    <rect x="156" y="26" width="40" height="2" fill="#2A6C96" fill-opacity="0.58"/>
+  </g>
+  <g id="decoration-inactive-topright">
+    <rect x="196" y="10" width="26" height="55" fill="#000000" fill-opacity="0"/>
+    <path d="M 196 10 L 222 10 L 222 36 L 206 36 A 10 10 0 0 0 196 26 Z" fill="url(#sh-tr)"/>
+    <rect x="206" y="36" width="16" height="29" fill="url(#sh-r)"/>
+    <path d="M 196 26 A 10 10 0 0 1 206 36 L 206 65 L 196 65 Z" fill="#0A131E" fill-opacity="0.78"/>
+    <path d="M 196 26 A 10 10 0 0 1 206 36 L 206 65 L 204 65 L 204 36 A 8 8 0 0 0 196 28 Z" fill="#2A6C96" fill-opacity="0.58"/>
+  </g>
+  <g id="decoration-inactive-left">
+    <rect x="130" y="65" width="26" height="31" fill="#000000" fill-opacity="0"/>
+    <rect x="130" y="65" width="16" height="31" fill="url(#sh-l)"/>
+    <rect x="146" y="65" width="2" height="31" fill="#2A6C96" fill-opacity="0.52"/>
+  </g>
+  <rect id="decoration-inactive-center" x="156" y="65" width="40" height="31" fill="#000000" fill-opacity="0"/>
+  <g id="decoration-inactive-right">
+    <rect x="196" y="65" width="26" height="31" fill="#000000" fill-opacity="0"/>
+    <rect x="206" y="65" width="16" height="31" fill="url(#sh-r)"/>
+    <rect x="204" y="65" width="2" height="31" fill="#2A6C96" fill-opacity="0.52"/>
+  </g>
+  <g id="decoration-inactive-bottomleft">
+    <rect x="130" y="96" width="26" height="26" fill="#000000" fill-opacity="0"/>
+    <rect x="130" y="96" width="16" height="10" fill="url(#sh-l)"/>
+    <rect x="130" y="106" width="16" height="16" fill="url(#sh-bl)"/>
+    <rect x="146" y="106" width="10" height="16" fill="url(#sh-b)"/>
+    <path d="M 146 96 L 148 96 L 148 104 L 156 104 L 156 106 L 146 106 Z" fill="#2A6C96" fill-opacity="0.52"/>
+  </g>
+  <g id="decoration-inactive-bottom">
+    <rect x="156" y="96" width="40" height="26" fill="#000000" fill-opacity="0"/>
+    <rect x="156" y="106" width="40" height="16" fill="url(#sh-b)"/>
+    <rect x="156" y="104" width="40" height="2" fill="#2A6C96" fill-opacity="0.52"/>
+  </g>
+  <g id="decoration-inactive-bottomright">
+    <rect x="196" y="96" width="26" height="26" fill="#000000" fill-opacity="0"/>
+    <rect x="206" y="96" width="16" height="10" fill="url(#sh-r)"/>
+    <rect x="206" y="106" width="16" height="16" fill="url(#sh-br)"/>
+    <rect x="196" y="106" width="10" height="16" fill="url(#sh-b)"/>
+    <path d="M 204 96 L 206 96 L 206 106 L 196 106 L 196 104 L 204 104 Z" fill="#2A6C96" fill-opacity="0.52"/>
+  </g>
+
+  <!-- Maximized Frame (Flush 39px square titlebar, zero padding + clean 2px neon accent along top edge) -->
+  <g id="decoration-maximized-center">
+    <rect x="256" y="10" width="40" height="39" fill="#0B1522" fill-opacity="0.90"/>
+    <rect x="256" y="10" width="40" height="2" fill="url(#au-h)" fill-opacity="0.98"/>
+  </g>
+  <g id="decoration-maximized-inactive-center">
+    <rect x="256" y="58" width="40" height="39" fill="#0A131E" fill-opacity="0.82"/>
+    <rect x="256" y="58" width="40" height="2" fill="#2A6C96" fill-opacity="0.55"/>
+  </g>
+
+  <!-- Exact Matching 10px Rounded KWin Blur Mask (blurs ONLY the glass titlebar — NEVER blurs the 16px outer neon glow!) -->
+  <g id="mask-topleft">
+    <rect x="10" y="150" width="26" height="55" fill="#000000" fill-opacity="0"/>
+    <path d="M 36 166 A 10 10 0 0 0 26 176 L 26 205 L 36 205 Z" fill="#000000"/>
+  </g>
+  <g id="mask-top">
+    <rect x="36" y="150" width="40" height="55" fill="#000000" fill-opacity="0"/>
+    <rect x="36" y="166" width="40" height="39" fill="#000000"/>
+  </g>
+  <g id="mask-topright">
+    <rect x="76" y="150" width="26" height="55" fill="#000000" fill-opacity="0"/>
+    <path d="M 76 166 A 10 10 0 0 1 86 176 L 86 205 L 76 205 Z" fill="#000000"/>
+  </g>
+  <rect id="mask-left" x="10" y="205" width="26" height="31" fill="#000000" fill-opacity="0"/>
+  <rect id="mask-center" x="36" y="205" width="40" height="31" fill="#000000" fill-opacity="0"/>
+  <rect id="mask-right" x="76" y="205" width="26" height="31" fill="#000000" fill-opacity="0"/>
+  <rect id="mask-bottomleft" x="10" y="236" width="26" height="26" fill="#000000" fill-opacity="0"/>
+  <rect id="mask-bottom" x="36" y="236" width="40" height="26" fill="#000000" fill-opacity="0"/>
+  <rect id="mask-bottomright" x="76" y="236" width="26" height="26" fill="#000000" fill-opacity="0"/>
+
+  <!-- CRITICAL: Stretch borders smoothly without tiling seams or stripes -->
+  <rect id="hint-stretch-borders" x="256" y="150" width="4" height="4" fill="#00ff00"/>
+</svg>

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Lyrebird Music Library and Player">
+  <defs>
+    <linearGradient id="lb-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1B34"/>
+      <stop offset="52%" stop-color="#061022"/>
+      <stop offset="100%" stop-color="#030812"/>
+    </linearGradient>
+    <radialGradient id="lb-aura" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#00D4FF" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#1E82FF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#030812" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lb-border" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7DF2FF" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#00C8FF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#1E6CFF" stop-opacity="0.75"/>
+    </linearGradient>
+    <linearGradient id="lb-vinyl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10294C"/>
+      <stop offset="48%" stop-color="#071326"/>
+      <stop offset="100%" stop-color="#0C203C"/>
+    </linearGradient>
+    <linearGradient id="lb-neon-left" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#B8FAFF"/>
+      <stop offset="45%" stop-color="#00D4FF"/>
+      <stop offset="100%" stop-color="#1E7BFF"/>
+    </linearGradient>
+    <linearGradient id="lb-neon-right" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1E7BFF"/>
+      <stop offset="52%" stop-color="#00C8FF"/>
+      <stop offset="100%" stop-color="#B8FAFF"/>
+    </linearGradient>
+    <filter id="lb-glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="lb-soft-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Outer Rounded Frosted Obsidian Squircle -->
+  <rect x="10" y="10" width="236" height="236" rx="56" fill="url(#lb-bg)"/>
+  <rect x="10" y="10" width="236" height="236" rx="56" fill="url(#lb-aura)"/>
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="none" stroke="url(#lb-border)" stroke-width="4" filter="url(#lb-soft-glow)"/>
+
+  <!-- Subtle Luminous Vinyl Record Disc Behind Lyre -->
+  <circle cx="128" cy="130" r="82" fill="url(#lb-vinyl)" stroke="#00C8FF" stroke-opacity="0.35" stroke-width="2"/>
+  <circle cx="128" cy="130" r="68" fill="none" stroke="#38BDF8" stroke-opacity="0.22" stroke-width="1.5"/>
+  <circle cx="128" cy="130" r="54" fill="none" stroke="#38BDF8" stroke-opacity="0.18" stroke-width="1.5"/>
+  <circle cx="128" cy="130" r="40" fill="none" stroke="#38BDF8" stroke-opacity="0.16" stroke-width="1.5"/>
+
+  <!-- Soft Shadow Under Lyre -->
+  <path d="M84 62 C52 96 54 156 96 184 L160 184 C202 156 204 96 172 62" fill="none" stroke="#00122A" stroke-opacity="0.7" stroke-width="18" stroke-linecap="round"/>
+
+  <!-- Left Curved Lyre / Tail Feather Arm (Glowing Ice-Cyan to Electric Blue) -->
+  <path d="M86 58 C56 90 58 152 98 180 L128 184" fill="none" stroke="url(#lb-neon-left)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" filter="url(#lb-glow)"/>
+  <path d="M86 58 C95 50 105 54 103 65 C101 73 91 75 85 70" fill="none" stroke="#C8FAFF" stroke-width="6" stroke-linecap="round" filter="url(#lb-soft-glow)"/>
+
+  <!-- Right Curved Lyre / Tail Feather Arm (Electric Blue to Glowing Ice-Cyan) -->
+  <path d="M170 58 C200 90 198 152 158 180 L128 184" fill="none" stroke="url(#lb-neon-right)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" filter="url(#lb-glow)"/>
+  <path d="M170 58 C161 50 151 54 153 65 C155 73 165 75 171 70" fill="none" stroke="#C8FAFF" stroke-width="6" stroke-linecap="round" filter="url(#lb-soft-glow)"/>
+
+  <!-- Lyre Crossbar -->
+  <line x1="94" y1="86" x2="162" y2="86" stroke="#D6F8FF" stroke-width="6" stroke-linecap="round" filter="url(#lb-soft-glow)"/>
+
+  <!-- Acoustic Soundwave / Lyre Strings Inside -->
+  <line x1="108" y1="88" x2="108" y2="178" stroke="#38BDF8" stroke-width="4" stroke-linecap="round" stroke-opacity="0.92"/>
+  <line x1="121" y1="88" x2="121" y2="180" stroke="#E8FBFF" stroke-width="4.5" stroke-linecap="round" filter="url(#lb-soft-glow)"/>
+  <line x1="135" y1="88" x2="135" y2="180" stroke="#E8FBFF" stroke-width="4.5" stroke-linecap="round" filter="url(#lb-soft-glow)"/>
+  <line x1="148" y1="88" x2="148" y2="178" stroke="#00E0FF" stroke-width="4" stroke-linecap="round" stroke-opacity="0.92"/>
+
+  <!-- Central Sound Resonator / Bridge Jewel -->
+  <rect x="96" y="174" width="64" height="16" rx="8" fill="#E8FBFF" filter="url(#lb-soft-glow)"/>
+  <rect x="106" y="178" width="44" height="8" rx="4" fill="#06142B"/>
+  <circle cx="128" cy="132" r="14" fill="#06142B" stroke="#00E0FF" stroke-width="4.5" filter="url(#lb-glow)"/>
+  <circle cx="128" cy="132" r="5" fill="#E8FBFF"/>
+</svg>

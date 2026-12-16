@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="sses-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="sses-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="sses-nv" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#34FBA8"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#1E82FF"/>
+  </linearGradient>
+  <linearGradient id="sses-g" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#9AC6E6" stop-opacity="0.50"/>
+    <stop offset="48%" stop-color="#2D4C6A" stop-opacity="0.62"/>
+    <stop offset="100%" stop-color="#0D1D2E" stop-opacity="0.84"/>
+  </linearGradient>
+  <linearGradient id="sses-gl" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#D6EEFF" stop-opacity="0.56"/>
+    <stop offset="45%" stop-color="#6A95B8" stop-opacity="0.34"/>
+    <stop offset="100%" stop-color="#182C42" stop-opacity="0.66"/>
+  </linearGradient>
+  <linearGradient id="sses-b" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#EBF8FF" stop-opacity="0.88"/>
+    <stop offset="48%" stop-color="#7AC6EE" stop-opacity="0.44"/>
+    <stop offset="100%" stop-color="#34FBA8" stop-opacity="0.66"/>
+  </linearGradient>
+  <linearGradient id="sses-s" x1="0%" y1="0%" x2="65%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.44"/>
+    <stop offset="50%" stop-color="#C2E9FF" stop-opacity="0.12"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+  
+    <ellipse cx="64" cy="116" rx="38" ry="5" fill="#040B14" fill-opacity="0.34"/>
+    <circle cx="64" cy="62" r="46" fill="url(#sses-g)" stroke="url(#sses-b)" stroke-width="1.8"/>
+    <circle cx="64" cy="62" r="46" fill="none" stroke="url(#sses-n)" stroke-width="8.4" stroke-opacity="0.16"/>
+  <circle cx="64" cy="62" r="46" fill="none" stroke="url(#sses-n)" stroke-width="4.8" stroke-opacity="0.36"/>
+  <circle cx="64" cy="62" r="46" fill="none" stroke="url(#sses-n)" stroke-width="2.4" stroke-opacity="0.98"/>
+  <circle cx="64" cy="62" r="46" fill="none" stroke="#E8FFFF" stroke-width="0.85" stroke-opacity="0.84"/>
+    <path d="M 64 30 L 64 62" fill="none" stroke="url(#sses-nv)" stroke-width="11.9" stroke-opacity="0.16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 30 L 64 62" fill="none" stroke="url(#sses-nv)" stroke-width="6.8" stroke-opacity="0.36" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 30 L 64 62" fill="none" stroke="url(#sses-nv)" stroke-width="3.4" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 30 L 64 62" fill="none" stroke="#E8FFFF" stroke-width="1.19" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 44 42 A 28 28 0 1 0 84 42" fill="none" stroke="url(#sses-n)" stroke-width="11.2" stroke-opacity="0.16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 42 A 28 28 0 1 0 84 42" fill="none" stroke="url(#sses-n)" stroke-width="6.4" stroke-opacity="0.36" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 42 A 28 28 0 1 0 84 42" fill="none" stroke="url(#sses-n)" stroke-width="3.2" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 42 A 28 28 0 1 0 84 42" fill="none" stroke="#E8FFFF" stroke-width="1.12" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

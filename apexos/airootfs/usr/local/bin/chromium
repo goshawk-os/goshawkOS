@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Goshawk OS: Chromium is an internal engine for Aegis Browser.
+exec /usr/local/bin/aegis "$@"

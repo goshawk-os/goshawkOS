@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Raven Media Player — Universal Sleek Obsidian-Glass Media Player for Goshawk OS
+# Powered by libmpv OpenGL Render API (vo=libmpv) / FFmpeg + PyQt6
+# ==============================================================================
+set -euo pipefail
+
+# Resolve Raven library directory (system install or local checkout)
+if [[ -f "/usr/local/lib/raven/raven_app.py" ]]; then
+  RAVEN_LIB="/usr/local/lib/raven"
+elif [[ -f "${HOME}/.local/lib/raven/raven_app.py" ]]; then
+  RAVEN_LIB="${HOME}/.local/lib/raven"
+else
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  RAVEN_LIB="${SCRIPT_DIR}/../lib/raven"
+fi
+
+if [[ ! -f "${RAVEN_LIB}/raven_app.py" ]]; then
+  echo "Error: Raven application files not found in ${RAVEN_LIB}." >&2
+  exit 1
+fi
+
+# libmpv requires C numeric locale for deterministic option & filter parsing
+export LC_NUMERIC=C
+
+exec python3 "${RAVEN_LIB}/raven_app.py" "$@"

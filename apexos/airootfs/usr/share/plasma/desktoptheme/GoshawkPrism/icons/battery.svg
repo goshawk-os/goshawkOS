@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 462 22" width="462" height="22">
+  <defs>
+    <linearGradient id="pt-n" x1="8%" y1="92%" x2="92%" y2="8%">
+      <stop offset="0%" stop-color="#1E82FF"/>
+      <stop offset="50%" stop-color="#00DBFF"/>
+      <stop offset="100%" stop-color="#34FBA8"/>
+    </linearGradient>
+    <linearGradient id="pt-g" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#A8E4FF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0E2236" stop-opacity="0.72"/>
+    </linearGradient>
+  </defs>
+  <g id="Battery">
+    <rect x="0" y="0" width="22" height="22" fill="none"/>
+    <rect x="2.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="#FF648C" stroke-width="1.45"/>
+    <rect x="17.5" y="8.8" width="2" height="4.4" rx="0.8" fill="#FF648C"/>
+    
+    
+  </g>
+  <g id="Fill100">
+    <rect x="22" y="0" width="22" height="22" fill="none"/>
+    <rect x="26.2" y="8.0" width="11" height="6.0" rx="1" fill="url(#pt-n)"/>
+  </g>
+  <g id="Fill80">
+    <rect x="44" y="0" width="22" height="22" fill="none"/>
+    <rect x="48.2" y="8.0" width="9" height="6.0" rx="1" fill="url(#pt-n)"/>
+  </g>
+  <g id="Fill60">
+    <rect x="66" y="0" width="22" height="22" fill="none"/>
+    <rect x="70.2" y="8.0" width="7" height="6.0" rx="1" fill="url(#pt-n)"/>
+  </g>
+  <g id="Fill40">
+    <rect x="88" y="0" width="22" height="22" fill="none"/>
+    <rect x="92.2" y="8.0" width="5" height="6.0" rx="1" fill="#00DBFF"/>
+  </g>
+  <g id="Fill20">
+    <rect x="110" y="0" width="22" height="22" fill="none"/>
+    <rect x="114.2" y="8.0" width="3" height="6.0" rx="1" fill="#FF648C"/>
+  </g>
+  <g id="AcAdapter">
+    <rect x="132" y="0" width="22" height="22" fill="none"/>
+    <path d="M 143.2 4.2 L 139.2 11.5 L 142.8 11.5 L 141.2 17.8 L 146.8 10.2 L 143 10.2 Z" fill="#34FBA8" stroke="#081422" stroke-width="0.6"/>
+  </g>
+  <g id="Unavailable">
+    <rect x="154" y="0" width="22" height="22" fill="none"/>
+    <path d="M 160 6 L 170 16 M 170 6 L 160 16" stroke="#FF648C" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+  <g id="battery-100">
+    <rect x="176" y="0" width="22" height="22" fill="none"/>
+    <rect x="178.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="193.5" y="8.8" width="2" height="4.4" rx="0.8" fill="url(#pt-n)"/>
+    <rect x="180.2" y="8.0" width="11" height="6.0" rx="1" fill="url(#pt-n)" fill-opacity="0.88"/>
+    
+  </g>
+  <g id="battery-080">
+    <rect x="198" y="0" width="22" height="22" fill="none"/>
+    <rect x="200.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="215.5" y="8.8" width="2" height="4.4" rx="0.8" fill="url(#pt-n)"/>
+    <rect x="202.2" y="8.0" width="9" height="6.0" rx="1" fill="url(#pt-n)" fill-opacity="0.88"/>
+    
+  </g>
+  <g id="battery-060">
+    <rect x="220" y="0" width="22" height="22" fill="none"/>
+    <rect x="222.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="237.5" y="8.8" width="2" height="4.4" rx="0.8" fill="url(#pt-n)"/>
+    <rect x="224.2" y="8.0" width="7" height="6.0" rx="1" fill="url(#pt-n)" fill-opacity="0.88"/>
+    
+  </g>
+  <g id="battery-040">
+    <rect x="242" y="0" width="22" height="22" fill="none"/>
+    <rect x="244.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="259.5" y="8.8" width="2" height="4.4" rx="0.8" fill="url(#pt-n)"/>
+    <rect x="246.2" y="8.0" width="4" height="6.0" rx="1" fill="url(#pt-n)" fill-opacity="0.88"/>
+    
+  </g>
+  <g id="battery-020">
+    <rect x="264" y="0" width="22" height="22" fill="none"/>
+    <rect x="266.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="#FF648C" stroke-width="1.45"/>
+    <rect x="281.5" y="8.8" width="2" height="4.4" rx="0.8" fill="#FF648C"/>
+    <rect x="268.2" y="8.0" width="2" height="6.0" rx="1" fill="#FF648C" fill-opacity="0.88"/>
+    
+  </g>
+  <g id="battery-000">
+    <rect x="286" y="0" width="22" height="22" fill="none"/>
+    <rect x="288.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="#FF648C" stroke-width="1.45"/>
+    <rect x="303.5" y="8.8" width="2" height="4.4" rx="0.8" fill="#FF648C"/>
+    
+    
+  </g>
+  <g id="battery-100-charging">
+    <rect x="308" y="0" width="22" height="22" fill="none"/>
+    <rect x="310.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="325.5" y="8.8" width="2" height="4.4" rx="0.8" fill="url(#pt-n)"/>
+    <rect x="312.2" y="8.0" width="11" height="6.0" rx="1" fill="url(#pt-n)" fill-opacity="0.88"/>
+    <path d="M 318.8 6.6 L 316.2 11.2 L 318.6 11.2 L 317.2 15.4 L 320.6 10.4 L 318.2 10.4 Z" fill="#FFFFFF"/>
+  </g>
+  <g id="battery-080-charging">
+    <rect x="330" y="0" width="22" height="22" fill="none"/>
+    <rect x="332.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="347.5" y="8.8" width="2" height="4.4" rx="0.8" fill="url(#pt-n)"/>
+    <rect x="334.2" y="8.0" width="9" height="6.0" rx="1" fill="url(#pt-n)" fill-opacity="0.88"/>
+    <path d="M 340.8 6.6 L 338.2 11.2 L 340.6 11.2 L 339.2 15.4 L 342.6 10.4 L 340.2 10.4 Z" fill="#FFFFFF"/>
+  </g>
+  <g id="battery-060-charging">
+    <rect x="352" y="0" width="22" height="22" fill="none"/>
+    <rect x="354.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="369.5" y="8.8" width="2" height="4.4" rx="0.8" fill="url(#pt-n)"/>
+    <rect x="356.2" y="8.0" width="7" height="6.0" rx="1" fill="url(#pt-n)" fill-opacity="0.88"/>
+    <path d="M 362.8 6.6 L 360.2 11.2 L 362.6 11.2 L 361.2 15.4 L 364.6 10.4 L 362.2 10.4 Z" fill="#FFFFFF"/>
+  </g>
+  <g id="battery-040-charging">
+    <rect x="374" y="0" width="22" height="22" fill="none"/>
+    <rect x="376.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="391.5" y="8.8" width="2" height="4.4" rx="0.8" fill="url(#pt-n)"/>
+    <rect x="378.2" y="8.0" width="4" height="6.0" rx="1" fill="url(#pt-n)" fill-opacity="0.88"/>
+    <path d="M 384.8 6.6 L 382.2 11.2 L 384.6 11.2 L 383.2 15.4 L 386.6 10.4 L 384.2 10.4 Z" fill="#FFFFFF"/>
+  </g>
+  <g id="battery-020-charging">
+    <rect x="396" y="0" width="22" height="22" fill="none"/>
+    <rect x="398.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="#FF648C" stroke-width="1.45"/>
+    <rect x="413.5" y="8.8" width="2" height="4.4" rx="0.8" fill="#FF648C"/>
+    <rect x="400.2" y="8.0" width="2" height="6.0" rx="1" fill="#FF648C" fill-opacity="0.88"/>
+    <path d="M 406.8 6.6 L 404.2 11.2 L 406.6 11.2 L 405.2 15.4 L 408.6 10.4 L 406.2 10.4 Z" fill="#FFFFFF"/>
+  </g>
+  <g id="battery-full">
+    <rect x="418" y="0" width="22" height="22" fill="none"/>
+    <rect x="420.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="435.5" y="8.8" width="2" height="4.4" rx="0.8" fill="url(#pt-n)"/>
+    <rect x="422.2" y="8.0" width="11" height="6.0" rx="1" fill="url(#pt-n)" fill-opacity="0.88"/>
+    
+  </g>
+  <g id="battery-charging">
+    <rect x="440" y="0" width="22" height="22" fill="none"/>
+    <rect x="442.5" y="6.2" width="14.5" height="9.6" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="457.5" y="8.8" width="2" height="4.4" rx="0.8" fill="url(#pt-n)"/>
+    <rect x="444.2" y="8.0" width="9" height="6.0" rx="1" fill="url(#pt-n)" fill-opacity="0.88"/>
+    <path d="M 450.8 6.6 L 448.2 11.2 L 450.6 11.2 L 449.2 15.4 L 452.6 10.4 L 450.2 10.4 Z" fill="#FFFFFF"/>
+  </g>
+</svg>

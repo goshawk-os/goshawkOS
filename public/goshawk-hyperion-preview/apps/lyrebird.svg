@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="lyrebird-amber" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#FF5E00"/>
+    <stop offset="52%" stop-color="#FFB020"/>
+    <stop offset="100%" stop-color="#FFE49E"/>
+  </linearGradient>
+  <linearGradient id="lyrebird-amber-h" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#FF6A00"/>
+    <stop offset="55%" stop-color="#FFB020"/>
+    <stop offset="100%" stop-color="#FFE8A8"/>
+  </linearGradient>
+  <linearGradient id="lyrebird-ion" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#F0FBFF"/>
+    <stop offset="48%" stop-color="#7CE8FF"/>
+    <stop offset="100%" stop-color="#2A8CFF"/>
+  </linearGradient>
+  <linearGradient id="lyrebird-hull" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#1E273A" stop-opacity="0.95"/>
+    <stop offset="46%" stop-color="#101522" stop-opacity="0.96"/>
+    <stop offset="100%" stop-color="#07090F" stop-opacity="0.98"/>
+  </linearGradient>
+  <linearGradient id="lyrebird-hull-light" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#2B3952" stop-opacity="0.9"/>
+    <stop offset="50%" stop-color="#141C2B" stop-opacity="0.92"/>
+    <stop offset="100%" stop-color="#090D16" stop-opacity="0.96"/>
+  </linearGradient>
+  <linearGradient id="lyrebird-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#C6E4FF" stop-opacity="0.72"/>
+    <stop offset="45%" stop-color="#4B6284" stop-opacity="0.52"/>
+    <stop offset="100%" stop-color="#FFB020" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="lyrebird-sheen" x1="0%" y1="0%" x2="60%" y2="100%">
+    <stop offset="0%" stop-color="#D8EEFF" stop-opacity="0.22"/>
+    <stop offset="50%" stop-color="#7CE8FF" stop-opacity="0.06"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="lyrebird-core-glow" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFB020" stop-opacity="0.22"/>
+    <stop offset="60%" stop-color="#FF6A00" stop-opacity="0.06"/>
+    <stop offset="100%" stop-color="#FF6A00" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+  
+  <ellipse cx="64" cy="121" rx="40" ry="4.5" fill="#000000" fill-opacity="0.45"/>
+  <path d="M 28 12 L 100 12 L 116 28 L 116 100 L 100 116 L 28 116 L 12 100 L 12 28 Z" fill="url(#lyrebird-hull)" stroke="url(#lyrebird-rim)" stroke-width="1.8"/>
+  <circle cx="64" cy="64" r="42" fill="url(#lyrebird-core-glow)"/>
+  <path d="M 28 14 L 100 14 L 114 28 L 114 52 L 14 70 L 14 28 Z" fill="url(#lyrebird-sheen)"/>
+  <path d="M 32 18 L 96 18 L 110 32 L 110 96 L 96 110 L 32 110 L 18 96 L 18 32 Z" fill="none" stroke="#7CE8FF" stroke-width="0.9" stroke-opacity="0.22"/>
+  <path d="M 24 64 L 30 64 M 98 64 L 104 64 M 64 24 L 64 30 M 64 98 L 64 104" fill="none" stroke="#7CE8FF" stroke-width="1.1" stroke-opacity="0.3"/>
+  
+  <path d="M 28 12 L 42 12 M 12 28 L 12 42" fill="none" stroke="#7CE8FF" stroke-width="2.4" stroke-opacity="0.95"/>
+  <path d="M 100 116 L 86 116 M 116 100 L 116 86" fill="none" stroke="#7CE8FF" stroke-width="2.4" stroke-opacity="0.95"/>
+  <path d="M 86 12 L 100 12 L 116 28 L 116 42" fill="none" stroke="#7CE8FF" stroke-width="1.3" stroke-opacity="0.55"/>
+  <path d="M 12 86 L 12 100 L 28 116 L 42 116" fill="none" stroke="#7CE8FF" stroke-width="1.3" stroke-opacity="0.55"/>
+  
+  <path d="M 32 64 L 32 54 L 32 74 M 44 64 L 44 42 L 44 86 M 56 64 L 56 32 L 56 96 M 68 64 L 68 46 L 68 82 M 80 64 L 80 36 L 80 92 M 92 64 L 92 52 L 92 76" fill="none" stroke="url(#lyrebird-amber)" stroke-width="10.8" stroke-opacity="0.14" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 32 64 L 32 54 L 32 74 M 44 64 L 44 42 L 44 86 M 56 64 L 56 32 L 56 96 M 68 64 L 68 46 L 68 82 M 80 64 L 80 36 L 80 92 M 92 64 L 92 52 L 92 76" fill="none" stroke="url(#lyrebird-amber)" stroke-width="6.0" stroke-opacity="0.32" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 32 64 L 32 54 L 32 74 M 44 64 L 44 42 L 44 86 M 56 64 L 56 32 L 56 96 M 68 64 L 68 46 L 68 82 M 80 64 L 80 36 L 80 92 M 92 64 L 92 52 L 92 76" fill="none" stroke="url(#lyrebird-amber)" stroke-width="3" stroke-opacity="0.98" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 32 64 L 32 54 L 32 74 M 44 64 L 44 42 L 44 86 M 56 64 L 56 32 L 56 96 M 68 64 L 68 46 L 68 82 M 80 64 L 80 36 L 80 92 M 92 64 L 92 52 L 92 76" fill="none" stroke="#FFF4D4" stroke-width="1.02" stroke-opacity="0.86" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 26 64 L 102 64" fill="none" stroke="url(#lyrebird-ion)" stroke-width="5.4" stroke-opacity="0.14" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 26 64 L 102 64" fill="none" stroke="url(#lyrebird-ion)" stroke-width="3.0" stroke-opacity="0.32" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 26 64 L 102 64" fill="none" stroke="url(#lyrebird-ion)" stroke-width="1.5" stroke-opacity="0.98" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 26 64 L 102 64" fill="none" stroke="#F2FDFF" stroke-width="0.85" stroke-opacity="0.86" stroke-linecap="square" stroke-linejoin="miter"/>
+  
+  
+</svg>

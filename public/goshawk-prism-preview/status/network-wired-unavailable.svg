@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
+<defs>
+  <linearGradient id="wiredx-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="wiredx-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="wiredx-g" x1="12%" y1="8%" x2="88%" y2="92%">
+    <stop offset="0%" stop-color="#CBEBFF" stop-opacity="0.50"/>
+    <stop offset="50%" stop-color="#3C6384" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#112233" stop-opacity="0.72"/>
+  </linearGradient>
+  <linearGradient id="wiredx-dim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EA6C8" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#385874" stop-opacity="0.34"/>
+  </linearGradient>
+</defs>
+  
+    <rect x="4" y="4" width="16" height="12.5" rx="2.5" fill="url(#wiredx-g)"/>
+    <path d="M 6.5 4 L 17.5 4 C 19 4 20 5 20 6.5 L 20 14 C 20 15.5 19 16.5 17.5 16.5 L 14.5 16.5 L 14.5 19.5 L 9.5 19.5 L 9.5 16.5 L 6.5 16.5 C 5 16.5 4 15.5 4 14 L 4 6.5 C 4 5 5 4 6.5 4 Z" fill="none" stroke="url(#wiredx-dim)" stroke-width="1.4"/>
+    <path d="M 4 4 L 20 20" fill="none" stroke="url(#wiredx-nh)" stroke-width="4.32" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 4 4 L 20 20" fill="none" stroke="url(#wiredx-nh)" stroke-width="2.64" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 4 4 L 20 20" fill="none" stroke="url(#wiredx-nh)" stroke-width="1.60" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 4 4 L 20 20" fill="none" stroke="#E8FFFF" stroke-width="0.54" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

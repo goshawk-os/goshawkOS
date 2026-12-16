@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="dtab-amber" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#FF5E00"/>
+    <stop offset="52%" stop-color="#FFB020"/>
+    <stop offset="100%" stop-color="#FFE49E"/>
+  </linearGradient>
+  <linearGradient id="dtab-amber-h" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#FF6A00"/>
+    <stop offset="55%" stop-color="#FFB020"/>
+    <stop offset="100%" stop-color="#FFE8A8"/>
+  </linearGradient>
+  <linearGradient id="dtab-ion" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#F0FBFF"/>
+    <stop offset="48%" stop-color="#7CE8FF"/>
+    <stop offset="100%" stop-color="#2A8CFF"/>
+  </linearGradient>
+  <linearGradient id="dtab-hull" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#1E273A" stop-opacity="0.95"/>
+    <stop offset="46%" stop-color="#101522" stop-opacity="0.96"/>
+    <stop offset="100%" stop-color="#07090F" stop-opacity="0.98"/>
+  </linearGradient>
+  <linearGradient id="dtab-hull-light" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#2B3952" stop-opacity="0.9"/>
+    <stop offset="50%" stop-color="#141C2B" stop-opacity="0.92"/>
+    <stop offset="100%" stop-color="#090D16" stop-opacity="0.96"/>
+  </linearGradient>
+  <linearGradient id="dtab-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#C6E4FF" stop-opacity="0.72"/>
+    <stop offset="45%" stop-color="#4B6284" stop-opacity="0.52"/>
+    <stop offset="100%" stop-color="#FFB020" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="dtab-sheen" x1="0%" y1="0%" x2="60%" y2="100%">
+    <stop offset="0%" stop-color="#D8EEFF" stop-opacity="0.22"/>
+    <stop offset="50%" stop-color="#7CE8FF" stop-opacity="0.06"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="dtab-core-glow" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFB020" stop-opacity="0.22"/>
+    <stop offset="60%" stop-color="#FF6A00" stop-opacity="0.06"/>
+    <stop offset="100%" stop-color="#FF6A00" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+  
+  <ellipse cx="64" cy="121" rx="40" ry="4.5" fill="#000000" fill-opacity="0.45"/>
+  <path d="M 28 12 L 100 12 L 116 28 L 116 100 L 100 116 L 28 116 L 12 100 L 12 28 Z" fill="url(#dtab-hull)" stroke="url(#dtab-rim)" stroke-width="1.8"/>
+  <circle cx="64" cy="64" r="42" fill="url(#dtab-core-glow)"/>
+  <path d="M 28 14 L 100 14 L 114 28 L 114 52 L 14 70 L 14 28 Z" fill="url(#dtab-sheen)"/>
+  <path d="M 32 18 L 96 18 L 110 32 L 110 96 L 96 110 L 32 110 L 18 96 L 18 32 Z" fill="none" stroke="#7CE8FF" stroke-width="0.9" stroke-opacity="0.22"/>
+  <path d="M 24 64 L 30 64 M 98 64 L 104 64 M 64 24 L 64 30 M 64 98 L 64 104" fill="none" stroke="#7CE8FF" stroke-width="1.1" stroke-opacity="0.3"/>
+  
+  <path d="M 28 12 L 42 12 M 12 28 L 12 42" fill="none" stroke="#FFB020" stroke-width="2.4" stroke-opacity="0.95"/>
+  <path d="M 100 116 L 86 116 M 116 100 L 116 86" fill="none" stroke="#FFB020" stroke-width="2.4" stroke-opacity="0.95"/>
+  <path d="M 86 12 L 100 12 L 116 28 L 116 42" fill="none" stroke="#7CE8FF" stroke-width="1.3" stroke-opacity="0.55"/>
+  <path d="M 12 86 L 12 100 L 28 116 L 42 116" fill="none" stroke="#7CE8FF" stroke-width="1.3" stroke-opacity="0.55"/>
+  <path d="M 32 24 L 96 24 L 96 104 L 32 104 Z" fill="#101826" stroke="url(#dtab-ion)" stroke-width="8.6" stroke-opacity="0.14" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 32 24 L 96 24 L 96 104 L 32 104 Z" fill="none" stroke="url(#dtab-ion)" stroke-width="4.8" stroke-opacity="0.32" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 32 24 L 96 24 L 96 104 L 32 104 Z" fill="none" stroke="url(#dtab-ion)" stroke-width="2.4" stroke-opacity="0.98" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 32 24 L 96 24 L 96 104 L 32 104 Z" fill="none" stroke="#F2FDFF" stroke-width="0.85" stroke-opacity="0.86" stroke-linecap="square" stroke-linejoin="miter"/><path d="M 56 92 L 72 92" fill="none" stroke="url(#dtab-amber)" stroke-width="9.4" stroke-opacity="0.14" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 56 92 L 72 92" fill="none" stroke="url(#dtab-amber)" stroke-width="5.2" stroke-opacity="0.32" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 56 92 L 72 92" fill="none" stroke="url(#dtab-amber)" stroke-width="2.6" stroke-opacity="0.98" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 56 92 L 72 92" fill="none" stroke="#FFF4D4" stroke-width="0.88" stroke-opacity="0.86" stroke-linecap="square" stroke-linejoin="miter"/>
+  
+</svg>

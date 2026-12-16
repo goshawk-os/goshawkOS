@@ -1,0 +1,29 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Email": "hello@goshawk-os.com",
+        "Name": "Goshawk OS"
+      }
+    ],
+    "Category": "Plasma Style",
+    "Description": "Frosted translucent crystal & electric blue-to-emerald neon Plasma 6 style.",
+    "EnabledByDefault": true,
+    "Id": "GoshawkPrism",
+    "License": "GPL-3.0-or-later",
+    "Name": "Goshawk Prism",
+    "Version": "1.1",
+    "Website": "https://goshawk-os.com"
+  },
+  "X-Plasma-API": "5.0",
+  "ContrastEffect": {
+    "enabled": true,
+    "contrast": 0.18,
+    "intensity": 0.28,
+    "saturation": 1.65
+  },
+  "BlurBehindEffect": {
+    "enabled": true
+  },
+  "FallbackTheme": "breeze-dark"
+}

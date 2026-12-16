@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="wsAeBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <radialGradient id="wsAeGlow" cx="0.65" cy="0.28" r="0.65">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.5"/>
+      <stop offset="65%" stop-color="#60A5FA" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#1E3A8A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wsAeRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="5.5" width="56" height="56" rx="13" ry="13" fill="#000000" fill-opacity="0.22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" ry="13" fill="url(#wsAeBg)"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" ry="13" fill="url(#wsAeGlow)"/>
+  <!-- Soft drop shadow -->
+  <g transform="translate(0,1.6)" fill="#000000" opacity="0.22">
+    <path d="M 32 13 L 47.5 19 L 46 35.5 C 45.2 43.8 39 49.4 32 52.2 C 25 49.4 18.8 43.8 18 35.5 L 16.5 19 Z"/>
+  </g>
+  <!-- Crisp White Coast Shield -->
+  <path d="M 32 13 L 47.5 19 L 46 35.5 C 45.2 43.8 39 49.4 32 52.2 C 25 49.4 18.8 43.8 18 35.5 L 16.5 19 Z" fill="#FFFFFF"/>
+  <!-- Deep Slate-Blue Inner Facet -->
+  <path d="M 32 16.8 L 44.1 21.6 L 42.9 35 C 42.2 41.4 37.3 45.9 32 48.2 C 26.7 45.9 21.8 41.4 21.1 35 L 19.9 21.6 Z" fill="#1E3A8A"/>
+  <!-- Crisp White 'A' Emblem -->
+  <path d="M 25.4 40.8 L 32 23.6 L 38.6 40.8" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 28 35.2 L 36 35.2" fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" ry="12.5" fill="none" stroke="url(#wsAeRim)" stroke-width="1"/>
+</svg>

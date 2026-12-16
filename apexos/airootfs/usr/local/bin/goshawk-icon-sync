@@ -1,0 +1,556 @@
+#!/usr/bin/env python3
+"""
+Goshawk Icon Sync — Missing App Icon Generator for Goshawk, Coast Light & Coast Dark
+
+Scans all installed .desktop applications on this Linux machine (system, user,
+Flatpak, Snap, AUR, KDE Plasma 6, Steam, and Mockingbird Windows apps), detects
+every app missing an icon in the selected Goshawk icon theme (while respecting
+real handcrafted icons from inherited Papirus / WhiteSur parent themes), generates
+a matching native-style SVG icon, and refreshes KDE Plasma 6 icon caches.
+
+Usage:
+  goshawk-icon-sync --theme goshawk      # Sync missing Goshawk (Papirus-style) icons
+  goshawk-icon-sync --theme coast-light  # Sync missing Goshawk Coast Light icons
+  goshawk-icon-sync --theme coast-dark   # Sync missing Goshawk Coast Dark icons
+  goshawk-icon-sync --theme all          # Sync all installed Goshawk & Coast themes
+  goshawk-icon-sync --list-missing       # Dry-run without writing files
+  goshawk-icon-sync --force              # Regenerate previously auto-generated icons
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import xml.sax.saxutils as saxutils
+from pathlib import Path
+from typing import Dict, List, Optional, Set, Tuple
+
+AUTO_MARKER = "<!-- goshawk-icon-sync-auto -->"
+
+DESKTOP_SEARCH_DIRS = [
+    Path("/usr/share/applications"),
+    Path("/usr/local/share/applications"),
+    Path.home() / ".local/share/applications",
+    Path("/var/lib/flatpak/exports/share/applications"),
+    Path.home() / ".local/share/flatpak/exports/share/applications",
+    Path("/var/lib/snapd/desktop/applications"),
+]
+
+THEME_SPECS: Dict[str, Dict[str, object]] = {
+    "goshawk": {
+        "dir_name": "Goshawk",
+        "label": "Goshawk",
+        "style": "goshawk",
+        "parents": ("Papirus-Dark", "Papirus"),
+    },
+    "coast-light": {
+        "dir_name": "GoshawkCoast-WhiteSur",
+        "label": "Goshawk Coast Light",
+        "style": "coast-light",
+        "parents": ("WhiteSur", "Goshawk"),
+    },
+    "coast-dark": {
+        "dir_name": "GoshawkCoast-WhiteSur-dark",
+        "label": "Goshawk Coast Dark",
+        "style": "coast-dark",
+        "parents": ("WhiteSur-dark", "WhiteSur", "GoshawkCoast-WhiteSur", "Goshawk"),
+    },
+}
+
+EXACT_HANDCRAFTED_RULES: List[Tuple[str, str]] = [
+    (r"\b(aegis|aegis-browser|goshawk-aegis)\b", "aegis-browser"),
+    (r"\b(condor|goshawk-condor)\b", "condor"),
+    (r"\b(raven|raven-player|goshawk-raven)\b", "raven"),
+    (r"\b(vulture|goshawk-vulture)\b", "vulture"),
+    (r"\b(lyrebird|goshawk-lyrebird)\b", "lyrebird"),
+    (r"\b(merlin|merlin-assistant)\b", "merlin-assistant"),
+    (r"\b(mockingbird|mockingbird-windows-start)\b", "mockingbird"),
+    (r"\b(goshawk-settings|apexos-control-centre)\b", "goshawk-settings"),
+    (r"\b(systemsettings|org\.kde\.systemsettings)\b", "systemsettings"),
+]
+
+# Vibrant, authentic category palettes: (top_hex, bottom_hex, accent_hex)
+CATEGORY_PALETTES: Dict[str, Tuple[str, str, str]] = {
+    "game": ("#A855F7", "#6D28D9", "#E9D5FF"),
+    "audio": ("#EC4899", "#BE185D", "#FCE7F3"),
+    "video": ("#F97316", "#C2410C", "#FFEDD5"),
+    "graphics": ("#F59E0B", "#D97706", "#FEF3C7"),
+    "dev": ("#3B82F6", "#1D4ED8", "#DBEAFE"),
+    "chat": ("#10B981", "#047857", "#D1FAE5"),
+    "security": ("#14B8A6", "#0F766E", "#CCFBF1"),
+    "network": ("#0EA5E9", "#0369A1", "#E0F2FE"),
+    "office": ("#2563EB", "#1E40AF", "#DBEAFE"),
+    "hardware": ("#64748B", "#334155", "#E2E8F0"),
+    "windows": ("#38BDF8", "#0284C7", "#E0F2FE"),
+    "science": ("#6366F1", "#4338CA", "#E0E7FF"),
+    "system": ("#475569", "#1E293B", "#CBD5E1"),
+    "utility": ("#06B6D4", "#0E7490", "#CFFAFE"),
+}
+
+# Small subtle category emblem drawn at top-right/bottom-accent inside each icon
+CATEGORY_MARKS: Dict[str, str] = {
+    "game": "M 22 46 L 26 42 L 38 42 L 42 46",
+    "audio": "M 20 45 C 26 41 38 41 44 45",
+    "video": "M 24 44 L 40 44",
+    "graphics": "M 22 45 L 32 41 L 42 45",
+    "dev": "M 22 44 L 26 42 M 38 42 L 42 44 M 29 45 L 35 41",
+    "chat": "M 22 44 L 38 44 L 42 47",
+    "security": "M 24 43 L 32 47 L 40 43",
+    "network": "M 20 44 C 28 40 36 40 44 44",
+    "office": "M 22 43 L 42 43 M 26 47 L 38 47",
+    "hardware": "M 22 44 L 42 44 M 28 41 L 28 47 M 36 41 L 36 47",
+    "windows": "M 24 44 L 40 44 M 32 40 L 32 48",
+    "science": "M 24 46 L 32 41 L 40 46",
+    "system": "M 24 44 L 40 44",
+    "utility": "M 24 44 L 40 44",
+}
+
+
+def derive_monogram(app_name: str, icon_name: str) -> str:
+    clean = re.sub(r"\([^)]*\)", "", app_name or "").strip()
+    if not clean:
+        clean = icon_name.split(".")[-1].replace("-", " ").replace("_", " ")
+    words = [w for w in re.split(r"[^A-Za-z0-9]+", clean) if w]
+    if not words:
+        return "GH"
+    if len(words) == 1:
+        w = words[0]
+        caps = [c for c in w[1:] if c.isupper()]
+        if caps:
+            return (w[0].upper() + caps[0])[:2]
+        return w[:2].upper()
+    return (words[0][0] + words[1][0]).upper()
+
+
+def classify_category(categories: str, name: str, icon: str, comment: str) -> str:
+    blob = f"{categories} {name} {icon} {comment}".lower()
+    if any(k in blob for k in ("game", "emulator", "arcade", "strategy", "shooter", "rpg", "steam")):
+        return "game"
+    if any(k in blob for k in ("audiovideo", "music", "audio", "sound", "midi", "mixer", "podcast", "radio")):
+        return "audio"
+    if any(k in blob for k in ("video", "movie", "cinema", "tv", "stream", "player", "screenrecord")):
+        return "video"
+    if any(k in blob for k in ("graphics", "photo", "image", "draw", "paint", "3d", "vector", "design", "color")):
+        return "graphics"
+    if any(k in blob for k in ("development", "ide", "programming", "debugger", "compiler", "git", "code", "terminal", "shell", "database")):
+        return "dev"
+    if any(k in blob for k in ("chat", "instantmessaging", "irc", "matrix", "mail", "email", "message", "social", "voip")):
+        return "chat"
+    if any(k in blob for k in ("security", "vpn", "firewall", "password", "encrypt", "auth", "privacy", "vault", "shield")):
+        return "security"
+    if any(k in blob for k in ("network", "webbrowser", "internet", "browser", "remote", "transfer", "sync", "cloud", "ftp", "ssh")):
+        return "network"
+    if any(k in blob for k in ("office", "wordprocessor", "spreadsheet", "presentation", "document", "pdf", "texteditor", "notes", "calendar", "finance")):
+        return "office"
+    if any(k in blob for k in ("hardware", "disk", "drive", "usb", "gpu", "cpu", "sensor", "fan", "rgb", "printer", "scanner", "device")):
+        return "hardware"
+    if any(k in blob for k in ("windows", "wine", "proton", "virtual", "vm", "box")):
+        return "windows"
+    if any(k in blob for k in ("science", "math", "education", "chemistry", "physics", "astronomy", "geography")):
+        return "science"
+    if any(k in blob for k in ("system", "settings", "preferences", "monitor", "package", "admin", "tweaks", "config")):
+        return "system"
+    return "utility"
+
+
+def generate_themed_svg(style: str, icon_name: str, app_name: str, category: str) -> str:
+    uid = "gi" + hashlib.md5(f"{style}:{icon_name}".encode("utf-8")).hexdigest()[:8]
+    mono = saxutils.escape(derive_monogram(app_name, icon_name))
+    top_c, bot_c, acc_c = CATEGORY_PALETTES.get(category, CATEGORY_PALETTES["utility"])
+    mark_d = CATEGORY_MARKS.get(category, CATEGORY_MARKS["utility"])
+
+    if style == "goshawk":
+        # Colourful full-canvas Papirus-style rounded tile matching Goshawk OS icons
+        return f"""<?xml version="1.0" encoding="UTF-8"?>
+{AUTO_MARKER}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="{uid}-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{top_c}"/>
+      <stop offset="100%" stop-color="{bot_c}"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="6" width="56" height="54" rx="12" ry="12" fill="#000000" fill-opacity="0.24"/>
+  <rect x="4" y="4" width="56" height="54" rx="12" ry="12" fill="url(#{uid}-bg)"/>
+  <path d="M 16 4 H 48 A 12 12 0 0 1 60 16 V 17.2 A 12 12 0 0 0 48 5.2 H 16 A 12 12 0 0 0 4 17.2 V 16 A 12 12 0 0 1 16 4 Z" fill="#FFFFFF" fill-opacity="0.28"/>
+  <circle cx="32" cy="29" r="17" fill="#FFFFFF" fill-opacity="0.14"/>
+  <text x="32" y="36" text-anchor="middle" font-family="DejaVu Sans, Noto Sans, Liberation Sans, sans-serif" font-size="19" font-weight="800" fill="#000000" fill-opacity="0.22">{mono}</text>
+  <text x="32" y="35" text-anchor="middle" font-family="DejaVu Sans, Noto Sans, Liberation Sans, sans-serif" font-size="19" font-weight="800" fill="#FFFFFF">{mono}</text>
+  <path d="{mark_d}" fill="none" stroke="{acc_c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"/>
+</svg>
+"""
+
+    if style == "coast-light":
+        # Authentic macOS / WhiteSur Light squircle matching GoshawkCoast-WhiteSur icons
+        return f"""<?xml version="1.0" encoding="UTF-8"?>
+{AUTO_MARKER}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="{uid}-plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E9EEF5"/>
+    </linearGradient>
+    <linearGradient id="{uid}-orb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{top_c}"/>
+      <stop offset="100%" stop-color="{bot_c}"/>
+    </linearGradient>
+    <linearGradient id="{uid}-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.14"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="5.5" width="56" height="56" rx="13" ry="13" fill="#000000" fill-opacity="0.18"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" ry="13" fill="url(#{uid}-plate)"/>
+  <rect x="11" y="11" width="42" height="42" rx="10" ry="10" fill="url(#{uid}-orb)"/>
+  <path d="M 21 11 H 43 A 10 10 0 0 1 53 21 V 26 C 42 22 22 22 11 26 V 21 A 10 10 0 0 1 21 11 Z" fill="#FFFFFF" fill-opacity="0.22"/>
+  <text x="32" y="38" text-anchor="middle" font-family="DejaVu Sans, Noto Sans, Liberation Sans, sans-serif" font-size="17" font-weight="800" fill="#000000" fill-opacity="0.18">{mono}</text>
+  <text x="32" y="37" text-anchor="middle" font-family="DejaVu Sans, Noto Sans, Liberation Sans, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF">{mono}</text>
+  <path d="{mark_d}" fill="none" stroke="{acc_c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.92"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" ry="12.5" fill="none" stroke="url(#{uid}-rim)" stroke-width="1"/>
+</svg>
+"""
+
+    # Coast Dark: macOS Dark / WhiteSur Dark obsidian squircle with luminous category badge
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+{AUTO_MARKER}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="{uid}-plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2E3647"/>
+      <stop offset="100%" stop-color="#151923"/>
+    </linearGradient>
+    <linearGradient id="{uid}-orb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{top_c}"/>
+      <stop offset="100%" stop-color="{bot_c}"/>
+    </linearGradient>
+    <linearGradient id="{uid}-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="5.5" width="56" height="56" rx="13" ry="13" fill="#000000" fill-opacity="0.34"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" ry="13" fill="url(#{uid}-plate)"/>
+  <rect x="11" y="11" width="42" height="42" rx="10" ry="10" fill="url(#{uid}-orb)" fill-opacity="0.92"/>
+  <path d="M 21 11 H 43 A 10 10 0 0 1 53 21 V 25 C 42 21 22 21 11 25 V 21 A 10 10 0 0 1 21 11 Z" fill="#FFFFFF" fill-opacity="0.18"/>
+  <text x="32" y="38" text-anchor="middle" font-family="DejaVu Sans, Noto Sans, Liberation Sans, sans-serif" font-size="17" font-weight="800" fill="#000000" fill-opacity="0.32">{mono}</text>
+  <text x="32" y="37" text-anchor="middle" font-family="DejaVu Sans, Noto Sans, Liberation Sans, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF">{mono}</text>
+  <path d="{mark_d}" fill="none" stroke="{acc_c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.92"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" ry="12.5" fill="none" stroke="url(#{uid}-rim)" stroke-width="1"/>
+</svg>
+"""
+
+
+def parse_desktop_file(path: Path) -> Optional[Dict[str, str]]:
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return None
+    in_main = False
+    data: Dict[str, str] = {}
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            in_main = line == "[Desktop Entry]"
+            continue
+        if not in_main or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        if "[" in key:
+            continue
+        if key not in data:
+            data[key] = val.strip()
+    if data.get("Type", "Application") != "Application":
+        return None
+    if data.get("NoDisplay", "").lower() == "true" or data.get("Hidden", "").lower() == "true":
+        return None
+    if not data.get("Icon"):
+        return None
+    return data
+
+
+def _collect_icon_names_in_dir(theme_dir: Path, names: Set[str], canonical: Optional[Dict[str, Path]] = None) -> None:
+    if not theme_dir.is_dir():
+        return
+    # Scan common XDG icon theme subdirectories (Papirus, WhiteSur, Goshawk layouts)
+    candidates = [
+        theme_dir / "scalable/apps",
+        theme_dir / "apps/scalable",
+        theme_dir / "64x64/apps",
+        theme_dir / "48x48/apps",
+        theme_dir / "128x128/apps",
+        theme_dir / "apps/64",
+        theme_dir / "apps/48",
+        theme_dir / "apps/128",
+        theme_dir / "scalable/places",
+        theme_dir / "scalable/devices",
+        theme_dir / "scalable/preferences",
+        theme_dir / "preferences/32",
+        theme_dir / "preferences/scalable",
+    ]
+    for d in candidates:
+        if not d.is_dir():
+            continue
+        try:
+            for entry in d.iterdir():
+                if entry.suffix.lower() not in (".svg", ".png"):
+                    continue
+                stem = entry.stem
+                names.add(stem)
+                names.add(stem.lower())
+                if canonical is not None and entry.suffix.lower() == ".svg" and not entry.is_symlink() and stem not in canonical:
+                    canonical[stem] = entry
+        except OSError:
+            continue
+
+
+def find_theme_dir(dir_name: str, override: Optional[str]) -> Optional[Path]:
+    if override:
+        p = Path(override).expanduser().resolve()
+        return p if p.is_dir() else None
+    xdg = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+    user_dir = xdg / "icons" / dir_name
+    if user_dir.is_dir():
+        return user_dir
+    sys_dir = Path("/usr/share/icons") / dir_name
+    if sys_dir.is_dir():
+        if os.access(sys_dir, os.W_OK):
+            return sys_dir
+        user_dir.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(sys_dir, user_dir, symlinks=True, dirs_exist_ok=True)
+        return user_dir
+    return None
+
+
+def collect_theme_and_parent_icons(
+    theme_dir: Path, parent_names: Tuple[str, ...], include_parents: bool = True
+) -> Tuple[Set[str], Dict[str, Path]]:
+    names: Set[str] = set()
+    canonical: Dict[str, Path] = {}
+    _collect_icon_names_in_dir(theme_dir, names, canonical)
+    if include_parents:
+        xdg = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+        for parent in parent_names:
+            for base in (xdg / "icons", Path("/usr/share/icons"), Path("/usr/local/share/icons")):
+                _collect_icon_names_in_dir(base / parent, names, None)
+    return names, canonical
+
+
+def is_auto_generated(path: Path) -> bool:
+    try:
+        if not path.is_file() or path.is_symlink():
+            return False
+        head = path.read_text(encoding="utf-8", errors="ignore")[:300]
+        return AUTO_MARKER in head
+    except OSError:
+        return False
+
+
+def match_handcrafted(icon_key: str, app_name: str, canonical: Dict[str, Path]) -> Optional[str]:
+    probe = f"{icon_key} {app_name}".lower()
+    for pattern, target in EXACT_HANDCRAFTED_RULES:
+        if target in canonical and re.search(pattern, probe):
+            return target
+    return None
+
+
+def refresh_caches(theme_dir: Path) -> None:
+    cache_dir = Path.home() / ".cache"
+    for pattern in ("icon-cache.kcache", "plasma_theme_*.kcache"):
+        for cache_file in cache_dir.glob(pattern):
+            try:
+                cache_file.unlink()
+            except OSError:
+                pass
+    if shutil.which("gtk-update-icon-cache"):
+        subprocess.run(
+            ["gtk-update-icon-cache", "-f", "-t", str(theme_dir)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    if shutil.which("kbuildsycoca6"):
+        subprocess.run(
+            ["kbuildsycoca6", "--noincremental"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+
+
+def scan_installed_apps() -> Tuple[int, Dict[str, Dict[str, str]]]:
+    seen_icons: Dict[str, Dict[str, str]] = {}
+    scanned_apps = 0
+    for d in DESKTOP_SEARCH_DIRS:
+        if not d.is_dir():
+            continue
+        for desktop_file in sorted(d.glob("*.desktop")):
+            info = parse_desktop_file(desktop_file)
+            if not info:
+                continue
+            scanned_apps += 1
+            raw_icon = info["Icon"].strip()
+            app_name = info.get("Name", desktop_file.stem)
+            if "/" in raw_icon:
+                icon_key = Path(raw_icon).stem
+            else:
+                icon_key = re.sub(r"\.(svg|png|xpm|ico)$", "", raw_icon, flags=re.I)
+            if not icon_key or icon_key in seen_icons:
+                continue
+            seen_icons[icon_key] = {
+                "name": app_name,
+                "categories": info.get("Categories", ""),
+                "keywords": info.get("Keywords", ""),
+                "comment": info.get("Comment", ""),
+            }
+    return scanned_apps, seen_icons
+
+
+def sync_single_theme(
+    theme_key: str,
+    scanned_apps: int,
+    seen_icons: Dict[str, Dict[str, str]],
+    *,
+    theme_dir_override: Optional[str] = None,
+    list_missing: bool = False,
+    force: bool = False,
+    all_missing: bool = False,
+    quiet: bool = False,
+) -> Tuple[bool, int]:
+    spec = THEME_SPECS[theme_key]
+    dir_name = str(spec["dir_name"])
+    label = str(spec["label"])
+    style = str(spec["style"])
+    parents = tuple(spec["parents"])  # type: ignore[arg-type]
+
+    theme_dir = find_theme_dir(dir_name, theme_dir_override)
+    if theme_dir is None:
+        print(f"{label}: theme directory '{dir_name}' not found (skipping).")
+        return False, 0
+
+    apps_dir = theme_dir / "scalable/apps"
+    apps_dir.mkdir(parents=True, exist_ok=True)
+
+    existing_names, canonical_paths = collect_theme_and_parent_icons(
+        theme_dir, parents, include_parents=not all_missing
+    )
+
+    already_covered = 0
+    matched_symlinks: List[Tuple[str, str, str]] = []
+    generated_custom: List[Tuple[str, str, str]] = []
+
+    for icon_key, meta in sorted(seen_icons.items(), key=lambda kv: kv[1]["name"].lower()):
+        out_path = apps_dir / f"{icon_key}.svg"
+        has_icon = icon_key in existing_names or icon_key.lower() in existing_names
+        if has_icon and not (force and is_auto_generated(out_path)):
+            already_covered += 1
+            continue
+
+        handcrafted = match_handcrafted(icon_key, meta["name"], canonical_paths)
+        if handcrafted:
+            matched_symlinks.append((meta["name"], icon_key, handcrafted))
+            if not list_missing:
+                target_path = canonical_paths[handcrafted]
+                rel_target = os.path.relpath(target_path, apps_dir)
+                try:
+                    if out_path.exists() or out_path.is_symlink():
+                        out_path.unlink()
+                    out_path.symlink_to(rel_target)
+                except OSError:
+                    shutil.copyfile(target_path, out_path)
+            continue
+
+        cat = classify_category(
+            meta["categories"], meta["name"], icon_key, f"{meta['keywords']} {meta['comment']}"
+        )
+        generated_custom.append((meta["name"], icon_key, cat))
+        if not list_missing:
+            svg = generate_themed_svg(style, icon_key, meta["name"], cat)
+            out_path.write_text(svg, encoding="utf-8")
+
+    created_total = len(matched_symlinks) + len(generated_custom)
+    if not list_missing and created_total > 0:
+        refresh_caches(theme_dir)
+
+    print(f"{label} Icon Sync ({theme_dir})")
+    print(f"  Apps scanned:         {scanned_apps} ({len(seen_icons)} unique icon names)")
+    print(f"  Already covered:      {already_covered}")
+    if list_missing:
+        print(f"  Missing (matched):    {len(matched_symlinks)}")
+        print(f"  Missing (generated):  {len(generated_custom)}")
+    else:
+        print(f"  Linked handcrafted:   {len(matched_symlinks)}")
+        print(f"  Generated icons:      {len(generated_custom)}")
+
+    if not quiet:
+        if matched_symlinks:
+            print("\nLinked to handcrafted icons:")
+            for app_name, key, target in matched_symlinks:
+                print(f"  + {app_name} ({key}) -> {target}.svg")
+        if generated_custom:
+            verb = "Would generate" if list_missing else "Generated"
+            print(f"\n{verb} {label} icons:")
+            for app_name, key, cat in generated_custom:
+                print(f"  + {app_name} ({key}.svg) [{cat}]")
+
+    if not list_missing:
+        if created_total > 0:
+            print(f"Created {created_total} missing {label} icon(s) and refreshed icon cache.")
+        else:
+            print(f"All installed apps already have {label} icons.")
+    return True, created_total
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Scan installed apps and create missing Goshawk, Coast Light, and Coast Dark icons."
+    )
+    parser.add_argument(
+        "--theme",
+        choices=("goshawk", "coast-light", "coast-dark", "all"),
+        default="all",
+        help="Target icon theme (default: all)",
+    )
+    parser.add_argument("--list-missing", action="store_true", help="Report missing icons without writing files")
+    parser.add_argument("--force", action="store_true", help="Regenerate previously auto-generated icons")
+    parser.add_argument(
+        "--all-missing",
+        action="store_true",
+        help="Ignore inherited Papirus/WhiteSur parent themes and check only the target theme folder",
+    )
+    parser.add_argument("--theme-dir", default=None, help="Override target theme directory (single-theme mode only)")
+    parser.add_argument("--quiet", action="store_true", help="Compact summary output")
+    args = parser.parse_args()
+
+    targets = ["goshawk", "coast-light", "coast-dark"] if args.theme == "all" else [args.theme]
+    if args.theme_dir and len(targets) > 1:
+        raise SystemExit("--theme-dir can only be used with a single --theme target.")
+
+    scanned_apps, seen_icons = scan_installed_apps()
+    found_any = False
+    for key in targets:
+        ok, _ = sync_single_theme(
+            key,
+            scanned_apps,
+            seen_icons,
+            theme_dir_override=args.theme_dir,
+            list_missing=args.list_missing,
+            force=args.force,
+            all_missing=args.all_missing,
+            quiet=args.quiet,
+        )
+        found_any = found_any or ok
+
+    if not found_any:
+        raise SystemExit("No matching Goshawk / Coast icon theme found in ~/.local/share/icons or /usr/share/icons.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

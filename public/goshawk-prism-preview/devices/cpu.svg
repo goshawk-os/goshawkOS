@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="cpu-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="cpu-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="cpu-nv" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#34FBA8"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#1E82FF"/>
+  </linearGradient>
+  <linearGradient id="cpu-g" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#9AC6E6" stop-opacity="0.48"/>
+    <stop offset="48%" stop-color="#32506E" stop-opacity="0.60"/>
+    <stop offset="100%" stop-color="#0F1F30" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="cpu-gl" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#D6EEFF" stop-opacity="0.54"/>
+    <stop offset="45%" stop-color="#6A95B8" stop-opacity="0.34"/>
+    <stop offset="100%" stop-color="#1A2E44" stop-opacity="0.66"/>
+  </linearGradient>
+  <linearGradient id="cpu-b" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#EBF8FF" stop-opacity="0.88"/>
+    <stop offset="48%" stop-color="#7AC6EE" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#34FBA8" stop-opacity="0.62"/>
+  </linearGradient>
+  <linearGradient id="cpu-s" x1="0%" y1="0%" x2="65%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.44"/>
+    <stop offset="50%" stop-color="#C2E9FF" stop-opacity="0.12"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+  
+    <rect x="28" y="28" width="72" height="72" rx="12" fill="url(#cpu-g)" stroke="url(#cpu-b)" stroke-width="1.9"/>
+    <rect x="44" y="44" width="40" height="40" rx="6" fill="url(#cpu-gl)" stroke="url(#cpu-b)" stroke-width="1.4"/>
+    <path d="M 40 28 L 88 28 C 95 28 100 33 100 40 L 100 88 C 100 95 95 100 88 100 L 40 100 C 33 100 28 95 28 88 L 28 40 C 28 33 33 28 40 28 Z" fill="none" stroke="url(#cpu-n)" stroke-width="7.9" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 40 28 L 88 28 C 95 28 100 33 100 40 L 100 88 C 100 95 95 100 88 100 L 40 100 C 33 100 28 95 28 88 L 28 40 C 28 33 33 28 40 28 Z" fill="none" stroke="url(#cpu-n)" stroke-width="4.4" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 40 28 L 88 28 C 95 28 100 33 100 40 L 100 88 C 100 95 95 100 88 100 L 40 100 C 33 100 28 95 28 88 L 28 40 C 28 33 33 28 40 28 Z" fill="none" stroke="url(#cpu-n)" stroke-width="2.2" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 40 28 L 88 28 C 95 28 100 33 100 40 L 100 88 C 100 95 95 100 88 100 L 40 100 C 33 100 28 95 28 88 L 28 40 C 28 33 33 28 40 28 Z" fill="none" stroke="#E4FFFF" stroke-width="0.80" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 44 44 L 84 44 L 84 84 L 44 84 Z" fill="none" stroke="url(#cpu-nh)" stroke-width="7.9" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 44 L 84 44 L 84 84 L 44 84 Z" fill="none" stroke="url(#cpu-nh)" stroke-width="4.4" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 44 L 84 44 L 84 84 L 44 84 Z" fill="none" stroke="url(#cpu-nh)" stroke-width="2.2" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 44 L 84 44 L 84 84 L 44 84 Z" fill="none" stroke="#E4FFFF" stroke-width="0.80" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 44 12 L 44 26 M 57 12 L 57 26 M 71 12 L 71 26 M 84 12 L 84 26 M 44 102 L 44 116 M 57 102 L 57 116 M 71 102 L 71 116 M 84 102 L 84 116 M 12 44 L 26 44 M 12 57 L 26 57 M 12 71 L 26 71 M 12 84 L 26 84 M 102 44 L 116 44 M 102 57 L 116 57 M 102 71 L 116 71 M 102 84 L 116 84" fill="none" stroke="url(#cpu-nh)" stroke-width="8.3" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 12 L 44 26 M 57 12 L 57 26 M 71 12 L 71 26 M 84 12 L 84 26 M 44 102 L 44 116 M 57 102 L 57 116 M 71 102 L 71 116 M 84 102 L 84 116 M 12 44 L 26 44 M 12 57 L 26 57 M 12 71 L 26 71 M 12 84 L 26 84 M 102 44 L 116 44 M 102 57 L 116 57 M 102 71 L 116 71 M 102 84 L 116 84" fill="none" stroke="url(#cpu-nh)" stroke-width="4.6" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 12 L 44 26 M 57 12 L 57 26 M 71 12 L 71 26 M 84 12 L 84 26 M 44 102 L 44 116 M 57 102 L 57 116 M 71 102 L 71 116 M 84 102 L 84 116 M 12 44 L 26 44 M 12 57 L 26 57 M 12 71 L 26 71 M 12 84 L 26 84 M 102 44 L 116 44 M 102 57 L 116 57 M 102 71 L 116 71 M 102 84 L 116 84" fill="none" stroke="url(#cpu-nh)" stroke-width="2.3" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 12 L 44 26 M 57 12 L 57 26 M 71 12 L 71 26 M 84 12 L 84 26 M 44 102 L 44 116 M 57 102 L 57 116 M 71 102 L 71 116 M 84 102 L 84 116 M 12 44 L 26 44 M 12 57 L 26 57 M 12 71 L 26 71 M 12 84 L 26 84 M 102 44 L 116 44 M 102 57 L 116 57 M 102 71 L 116 71 M 102 84 L 116 84" fill="none" stroke="#E4FFFF" stroke-width="0.80" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

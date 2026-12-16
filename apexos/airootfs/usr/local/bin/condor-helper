@@ -1,0 +1,286 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Condor — Audited Privileged Package Helper (invoked via pkexec)
+# Strictly validates package names and local archive paths before running pacman.
+# ==============================================================================
+set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+PROTECTED_PKGS=(
+  base base-devel glibc gcc-libs bash coreutils filesystem systemd systemd-sysvcompat
+  pacman pacman-contrib archlinux-keyring cachyos-keyring sudo polkit polkit-kde-agent
+  dbus dbus-broker linux linux-lts linux-cachyos linux-cachyos-headers
+  linux-cachyos-nvidia-open linux-firmware mkinitcpio grub efibootmgr
+  networkmanager pipewire pipewire-pulse wireplumber plasma-desktop plasma-workspace
+  kwin sddm qt6-base qt6-wayland python python-pyqt6 flatpak breeze konsole dolphin
+  systemsettings condor vulture goshawk-cleaner
+)
+
+is_protected_pkg() {
+  local candidate="${1,,}"
+  for p in "${PROTECTED_PKGS[@]}"; do
+    if [[ "${candidate}" == "${p}" ]]; then
+      return 0
+    fi
+  done
+  case "${candidate}" in
+    linux-*|plasma-*|kf6-*|kde-*|qt6-*|xorg-*|mesa*|vulkan-*|nvidia-*|kwin*|systemd*|polkit*)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+validate_pkg_name() {
+  local pkg="${1:-}"
+  if [[ -z "${pkg}" || ! "${pkg}" =~ ^[a-zA-Z0-9@._+-]{1,128}$ ]]; then
+    echo "Invalid package name." >&2
+    exit 2
+  fi
+  if [[ "${pkg}" == -* ]]; then
+    echo "Package name cannot start with '-'." >&2
+    exit 2
+  fi
+}
+
+ensure_keyring() {
+  if [[ ! -f /etc/pacman.d/gnupg/pubring.gpg ]]; then
+    echo "Initializing pacman keyring (first run)..."
+    rm -rf /etc/pacman.d/gnupg
+    pacman-key --init
+    pacman-key --populate archlinux cachyos
+  fi
+}
+
+MODE="${1:-}"
+shift || true
+
+case "${MODE}" in
+  pkg-install)
+    PKG="${1:-}"
+    validate_pkg_name "${PKG}"
+    ensure_keyring
+    pacman -Sy --needed --noconfirm -- "${PKG}"
+    echo "Installed ${PKG}."
+    ;;
+
+  pkg-install-local)
+    RAW_PATH="${1:-}"
+    if [[ -z "${RAW_PATH}" ]]; then
+      echo "Missing package file path." >&2
+      exit 2
+    fi
+    RESOLVED="$(realpath -e -- "${RAW_PATH}" 2>/dev/null || true)"
+    if [[ -z "${RESOLVED}" || ! -f "${RESOLVED}" ]]; then
+      echo "Package file does not exist." >&2
+      exit 2
+    fi
+    case "${RESOLVED}" in
+      *.pkg.tar|*.pkg.tar.zst|*.pkg.tar.xz|*.pkg.tar.gz)
+        ;;
+      *)
+        echo "Unsupported Arch package archive format." >&2
+        exit 2
+        ;;
+    esac
+    ensure_keyring
+    pacman -U --noconfirm -- "${RESOLVED}"
+    echo "Installed package from $(basename -- "${RESOLVED}")."
+    ;;
+
+  pkg-remove)
+    PKG="${1:-}"
+    validate_pkg_name "${PKG}"
+    if is_protected_pkg "${PKG}"; then
+      echo "Blocked: '${PKG}' is a protected core Goshawk OS package." >&2
+      exit 3
+    fi
+    if ! pacman -Qi -- "${PKG}" >/dev/null 2>&1; then
+      echo "Package '${PKG}' is not currently installed." >&2
+      exit 4
+    fi
+    if ! pacman -Rns --noconfirm -- "${PKG}"; then
+      pacman -R --noconfirm -- "${PKG}"
+    fi
+    echo "Removed ${PKG}."
+    ;;
+
+  system-update)
+    ensure_keyring
+    pacman -Syu --noconfirm
+    echo "System packages updated."
+    ;;
+
+  sync-db)
+    ensure_keyring
+    pacman -Sy --noconfirm
+    echo "Package databases synced."
+    ;;
+
+  goshawk-install)
+    COMPONENT="${1:-}"
+    RAW_PATH="${2:-}"
+    CALLING_USER="${3:-}"
+
+    case "${COMPONENT}" in
+      goshawk-os|mockingbird|condor|raven|goshawk-winexec)
+        ;;
+      *)
+        echo "Unsupported Goshawk component '${COMPONENT}'." >&2
+        exit 2
+        ;;
+    esac
+
+    if [[ -z "${CALLING_USER}" || ! "${CALLING_USER}" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
+      echo "Invalid calling user." >&2
+      exit 2
+    fi
+    USER_HOME="$(getent passwd "${CALLING_USER}" | cut -d: -f6 || true)"
+    USER_GROUP="$(id -gn "${CALLING_USER}" 2>/dev/null || true)"
+    if [[ -z "${USER_HOME}" || ! -d "${USER_HOME}" || -z "${USER_GROUP}" ]]; then
+      echo "Could not resolve home directory for user '${CALLING_USER}'." >&2
+      exit 2
+    fi
+
+    if [[ -z "${RAW_PATH}" ]]; then
+      echo "Missing Goshawk update archive path." >&2
+      exit 2
+    fi
+    RESOLVED="$(realpath -e -- "${RAW_PATH}" 2>/dev/null || true)"
+    if [[ -z "${RESOLVED}" || ! -f "${RESOLVED}" ]]; then
+      echo "Update archive does not exist." >&2
+      exit 2
+    fi
+    case "${RESOLVED}" in
+      *.tar.gz|*.tgz)
+        ;;
+      *)
+        echo "Update archive must be a .tar.gz file." >&2
+        exit 2
+        ;;
+    esac
+    case "${RESOLVED}" in
+      /tmp/*|"${USER_HOME}/.cache/condor/"*)
+        ;;
+      *)
+        echo "Update archive must be inside /tmp or Condor cache." >&2
+        exit 2
+        ;;
+    esac
+
+    TMPDIR="$(mktemp -d /tmp/condor-goshawk-update.XXXXXX)"
+    trap 'rm -rf "${TMPDIR}"' EXIT
+    echo "==> Extracting ${COMPONENT} update archive..."
+    tar -xzf "${RESOLVED}" -C "${TMPDIR}"
+
+    case "${COMPONENT}" in
+      goshawk-os)
+        PACK_ROOT="${TMPDIR}/goshawk-update-pack"
+        [[ -d "${PACK_ROOT}" ]] || PACK_ROOT="${TMPDIR}"
+        OVERLAY_DIR="${PACK_ROOT}/apexos"
+        [[ -f "${OVERLAY_DIR}/install-control-centre.sh" ]] || OVERLAY_DIR="${PACK_ROOT}"
+        if [[ ! -f "${OVERLAY_DIR}/install-control-centre.sh" ]]; then
+          echo "Invalid Goshawk OS update pack (install-control-centre.sh missing)." >&2
+          exit 3
+        fi
+        echo "==> Applying Goshawk OS apps, themes, widgets & icons in place..."
+        GOSHAWK_UPDATE_MODE=1 GOSHAWK_SKIP_THEME_APPLY=1 SUDO_USER="${CALLING_USER}" HOME="${USER_HOME}" \
+          bash "${OVERLAY_DIR}/install-control-centre.sh"
+        if [[ -f "${OVERLAY_DIR}/airootfs/usr/local/bin/apexos-wallpaper-rotate" ]]; then
+          install -Dm755 "${OVERLAY_DIR}/airootfs/usr/local/bin/apexos-wallpaper-rotate" /usr/local/bin/apexos-wallpaper-rotate
+        fi
+        if [[ -d "${OVERLAY_DIR}/airootfs/etc/systemd/user" ]]; then
+          install -d -m 755 /etc/systemd/user
+          cp -a "${OVERLAY_DIR}/airootfs/etc/systemd/user/"* /etc/systemd/user/ 2>/dev/null || true
+        fi
+        if [[ -d "${PACK_ROOT}/Goshawk-Prism" ]]; then
+          echo "==> Updating /usr/share/icons/Goshawk-Prism icon pack..."
+          rm -rf /usr/share/icons/Goshawk-Prism
+          cp -a "${PACK_ROOT}/Goshawk-Prism" /usr/share/icons/Goshawk-Prism
+          command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t /usr/share/icons/Goshawk-Prism >/dev/null 2>&1 || true
+        fi
+        ;;
+
+      mockingbird)
+        INST="${TMPDIR}/mockingbird/install-mockingbird.sh"
+        [[ -f "${INST}" ]] || INST="${TMPDIR}/install-mockingbird.sh"
+        if [[ ! -f "${INST}" ]]; then
+          echo "Invalid Mockingbird archive (install-mockingbird.sh missing)." >&2
+          exit 3
+        fi
+        echo "==> Updating Mockingbird VM & Coherence Studio..."
+        SUDO_USER="${CALLING_USER}" HOME="${USER_HOME}" bash "${INST}" --system
+        ;;
+
+      condor)
+        SRC_DIR="${TMPDIR}/condor"
+        [[ -d "${SRC_DIR}" ]] || SRC_DIR="${TMPDIR}"
+        if [[ ! -f "${SRC_DIR}/backend/manager.py" ]]; then
+          echo "Invalid Condor archive (backend/manager.py missing)." >&2
+          exit 3
+        fi
+        echo "==> Updating Condor Software Center..."
+        install -d -m 755 /usr/local/share/condor/backend
+        install -Dm644 "${SRC_DIR}/backend/manager.py" /usr/local/share/condor/backend/manager.py
+        if [[ -f "${SRC_DIR}/backend/windows_store.py" ]]; then
+          install -Dm644 "${SRC_DIR}/backend/windows_store.py" /usr/local/share/condor/backend/windows_store.py
+        fi
+        rm -rf /usr/local/share/condor/backend/__pycache__
+        if [[ -d "${SRC_DIR}/web" && -f "${SRC_DIR}/web/index.html" ]]; then
+          rm -rf /usr/local/share/condor/web
+          install -d -m 755 /usr/local/share/condor/web
+          cp -a "${SRC_DIR}/web/." /usr/local/share/condor/web/
+        fi
+        if [[ -f "${SRC_DIR}/bin/condor" ]]; then
+          install -Dm755 "${SRC_DIR}/bin/condor" /usr/local/bin/condor
+        fi
+        if [[ -f "${SRC_DIR}/bin/condor-helper" ]]; then
+          install -Dm755 "${SRC_DIR}/bin/condor-helper" /usr/local/bin/condor-helper
+        fi
+        if [[ -f "${SRC_DIR}/bin/condor-askpass" ]]; then
+          install -Dm755 "${SRC_DIR}/bin/condor-askpass" /usr/local/bin/condor-askpass
+        fi
+        echo "Condor updated. Restart Condor to load the newest UI."
+        ;;
+
+      raven)
+        INST="${TMPDIR}/raven/install-raven.sh"
+        [[ -f "${INST}" ]] || INST="${TMPDIR}/install-raven.sh"
+        if [[ ! -f "${INST}" ]]; then
+          echo "Invalid Raven archive (install-raven.sh missing)." >&2
+          exit 3
+        fi
+        echo "==> Updating Raven Media Player..."
+        SUDO_USER="${CALLING_USER}" HOME="${USER_HOME}" bash "${INST}"
+        ;;
+
+      goshawk-winexec)
+        INST="${TMPDIR}/goshawk-winexec/install-winexec.sh"
+        [[ -f "${INST}" ]] || INST="${TMPDIR}/install-winexec.sh"
+        if [[ ! -f "${INST}" ]]; then
+          echo "Invalid Goshawk Windows Runner archive (install-winexec.sh missing)." >&2
+          exit 3
+        fi
+        echo "==> Updating Goshawk Seamless Windows Runner..."
+        SUDO_USER="${CALLING_USER}" HOME="${USER_HOME}" bash "${INST}"
+        ;;
+    esac
+
+    # Restore user ownership on user desktop/config directories if any files were created by root
+    for udir in "${USER_HOME}/.local/share/applications" "${USER_HOME}/.local/share/icons"; do
+      if [[ -d "${udir}" ]]; then
+        chown -R "${CALLING_USER}:${USER_GROUP}" "${udir}" 2>/dev/null || true
+      fi
+    done
+
+    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+    [[ -d /usr/local/share/applications ]] && command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/local/share/applications >/dev/null 2>&1 || true
+    su - "${CALLING_USER}" -c 'command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 --noincremental >/dev/null 2>&1 || true' || true
+    echo "Updated ${COMPONENT} successfully."
+    ;;
+
+  *)
+    echo "Unsupported Condor helper action." >&2
+    exit 2
+    ;;
+esac

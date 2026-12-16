@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Goshawk Seamless Windows Layer Warmup
+Comment=Silently pre-warm the Wine/Proton compatibility layer for instant .exe launching
+Exec=/usr/local/bin/goshawk-winexec --warmup
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 70" width="140" height="70">
+  <defs>
+    <linearGradient id="ph-n" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#1E82FF"/>
+      <stop offset="50%" stop-color="#00DBFF"/>
+      <stop offset="100%" stop-color="#34FBA8"/>
+    </linearGradient>
+  </defs>
+  <!-- Header -->
+  <rect id="header-topleft" x="8" y="8" width="6" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+  <rect id="header-top" x="14" y="8" width="32" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+  <rect id="header-topright" x="46" y="8" width="6" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+  <rect id="header-left" x="8" y="14" width="6" height="20" fill="#0E1C2E" fill-opacity="0.72"/>
+  <rect id="header-center" x="14" y="14" width="32" height="20" fill="#0E1C2E" fill-opacity="0.72"/>
+  <rect id="header-right" x="46" y="14" width="6" height="20" fill="#0E1C2E" fill-opacity="0.72"/>
+  <g id="header-bottomleft">
+    <rect x="8" y="34" width="6" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+    <rect x="8" y="39" width="6" height="1" fill="#1E82FF" fill-opacity="0.45"/>
+  </g>
+  <g id="header-bottom">
+    <rect x="14" y="34" width="32" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+    <rect x="14" y="39" width="32" height="1" fill="url(#ph-n)" fill-opacity="0.48"/>
+  </g>
+  <g id="header-bottomright">
+    <rect x="46" y="34" width="6" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+    <rect x="46" y="39" width="6" height="1" fill="#34FBA8" fill-opacity="0.45"/>
+  </g>
+  <rect id="header-hint-top-margin" x="14" y="48" width="4" height="6" fill="#ff00ff"/>
+  <rect id="header-hint-bottom-margin" x="20" y="48" width="4" height="6" fill="#ff00ff"/>
+  <rect id="header-hint-left-margin" x="26" y="48" width="8" height="4" fill="#ff00ff"/>
+  <rect id="header-hint-right-margin" x="36" y="48" width="8" height="4" fill="#ff00ff"/>
+
+  <!-- Footer -->
+  <g id="footer-topleft">
+    <rect x="72" y="8" width="6" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+    <rect x="72" y="8" width="6" height="1" fill="#1E82FF" fill-opacity="0.40"/>
+  </g>
+  <g id="footer-top">
+    <rect x="78" y="8" width="32" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+    <rect x="78" y="8" width="32" height="1" fill="url(#ph-n)" fill-opacity="0.42"/>
+  </g>
+  <g id="footer-topright">
+    <rect x="110" y="8" width="6" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+    <rect x="110" y="8" width="6" height="1" fill="#34FBA8" fill-opacity="0.40"/>
+  </g>
+  <rect id="footer-left" x="72" y="14" width="6" height="20" fill="#0E1C2E" fill-opacity="0.72"/>
+  <rect id="footer-center" x="78" y="14" width="32" height="20" fill="#0E1C2E" fill-opacity="0.72"/>
+  <rect id="footer-right" x="110" y="14" width="6" height="20" fill="#0E1C2E" fill-opacity="0.72"/>
+  <rect id="footer-bottomleft" x="72" y="34" width="6" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+  <rect id="footer-bottom" x="78" y="34" width="32" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+  <rect id="footer-bottomright" x="110" y="34" width="6" height="6" fill="#0E1C2E" fill-opacity="0.72"/>
+  <rect id="footer-hint-top-margin" x="78" y="48" width="4" height="6" fill="#ff00ff"/>
+  <rect id="footer-hint-bottom-margin" x="84" y="48" width="4" height="6" fill="#ff00ff"/>
+  <rect id="footer-hint-left-margin" x="90" y="48" width="8" height="4" fill="#ff00ff"/>
+  <rect id="footer-hint-right-margin" x="100" y="48" width="8" height="4" fill="#ff00ff"/>
+  <rect id="hint-stretch-borders" x="8" y="58" width="4" height="4" fill="#00ff00"/>
+</svg>

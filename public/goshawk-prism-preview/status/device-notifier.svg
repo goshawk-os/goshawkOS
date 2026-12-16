@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
+<defs>
+  <linearGradient id="devn-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="devn-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="devn-g" x1="12%" y1="8%" x2="88%" y2="92%">
+    <stop offset="0%" stop-color="#CBEBFF" stop-opacity="0.50"/>
+    <stop offset="50%" stop-color="#3C6384" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#112233" stop-opacity="0.72"/>
+  </linearGradient>
+  <linearGradient id="devn-dim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EA6C8" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#385874" stop-opacity="0.34"/>
+  </linearGradient>
+</defs>
+  
+    <rect x="6.5" y="9.2" width="11" height="11.6" rx="2.6" fill="url(#devn-g)"/>
+    <path d="M 8.5 3.2 L 15.5 3.2 L 15.5 9.2 L 8.5 9.2 Z M 8.8 9.2 L 15.2 9.2 C 16.6 9.2 17.5 10.2 17.5 11.6 L 17.5 18.4 C 17.5 19.8 16.6 20.8 15.2 20.8 L 8.8 20.8 C 7.4 20.8 6.5 19.8 6.5 18.4 L 6.5 11.6 C 6.5 10.2 7.4 9.2 8.8 9.2 Z" fill="none" stroke="url(#devn-n)" stroke-width="3.78" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 8.5 3.2 L 15.5 3.2 L 15.5 9.2 L 8.5 9.2 Z M 8.8 9.2 L 15.2 9.2 C 16.6 9.2 17.5 10.2 17.5 11.6 L 17.5 18.4 C 17.5 19.8 16.6 20.8 15.2 20.8 L 8.8 20.8 C 7.4 20.8 6.5 19.8 6.5 18.4 L 6.5 11.6 C 6.5 10.2 7.4 9.2 8.8 9.2 Z" fill="none" stroke="url(#devn-n)" stroke-width="2.31" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 8.5 3.2 L 15.5 3.2 L 15.5 9.2 L 8.5 9.2 Z M 8.8 9.2 L 15.2 9.2 C 16.6 9.2 17.5 10.2 17.5 11.6 L 17.5 18.4 C 17.5 19.8 16.6 20.8 15.2 20.8 L 8.8 20.8 C 7.4 20.8 6.5 19.8 6.5 18.4 L 6.5 11.6 C 6.5 10.2 7.4 9.2 8.8 9.2 Z" fill="none" stroke="url(#devn-n)" stroke-width="1.40" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 8.5 3.2 L 15.5 3.2 L 15.5 9.2 L 8.5 9.2 Z M 8.8 9.2 L 15.2 9.2 C 16.6 9.2 17.5 10.2 17.5 11.6 L 17.5 18.4 C 17.5 19.8 16.6 20.8 15.2 20.8 L 8.8 20.8 C 7.4 20.8 6.5 19.8 6.5 18.4 L 6.5 11.6 C 6.5 10.2 7.4 9.2 8.8 9.2 Z" fill="none" stroke="#E8FFFF" stroke-width="0.48" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 12 12.2 L 12 17.6 M 9.8 14.6 L 12 12.2 L 14.2 14.6" fill="none" stroke="url(#devn-nh)" stroke-width="3.65" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 12 12.2 L 12 17.6 M 9.8 14.6 L 12 12.2 L 14.2 14.6" fill="none" stroke="url(#devn-nh)" stroke-width="2.23" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 12 12.2 L 12 17.6 M 9.8 14.6 L 12 12.2 L 14.2 14.6" fill="none" stroke="url(#devn-nh)" stroke-width="1.35" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 12 12.2 L 12 17.6 M 9.8 14.6 L 12 12.2 L 14.2 14.6" fill="none" stroke="#E8FFFF" stroke-width="0.46" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

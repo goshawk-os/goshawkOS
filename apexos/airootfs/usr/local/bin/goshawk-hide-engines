@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Goshawk OS — Hide underlying Chromium & mpv engines from menus, "Open With",
+# and standalone CLI launches so users only interact with Aegis Browser & Raven.
+# Safe: keeps /usr/lib/chromium/chromium and /usr/lib/libmpv.so intact.
+# ==============================================================================
+set -euo pipefail
+
+hide_desktop_file() {
+  local f="$1"
+  [[ -f "${f}" ]] || return 0
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "${f}" <<'PY' || true
+import sys
+from pathlib import Path
+
+p = Path(sys.argv[1])
+lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()
+out = []
+in_main = False
+saw_hidden = False
+saw_nodisplay = False
+for line in lines:
+    stripped = line.strip()
+    if stripped.startswith("[") and stripped.endswith("]"):
+        if in_main:
+            if not saw_hidden:
+                out.append("Hidden=true")
+            if not saw_nodisplay:
+                out.append("NoDisplay=true")
+        in_main = (stripped == "[Desktop Entry]")
+        out.append(line)
+        continue
+    if in_main:
+        key = stripped.split("=", 1)[0].strip()
+        if key == "Hidden":
+            out.append("Hidden=true")
+            saw_hidden = True
+            continue
+        if key == "NoDisplay":
+            out.append("NoDisplay=true")
+            saw_nodisplay = True
+            continue
+        if key == "MimeType":
+            continue
+    out.append(line)
+if in_main:
+    if not saw_hidden:
+        out.append("Hidden=true")
+    if not saw_nodisplay:
+        out.append("NoDisplay=true")
+p.write_text("\n".join(out) + "\n", encoding="utf-8")
+PY
+  else
+    sed -i '/^MimeType=/d; /^Hidden=/d; /^NoDisplay=/d' "${f}" || true
+    sed -i '/^\[Desktop Entry\]/a Hidden=true\nNoDisplay=true' "${f}" || true
+  fi
+}
+
+for desktop in \
+  /usr/share/applications/chromium.desktop \
+  /usr/share/applications/chromium-browser.desktop \
+  /usr/share/applications/ungoogled-chromium.desktop \
+  /usr/share/applications/mpv.desktop; do
+  hide_desktop_file "${desktop}"
+done
+
+# Redirect direct CLI launches of chromium / mpv to Aegis / Raven
+if [[ -x /usr/local/bin/aegis ]]; then
+  cat > /usr/local/bin/chromium <<'EOF'
+#!/usr/bin/env bash
+# Goshawk OS: Chromium is an internal engine for Aegis Browser.
+exec /usr/local/bin/aegis "$@"
+EOF
+  chmod 755 /usr/local/bin/chromium
+  ln -sf /usr/local/bin/chromium /usr/local/bin/chromium-browser
+fi
+
+if [[ -x /usr/local/bin/raven ]]; then
+  cat > /usr/local/bin/mpv <<'EOF'
+#!/usr/bin/env bash
+# Goshawk OS: mpv is an internal playback engine (libmpv) for Raven Media Player.
+exec /usr/local/bin/raven "$@"
+EOF
+  chmod 755 /usr/local/bin/mpv
+fi
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+fi

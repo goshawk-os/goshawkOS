@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Sync Prism Icons
+GenericName=Prism Icon Generator
+Comment=Scan installed apps and create missing Goshawk Prism icons
+Exec=sh -c 'BIN="$HOME/.local/bin/goshawk-prism-sync"; [ -x "$BIN" ] || BIN="/usr/local/bin/goshawk-prism-sync"; OUT="$("$BIN" 2>&1)"; RC=$?; SUMMARY="$(echo "$OUT" | tail -n 3)"; if command -v notify-send >/dev/null 2>&1; then if [ "$RC" -eq 0 ]; then notify-send -i preferences-desktop-icons "Goshawk Prism Icons Synced" "$SUMMARY"; else notify-send -u critical -i dialog-error "Goshawk Prism Sync Failed" "$SUMMARY"; fi; fi'
+Icon=preferences-desktop-icons
+Terminal=false
+Categories=Utility;Settings;
+Keywords=prism;icons;sync;theme;goshawk;missing;
+StartupNotify=false

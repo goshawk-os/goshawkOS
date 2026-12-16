@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="sdcard-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="sdcard-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="sdcard-nv" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#34FBA8"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#1E82FF"/>
+  </linearGradient>
+  <linearGradient id="sdcard-g" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#9AC6E6" stop-opacity="0.48"/>
+    <stop offset="48%" stop-color="#32506E" stop-opacity="0.60"/>
+    <stop offset="100%" stop-color="#0F1F30" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="sdcard-gl" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#D6EEFF" stop-opacity="0.54"/>
+    <stop offset="45%" stop-color="#6A95B8" stop-opacity="0.34"/>
+    <stop offset="100%" stop-color="#1A2E44" stop-opacity="0.66"/>
+  </linearGradient>
+  <linearGradient id="sdcard-b" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#EBF8FF" stop-opacity="0.88"/>
+    <stop offset="48%" stop-color="#7AC6EE" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#34FBA8" stop-opacity="0.62"/>
+  </linearGradient>
+  <linearGradient id="sdcard-s" x1="0%" y1="0%" x2="65%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.44"/>
+    <stop offset="50%" stop-color="#C2E9FF" stop-opacity="0.12"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+  
+    <ellipse cx="64" cy="118" rx="32" ry="4.5" fill="#040B14" fill-opacity="0.34"/>
+    <path d="M 38 14 L 94 14 C 98 14 102 18 102 22 L 102 106 C 102 110 98 114 94 114 L 34 114 C 30 114 26 110 26 106 L 26 36 Z" fill="url(#sdcard-g)" stroke="url(#sdcard-b)" stroke-width="1.9"/>
+    <path d="M 40 18 L 98 18 L 98 52 C 74 44 50 46 30 56 L 30 38 Z" fill="url(#sdcard-s)"/>
+    <path d="M 38 14 L 94 14 C 98 14 102 18 102 22 L 102 106 C 102 110 98 114 94 114 L 34 114 C 30 114 26 110 26 106 L 26 36 Z" fill="none" stroke="url(#sdcard-n)" stroke-width="7.9" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 38 14 L 94 14 C 98 14 102 18 102 22 L 102 106 C 102 110 98 114 94 114 L 34 114 C 30 114 26 110 26 106 L 26 36 Z" fill="none" stroke="url(#sdcard-n)" stroke-width="4.4" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 38 14 L 94 14 C 98 14 102 18 102 22 L 102 106 C 102 110 98 114 94 114 L 34 114 C 30 114 26 110 26 106 L 26 36 Z" fill="none" stroke="url(#sdcard-n)" stroke-width="2.2" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 38 14 L 94 14 C 98 14 102 18 102 22 L 102 106 C 102 110 98 114 94 114 L 34 114 C 30 114 26 110 26 106 L 26 36 Z" fill="none" stroke="#E4FFFF" stroke-width="0.80" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 44 26 L 44 44 M 56 26 L 56 44 M 68 26 L 68 44 M 80 26 L 80 44 M 90 26 L 90 44" fill="none" stroke="url(#sdcard-nv)" stroke-width="8.6" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 26 L 44 44 M 56 26 L 56 44 M 68 26 L 68 44 M 80 26 L 80 44 M 90 26 L 90 44" fill="none" stroke="url(#sdcard-nv)" stroke-width="4.8" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 26 L 44 44 M 56 26 L 56 44 M 68 26 L 68 44 M 80 26 L 80 44 M 90 26 L 90 44" fill="none" stroke="url(#sdcard-nv)" stroke-width="2.4" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 44 26 L 44 44 M 56 26 L 56 44 M 68 26 L 68 44 M 80 26 L 80 44 M 90 26 L 90 44" fill="none" stroke="#E4FFFF" stroke-width="0.84" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="92" text-anchor="middle" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="24" font-weight="800" letter-spacing="1.2" fill="none" stroke="url(#sdcard-nh)" stroke-width="5.2" stroke-opacity="0.18" stroke-linejoin="round">SD</text>
+  <text x="64" y="92" text-anchor="middle" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="24" font-weight="800" letter-spacing="1.2" fill="none" stroke="url(#sdcard-nh)" stroke-width="2.2" stroke-opacity="0.45" stroke-linejoin="round">SD</text>
+  <text x="64" y="92" text-anchor="middle" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="24" font-weight="800" letter-spacing="1.2" fill="url(#sdcard-nh)">SD</text>
+  <text x="64" y="92" text-anchor="middle" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="24" font-weight="800" letter-spacing="1.2" fill="#EEFFFF" fill-opacity="0.5">SD</text>
+    
+</svg>

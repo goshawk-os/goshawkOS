@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="fdown-amber" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#FF5E00"/>
+    <stop offset="52%" stop-color="#FFB020"/>
+    <stop offset="100%" stop-color="#FFE49E"/>
+  </linearGradient>
+  <linearGradient id="fdown-amber-h" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#FF6A00"/>
+    <stop offset="55%" stop-color="#FFB020"/>
+    <stop offset="100%" stop-color="#FFE8A8"/>
+  </linearGradient>
+  <linearGradient id="fdown-ion" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#F0FBFF"/>
+    <stop offset="48%" stop-color="#7CE8FF"/>
+    <stop offset="100%" stop-color="#2A8CFF"/>
+  </linearGradient>
+  <linearGradient id="fdown-hull" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#1E273A" stop-opacity="0.95"/>
+    <stop offset="46%" stop-color="#101522" stop-opacity="0.96"/>
+    <stop offset="100%" stop-color="#07090F" stop-opacity="0.98"/>
+  </linearGradient>
+  <linearGradient id="fdown-hull-light" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#2B3952" stop-opacity="0.9"/>
+    <stop offset="50%" stop-color="#141C2B" stop-opacity="0.92"/>
+    <stop offset="100%" stop-color="#090D16" stop-opacity="0.96"/>
+  </linearGradient>
+  <linearGradient id="fdown-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#C6E4FF" stop-opacity="0.72"/>
+    <stop offset="45%" stop-color="#4B6284" stop-opacity="0.52"/>
+    <stop offset="100%" stop-color="#FFB020" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="fdown-sheen" x1="0%" y1="0%" x2="60%" y2="100%">
+    <stop offset="0%" stop-color="#D8EEFF" stop-opacity="0.22"/>
+    <stop offset="50%" stop-color="#7CE8FF" stop-opacity="0.06"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="fdown-core-glow" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFB020" stop-opacity="0.22"/>
+    <stop offset="60%" stop-color="#FF6A00" stop-opacity="0.06"/>
+    <stop offset="100%" stop-color="#FF6A00" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+  
+  <ellipse cx="64" cy="117" rx="44" ry="4.5" fill="#000000" fill-opacity="0.44"/>
+  <path d="M 14 34 L 22 24 L 54 24 L 62 34 L 106 34 L 114 42 L 114 98 L 106 106 L 22 106 L 14 98 Z" fill="url(#fdown-hull-light)" stroke="url(#fdown-rim)" stroke-width="1.6"/>
+  <path d="M 23 26 L 53 26 L 61 36 L 105 36" fill="none" stroke="url(#fdown-ion)" stroke-width="7.2" stroke-opacity="0.14" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 23 26 L 53 26 L 61 36 L 105 36" fill="none" stroke="url(#fdown-ion)" stroke-width="4.0" stroke-opacity="0.32" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 23 26 L 53 26 L 61 36 L 105 36" fill="none" stroke="url(#fdown-ion)" stroke-width="2" stroke-opacity="0.98" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 23 26 L 53 26 L 61 36 L 105 36" fill="none" stroke="#F2FDFF" stroke-width="0.85" stroke-opacity="0.86" stroke-linecap="square" stroke-linejoin="miter"/>
+  <rect x="22" y="37" width="84" height="5" fill="#7CE8FF" fill-opacity="0.16"/>
+  <path d="M 12 48 L 20 40 L 108 40 L 116 48 L 114 102 L 104 112 L 24 112 L 14 102 Z" fill="url(#fdown-hull)" stroke="url(#fdown-rim)" stroke-width="1.7"/>
+  <path d="M 20 42 L 108 42 L 114 48 L 113 68 L 14 78 L 14 48 Z" fill="url(#fdown-sheen)"/>
+  <path d="M 18 42 L 110 42" fill="none" stroke="url(#fdown-ion)" stroke-width="7.9" stroke-opacity="0.14" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 18 42 L 110 42" fill="none" stroke="url(#fdown-ion)" stroke-width="4.4" stroke-opacity="0.32" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 18 42 L 110 42" fill="none" stroke="url(#fdown-ion)" stroke-width="2.2" stroke-opacity="0.98" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 18 42 L 110 42" fill="none" stroke="#F2FDFF" stroke-width="0.85" stroke-opacity="0.86" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 24 112 L 40 112 M 88 112 L 104 112" fill="none" stroke="#FFB020" stroke-width="2.2" stroke-opacity="0.9"/>
+  <path d="M 24 52 L 30 52 M 98 52 L 104 52" fill="none" stroke="#7CE8FF" stroke-width="1.2" stroke-opacity="0.4"/>
+  <path d="M 64 60 L 64 90 M 52 78 L 64 90 L 76 78 M 48 96 L 80 96" fill="none" stroke="url(#fdown-ion)" stroke-width="9.0" stroke-opacity="0.14" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 64 60 L 64 90 M 52 78 L 64 90 L 76 78 M 48 96 L 80 96" fill="none" stroke="url(#fdown-ion)" stroke-width="5.0" stroke-opacity="0.32" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 64 60 L 64 90 M 52 78 L 64 90 L 76 78 M 48 96 L 80 96" fill="none" stroke="url(#fdown-ion)" stroke-width="2.5" stroke-opacity="0.98" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 64 60 L 64 90 M 52 78 L 64 90 L 76 78 M 48 96 L 80 96" fill="none" stroke="#F2FDFF" stroke-width="0.85" stroke-opacity="0.86" stroke-linecap="square" stroke-linejoin="miter"/>
+  
+</svg>

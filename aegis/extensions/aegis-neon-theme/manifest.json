@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Aegis Neon Obsidian Theme",
+  "version": "2.0.0",
+  "description": "Clean obsidian dark frame with crisp electric cyan and neon magenta accents for Aegis Browser.",
+  "theme": {
+    "colors": {
+      "frame": [5, 8, 15],
+      "frame_inactive": [8, 12, 22],
+      "frame_incognito": [12, 7, 22],
+      "frame_incognito_inactive": [16, 10, 28],
+      "toolbar": [11, 17, 30],
+      "toolbar_text": [232, 246, 255],
+      "toolbar_button_icon": [0, 240, 255],
+      "tab_text": [240, 250, 255],
+      "tab_background_text": [146, 170, 200],
+      "tab_background_text_inactive": [108, 128, 156],
+      "background_tab": [7, 11, 20],
+      "background_tab_inactive": [6, 9, 17],
+      "background_tab_incognito": [18, 10, 32],
+      "bookmark_text": [196, 228, 248],
+      "omnibox_background": [6, 10, 19],
+      "omnibox_text": [0, 240, 255],
+      "button_background": [18, 28, 48, 0.7],
+      "ntp_background": [6, 9, 15],
+      "ntp_text": [230, 244, 255],
+      "ntp_link": [0, 240, 255],
+      "ntp_header": [14, 22, 38]
+    },
+    "tints": {
+      "buttons": [0.51, 0.96, 0.56],
+      "frame": [0.60, 0.45, 0.08],
+      "frame_inactive": [0.60, 0.35, 0.12],
+      "background_tab": [0.60, 0.38, 0.10]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

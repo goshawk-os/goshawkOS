@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="discord-neon" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="48%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="discord-neon-h" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="52%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="discord-neon-v" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#34FBA8"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#1E82FF"/>
+  </linearGradient>
+  <linearGradient id="discord-glass" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#D6EEFF" stop-opacity="0.54"/>
+    <stop offset="35%" stop-color="#7EA6C8" stop-opacity="0.34"/>
+    <stop offset="72%" stop-color="#35526E" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#16283B" stop-opacity="0.68"/>
+  </linearGradient>
+  <linearGradient id="discord-glass-deep" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#8AB4D8" stop-opacity="0.48"/>
+    <stop offset="50%" stop-color="#314B66" stop-opacity="0.62"/>
+    <stop offset="100%" stop-color="#0F1E2E" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="discord-glass-bevel" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#EBF8FF" stop-opacity="0.92"/>
+    <stop offset="42%" stop-color="#88C6EE" stop-opacity="0.45"/>
+    <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.65"/>
+  </linearGradient>
+  <linearGradient id="discord-sheen" x1="0%" y1="0%" x2="65%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+    <stop offset="45%" stop-color="#C2E9FF" stop-opacity="0.14"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="discord-ambient" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#00DCFF" stop-opacity="0.24"/>
+    <stop offset="55%" stop-color="#1E82FF" stop-opacity="0.09"/>
+    <stop offset="100%" stop-color="#1E82FF" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+  
+    <path d="M 38 30 C 50 26 78 26 90 30 L 95 36 C 106 48 112 68 112 88 C 102 96 90 100 79 102 L 73 91 C 67 93 61 93 55 91 L 49 102 C 38 100 26 96 16 88 C 16 68 22 48 33 36 Z" fill="url(#discord-glass-deep)" stroke="url(#discord-glass-bevel)" stroke-width="1.8"/>
+    <path d="M 34 36 C 50 30 78 30 94 36 L 102 58 C 78 52 50 52 26 58 Z" fill="url(#discord-sheen)"/>
+    <path d="M 38 30 C 50 26 78 26 90 30 L 95 36 C 106 48 112 68 112 88 C 102 96 90 100 79 102 L 73 91 C 67 93 61 93 55 91 L 49 102 C 38 100 26 96 16 88 C 16 68 22 48 33 36 Z" fill="none" stroke="url(#discord-neon)" stroke-width="9.5" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 38 30 C 50 26 78 26 90 30 L 95 36 C 106 48 112 68 112 88 C 102 96 90 100 79 102 L 73 91 C 67 93 61 93 55 91 L 49 102 C 38 100 26 96 16 88 C 16 68 22 48 33 36 Z" fill="none" stroke="url(#discord-neon)" stroke-width="5.3" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 38 30 C 50 26 78 26 90 30 L 95 36 C 106 48 112 68 112 88 C 102 96 90 100 79 102 L 73 91 C 67 93 61 93 55 91 L 49 102 C 38 100 26 96 16 88 C 16 68 22 48 33 36 Z" fill="none" stroke="url(#discord-neon)" stroke-width="2.5" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 38 30 C 50 26 78 26 90 30 L 95 36 C 106 48 112 68 112 88 C 102 96 90 100 79 102 L 73 91 C 67 93 61 93 55 91 L 49 102 C 38 100 26 96 16 88 C 16 68 22 48 33 36 Z" fill="none" stroke="#E4FFFF" stroke-width="0.90" stroke-opacity="0.88" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="47" cy="68" r="7.5" fill="none" stroke="url(#discord-neon)" stroke-width="9.1" stroke-opacity="0.15"/>
+  <circle cx="47" cy="68" r="7.5" fill="none" stroke="url(#discord-neon)" stroke-width="5.0" stroke-opacity="0.34"/>
+  <circle cx="47" cy="68" r="7.5" fill="none" stroke="url(#discord-neon)" stroke-width="2.4" stroke-opacity="0.98"/>
+  <circle cx="47" cy="68" r="7.5" fill="none" stroke="#E4FFFF" stroke-width="0.86" stroke-opacity="0.88"/>
+    <circle cx="81" cy="68" r="7.5" fill="none" stroke="url(#discord-neon)" stroke-width="9.1" stroke-opacity="0.15"/>
+  <circle cx="81" cy="68" r="7.5" fill="none" stroke="url(#discord-neon)" stroke-width="5.0" stroke-opacity="0.34"/>
+  <circle cx="81" cy="68" r="7.5" fill="none" stroke="url(#discord-neon)" stroke-width="2.4" stroke-opacity="0.98"/>
+  <circle cx="81" cy="68" r="7.5" fill="none" stroke="#E4FFFF" stroke-width="0.86" stroke-opacity="0.88"/>
+    
+</svg>

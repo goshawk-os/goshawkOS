@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = chromium
+Target = ungoogled-chromium
+Target = mpv
+
+[Action]
+Description = Hiding underlying Chromium & mpv engines (use Aegis Browser & Raven)...
+When = PostTransaction
+Exec = /usr/local/bin/goshawk-hide-engines

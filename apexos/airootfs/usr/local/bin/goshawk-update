@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Goshawk OS — Safe In-Place System & Build Updater CLI
+# Updates Arch/CachyOS packages, Flatpaks, Aegis Browser, Goshawk apps,
+# Global Themes, and icon packs in place WITHOUT touching personal files,
+# installed apps, desktop layout, or user settings.
+#
+# Usage:
+#   goshawk-update                  # Full safe in-place update
+#   goshawk-update --no-backup      # Skip automatic Timeshift restore point
+#   goshawk-update --skip-pacman    # Update Goshawk apps/themes/icons only
+# ==============================================================================
+set -euo pipefail
+
+ORIGIN="${GOSHAWK_ORIGIN:-}"
+if [[ -z "${ORIGIN}" && -f "${HOME}/.local/share/condor/goshawk_updates.json" ]] && command -v python3 >/dev/null 2>&1; then
+  ORIGIN="$(python3 - <<'PY' 2>/dev/null || true
+import json
+from pathlib import Path
+p = Path.home() / ".local/share/condor/goshawk_updates.json"
+data = json.loads(p.read_text(encoding="utf-8"))
+presets = {
+    "dev": "https://ais-dev-ye5i2yq5snpasuru7pnbqp-695457757747.europe-west1.run.app",
+    "preview": "https://ais-pre-ye5i2yq5snpasuru7pnbqp-695457757747.europe-west1.run.app",
+    "live": "https://goshawk-os.com",
+}
+ch = str(data.get("channel") or "dev").strip().lower()
+url = str(data.get("custom_url") or "").strip() if ch == "custom" else presets.get(ch, "")
+if url.startswith(("https://", "http://")):
+    print(url.rstrip("/"))
+PY
+)"
+fi
+ORIGIN="${ORIGIN:-https://goshawk-os.com}"
+exec bash <(curl -fsSL "${ORIGIN}/update-goshawk") "$@"

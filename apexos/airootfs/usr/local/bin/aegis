@@ -1,0 +1,296 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Aegis Browser — Clean, Crisp, Fast, Zero-Telemetry Chromium Browser
+# Privacy-first with full web compatibility & neon obsidian styling.
+# ==============================================================================
+set -euo pipefail
+
+AEGIS_VERSION="2.1.1"
+
+# Resolve installation base directory (system install or local checkout)
+resolve_base_dir() {
+  local script_dir
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  if [[ -d "/usr/local/share/aegis/extensions" ]]; then
+    echo "/usr/local/share/aegis"
+  elif [[ -d "${script_dir}/../extensions" ]]; then
+    (cd "${script_dir}/.." && pwd)
+  else
+    echo "${HOME}/.local/share/aegis"
+  fi
+}
+
+BASE_DIR="$(resolve_base_dir)"
+PROFILE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/aegis-browser/profile"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/aegis-browser"
+SHIELD_EXT="${BASE_DIR}/extensions/aegis-shield"
+THEME_EXT="${BASE_DIR}/extensions/aegis-neon-theme"
+
+# Select purest available Chromium engine.
+# Prefer the direct ELF binary (/usr/lib/chromium/chromium) over /usr/bin/chromium wrapper scripts
+# (Arch/CachyOS chromium-launcher overwrites CHROME_DESKTOP=chromium.desktop, breaking Wayland dock icons).
+find_chromium_engine() {
+  local candidates=(
+    "/usr/lib/ungoogled-chromium/chromium"
+    "/usr/lib/chromium/chromium"
+    "/usr/lib/chromium-browser/chromium-browser"
+    "/usr/bin/ungoogled-chromium"
+    "/usr/bin/chromium"
+    "/usr/bin/chromium-browser"
+  )
+  for bin in "${candidates[@]}"; do
+    if [[ -x "${bin}" ]]; then
+      echo "${bin}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+ENGINE_BIN="$(find_chromium_engine || true)"
+
+# Diagnostics / self-audit command
+if [[ "${1:-}" == "--diagnostics" || "${1:-}" == "--privacy-check" ]]; then
+  echo "Aegis Browser v${AEGIS_VERSION} — Privacy & Zero-Telemetry Diagnostics"
+  echo "  Chromium Engine:   ${ENGINE_BIN:-NOT FOUND (install chromium or ungoogled-chromium)}"
+  echo "  Desktop App ID:    aegis-browser.desktop (Wayland CHROME_DESKTOP + X11 WM_CLASS)"
+  echo "  Profile Isolation: ${PROFILE_DIR}"
+  echo "  Aegis Shield MV3:  $([[ -f "${SHIELD_EXT}/manifest.json" ]] && echo "Loaded (${SHIELD_EXT})" || echo "Missing")"
+  echo "  Neon Theme Ext:    $([[ -f "${THEME_EXT}/manifest.json" ]] && echo "Loaded (${THEME_EXT})" || echo "Missing")"
+  echo "  System Policy:     $([[ -f "/etc/chromium/policies/managed/aegis-zero-telemetry.json" ]] && echo "Active (/etc/chromium/policies/managed/aegis-zero-telemetry.json)" || echo "Profile-level enforcement")"
+  echo "  Telemetry Pings:   DISABLED (--disable-background-networking, --disable-component-update, --disable-domain-reliability, --no-pings, --disable-breakpad)"
+  echo "  Privacy Sandbox:   DISABLED (TopicsAPI, Fledge, AttributionReporting, OptimizationHints)"
+  echo "  WebRTC Leak Guard: disable_non_proxied_udp (Meet/Discord/Zoom compatible)"
+  echo "  3rd-Party Cookies: Blocked by default; per-site Shield toggle available"
+  exit 0
+fi
+
+if [[ "${1:-}" == "--version" ]]; then
+  echo "Aegis Browser ${AEGIS_VERSION} (Chromium Engine: ${ENGINE_BIN:-missing})"
+  exit 0
+fi
+
+if [[ -z "${ENGINE_BIN}" ]]; then
+  msg="Aegis Browser requires 'chromium' or 'ungoogled-chromium'. Install it with: sudo pacman -S chromium"
+  echo "Error: ${msg}" >&2
+  if command -v kdialog >/dev/null 2>&1; then
+    kdialog --title "Aegis Browser" --error "${msg}" >/dev/null 2>&1 || true
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send "Aegis Browser" "${msg}" >/dev/null 2>&1 || true
+  fi
+  exit 1
+fi
+
+mkdir -p "${PROFILE_DIR}/Default" "${CACHE_DIR}"
+
+# Seed zero-telemetry preferences on first launch (never overwrites user bookmarks/passwords/tabs)
+PREFS_FILE="${PROFILE_DIR}/Default/Preferences"
+LOCAL_STATE_FILE="${PROFILE_DIR}/Local State"
+
+if command -v python3 >/dev/null 2>&1; then
+  python3 - "${PREFS_FILE}" "${LOCAL_STATE_FILE}" <<'PY' || true
+import json, sys
+from pathlib import Path
+
+prefs_path = Path(sys.argv[1])
+state_path = Path(sys.argv[2])
+
+def load_json(p: Path) -> dict:
+    if p.is_file():
+        try:
+            return json.loads(p.read_text(encoding="utf-8", errors="ignore"))
+        except Exception:
+            return {}
+    return {}
+
+def deep_set(d: dict, keys: list[str], val) -> None:
+    cur = d
+    for k in keys[:-1]:
+        if not isinstance(cur.get(k), dict):
+            cur[k] = {}
+        cur = cur[k]
+    cur[keys[-1]] = val
+
+prefs = load_json(prefs_path)
+# Zero-telemetry + crisp dark neon defaults without breaking web compatibility
+settings = [
+    (["enable_do_not_track"], True),
+    (["profile", "cookie_controls_mode"], 1),  # Block third-party cookies
+    (["profile", "default_content_setting_values", "notifications"], 2),
+    (["profile", "default_content_setting_values", "geolocation"], 2),
+    (["profile", "default_content_setting_values", "sensors"], 2),
+    (["safebrowsing", "enabled"], False),
+    (["safebrowsing", "scout_reporting_enabled"], False),
+    (["search", "suggest_enabled"], False),
+    (["alternate_error_pages", "enabled"], False),
+    (["net", "network_prediction_options"], 2),
+    (["spellcheck", "use_spelling_service"], False),
+    (["translate", "enabled"], False),
+    (["autofill", "credit_card_enabled"], False),
+    (["payments", "can_make_payment_enabled"], False),
+    (["privacy_sandbox", "m1", "topics_enabled"], False),
+    (["privacy_sandbox", "m1", "fledge_enabled"], False),
+    (["privacy_sandbox", "m1", "ad_measurement_enabled"], False),
+    (["webrtc", "ip_handling_policy"], "disable_non_proxied_udp"),
+    (["browser", "has_seen_welcome_page"], True),
+    (["browser", "theme", "color_scheme2"], 2),  # Force crisp dark mode
+    (["browser", "custom_chrome_frame"], True),
+    (["bookmark_bar", "show_on_all_tabs"], False),
+    (["https_only_mode_enabled"], False),
+]
+for ks, v in settings:
+    deep_set(prefs, ks, v)
+
+# Only set DuckDuckGo default search on fresh profile so user choice is always respected later
+if "default_search_provider_data" not in prefs:
+    prefs["default_search_provider_data"] = {
+        "template_url_data": {
+            "short_name": "DuckDuckGo",
+            "keyword": "ddg",
+            "url": "https://duckduckgo.com/?q={searchTerms}",
+            "favicon_url": "https://duckduckgo.com/favicon.ico",
+            "safe_for_autoreplace": True,
+            "is_active": 1,
+        }
+    }
+
+prefs_path.write_text(json.dumps(prefs, indent=2), encoding="utf-8")
+
+state = load_json(state_path)
+deep_set(state, ["user_experience_metrics", "reporting_enabled"], False)
+deep_set(state, ["hardware_acceleration_mode", "enabled"], True)
+deep_set(state, ["browser", "enabled_labs_experiments"], [])
+state_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+PY
+fi
+
+# Stage built-in Aegis extensions into user-writable profile dir so Chromium MV3 DNR
+# can compile and persist _metadata/generated_indexed_rulesets/ without EACCES errors.
+USER_EXT_ROOT="${PROFILE_DIR}/aegis-extensions"
+EXT_STAMP_FILE="${USER_EXT_ROOT}/.aegis-sync-stamp"
+SOURCE_STAMP="${AEGIS_VERSION}:$(stat -c '%Y' "${SHIELD_EXT}/manifest.json" 2>/dev/null || echo 0):$(stat -c '%Y' "${SHIELD_EXT}/rules-trackers.json" 2>/dev/null || echo 0):$(stat -c '%Y' "${THEME_EXT}/manifest.json" 2>/dev/null || echo 0)"
+CURRENT_STAMP="$(cat "${EXT_STAMP_FILE}" 2>/dev/null || true)"
+
+if [[ "${CURRENT_STAMP}" != "${SOURCE_STAMP}" ]] || [[ ! -f "${USER_EXT_ROOT}/aegis-shield/manifest.json" ]]; then
+  rm -rf "${USER_EXT_ROOT}"
+  mkdir -p "${USER_EXT_ROOT}"
+  if [[ -d "${SHIELD_EXT}" ]]; then
+    cp -a "${SHIELD_EXT}" "${USER_EXT_ROOT}/aegis-shield"
+    rm -rf "${USER_EXT_ROOT}/aegis-shield/_metadata"
+  fi
+  if [[ -d "${THEME_EXT}" ]]; then
+    cp -a "${THEME_EXT}" "${USER_EXT_ROOT}/aegis-neon-theme"
+    rm -rf "${USER_EXT_ROOT}/aegis-neon-theme/_metadata"
+  fi
+  chmod -R u+rwX "${USER_EXT_ROOT}"
+  printf '%s\n' "${SOURCE_STAMP}" > "${EXT_STAMP_FILE}"
+fi
+
+# Assemble built-in Aegis extensions from user-writable paths
+EXT_LIST=()
+[[ -f "${USER_EXT_ROOT}/aegis-shield/manifest.json" ]] && EXT_LIST+=("${USER_EXT_ROOT}/aegis-shield")
+[[ -f "${USER_EXT_ROOT}/aegis-neon-theme/manifest.json" ]] && EXT_LIST+=("${USER_EXT_ROOT}/aegis-neon-theme")
+LOAD_EXT_ARG=""
+if [[ "${#EXT_LIST[@]}" -gt 0 ]]; then
+  LOAD_EXT_ARG="--load-extension=$(IFS=,; echo "${EXT_LIST[*]}")"
+fi
+
+# Map --private alias cleanly to Chromium --incognito
+USER_ARGS=()
+for arg in "$@"; do
+  if [[ "${arg}" == "--private" ]]; then
+    USER_ARGS+=("--incognito")
+  else
+    USER_ARGS+=("${arg}")
+  fi
+done
+
+# Zero-telemetry + crisp GPU-accelerated Chromium flags
+FLAGS=(
+  "--user-data-dir=${PROFILE_DIR}"
+  "--disk-cache-dir=${CACHE_DIR}"
+  "--class=aegis-browser"
+  "--name=aegis-browser"
+  "--ozone-platform=x11"
+  "--no-first-run"
+  "--no-default-browser-check"
+  "--no-pings"
+  "--disable-background-networking"
+  "--disable-component-update"
+  "--disable-domain-reliability"
+  "--disable-breakpad"
+  "--disable-crash-reporter"
+  "--disable-client-side-phishing-detection"
+  "--disable-sync"
+  "--disable-default-apps"
+  "--disable-speech-api"
+  "--metrics-recording-only"
+  "--force-dark-mode"
+  "--enable-features=StrictOriginIsolation,VaapiVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxGL"
+  "--disable-features=InterestFeedContentSuggestions,OptimizationHints,OptimizationGuideModelDownloading,MediaRouter,PrivacySandboxSettings4,TopicsAPI,Fledge,BrowsingTopics,AttributionReportingCrossAppWeb,Translate,LensOverlay"
+)
+
+if [[ -n "${LOAD_EXT_ARG}" ]]; then
+  FLAGS+=("${LOAD_EXT_ARG}")
+fi
+
+# Self-heal KDE Plasma 6 Wayland dock grouping rule so Chromium's hardcoded Wayland app_id ('chromium')
+# always groups cleanly under the pinned aegis-browser.desktop icon instead of spawning a second Chromium icon.
+if [[ -n "${WAYLAND_DISPLAY:-}" ]] && ! grep -q "aegis-browser-wayland-icon-rule" "${HOME}/.config/kwinrulesrc" 2>/dev/null; then
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "${HOME}/.config/kwinrulesrc" <<'PY' || true
+import configparser, sys
+from pathlib import Path
+
+cfg_path = Path(sys.argv[1])
+rule_id = "aegis-browser-wayland-icon-rule"
+
+class CaseConfigParser(configparser.RawConfigParser):
+    def optionxform(self, optionstr):
+        return optionstr
+
+cp = CaseConfigParser(interpolation=None)
+if cfg_path.is_file():
+    try:
+        cp.read(cfg_path, encoding="utf-8")
+    except Exception:
+        pass
+if not cp.has_section("General"):
+    cp.add_section("General")
+rules = [r.strip() for r in cp.get("General", "rules", fallback="").split(",") if r.strip()]
+if rule_id not in rules:
+    rules.append(rule_id)
+cp.set("General", "rules", ",".join(rules))
+cp.set("General", "count", str(len(rules)))
+if not cp.has_section(rule_id):
+    cp.add_section(rule_id)
+cp.set(rule_id, "Description", "Aegis Browser Dock & Task Manager Icon")
+cp.set(rule_id, "desktopfile", "aegis-browser")
+cp.set(rule_id, "desktopfilerule", "2")
+cp.set(rule_id, "wmclass", "chromium")
+cp.set(rule_id, "wmclasscomplete", "false")
+cp.set(rule_id, "wmclassmatch", "2")
+cfg_path.parent.mkdir(parents=True, exist_ok=True)
+with cfg_path.open("w", encoding="utf-8") as fh:
+    cp.write(fh, space_around_delimiters=False)
+PY
+    if command -v dbus-send >/dev/null 2>&1; then
+      dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null 2>&1 || true
+    elif command -v busctl >/dev/null 2>&1; then
+      busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
+    elif command -v qdbus6 >/dev/null 2>&1; then
+      qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+    fi
+  fi
+fi
+
+# Strip Google API keys and bind Wayland/X11 desktop identity to aegis-browser.desktop
+exec env \
+  -u GOOGLE_API_KEY \
+  -u GOOGLE_DEFAULT_CLIENT_ID \
+  -u GOOGLE_DEFAULT_CLIENT_SECRET \
+  CHROME_DESKTOP="aegis-browser.desktop" \
+  CHROME_WRAPPER="/usr/local/bin/aegis" \
+  CHROME_VERSION_EXTRA="Aegis Browser ${AEGIS_VERSION}" \
+  RESOURCE_NAME="aegis-browser" \
+  "${ENGINE_BIN}" "${FLAGS[@]}" "${USER_ARGS[@]}"

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Raven
+GenericName=Universal Media Player
+Comment=Sleek obsidian-glass universal video, audio & network stream player powered by libmpv
+Exec=/usr/local/bin/raven %U
+Icon=raven
+Terminal=false
+Categories=AudioVideo;Video;Audio;Player;
+Keywords=video;movie;media;player;mkv;mp4;webm;avi;hevc;av1;vlc;mpv;stream;subtitles;raven;
+StartupNotify=true
+StartupWMClass=raven
+MimeType=video/mp4;video/x-matroska;video/webm;video/x-msvideo;video/quicktime;video/x-flv;video/x-ms-wmv;video/mpeg;video/ogg;video/mp2t;video/3gpp;video/3gpp2;video/x-ogm+ogg;video/x-theora+ogg;video/vnd.rn-realvideo;audio/flac;audio/x-flac;audio/mpeg;audio/mp4;audio/aac;audio/ogg;audio/opus;audio/wav;audio/x-wav;audio/x-aiff;audio/webm;audio/x-matroska;application/vnd.apple.mpegurl;audio/mpegurl;audio/x-mpegurl;x-scheme-handler/rtsp;

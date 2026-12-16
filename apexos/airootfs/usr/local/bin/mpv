@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Goshawk OS: mpv is an internal playback engine (libmpv) for Raven Media Player.
+exec /usr/local/bin/raven "$@"

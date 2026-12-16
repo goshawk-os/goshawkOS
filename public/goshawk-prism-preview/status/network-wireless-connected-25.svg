@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
+<defs>
+  <linearGradient id="wifi1-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="wifi1-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="wifi1-g" x1="12%" y1="8%" x2="88%" y2="92%">
+    <stop offset="0%" stop-color="#CBEBFF" stop-opacity="0.50"/>
+    <stop offset="50%" stop-color="#3C6384" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#112233" stop-opacity="0.72"/>
+  </linearGradient>
+  <linearGradient id="wifi1-dim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EA6C8" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#385874" stop-opacity="0.34"/>
+  </linearGradient>
+</defs>
+  
+    <path d="M 2.5 8.8 C 7.8 3.8 16.2 3.8 21.5 8.8 M 5.5 12.2 C 9.2 8.8 14.8 8.8 18.5 12.2 M 8.6 15.6 C 10.6 13.8 13.4 13.8 15.4 15.6" fill="none" stroke="url(#wifi1-dim)" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="12" cy="19" r="1.7" fill="url(#wifi1-n)" stroke="url(#wifi1-n)" stroke-width="3.38" stroke-opacity="0.18"/>
+  <circle cx="12" cy="19" r="1.7" fill="none" stroke="url(#wifi1-n)" stroke-width="1.30" stroke-opacity="0.98"/>
+  <circle cx="12" cy="19" r="1.7" fill="none" stroke="#E8FFFF" stroke-width="0.45" stroke-opacity="0.86"/>
+    
+</svg>

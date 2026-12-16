@@ -1,0 +1,16 @@
+[SddmGreeterTheme]
+Name=Goshawk Prism
+Description=Frosted translucent glass & electric blue-to-emerald neon SDDM login screen for Goshawk OS
+Author=Goshawk OS
+Copyright=(c) Goshawk OS
+License=GPL-3.0-or-later
+Type=sddm-theme
+Version=1.0
+Website=https://goshawk-os.com
+Screenshot=background.png
+MainScript=Main.qml
+ConfigFile=theme.conf
+TranslationsDirectory=translations
+Theme-Id=goshawk-prism
+Theme-API=2.0
+QtVersion=6

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="gamepad-neon" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="48%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="gamepad-neon-h" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="52%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="gamepad-neon-v" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#34FBA8"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#1E82FF"/>
+  </linearGradient>
+  <linearGradient id="gamepad-glass" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#D6EEFF" stop-opacity="0.54"/>
+    <stop offset="35%" stop-color="#7EA6C8" stop-opacity="0.34"/>
+    <stop offset="72%" stop-color="#35526E" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#16283B" stop-opacity="0.68"/>
+  </linearGradient>
+  <linearGradient id="gamepad-glass-deep" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#8AB4D8" stop-opacity="0.48"/>
+    <stop offset="50%" stop-color="#314B66" stop-opacity="0.62"/>
+    <stop offset="100%" stop-color="#0F1E2E" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="gamepad-glass-bevel" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#EBF8FF" stop-opacity="0.92"/>
+    <stop offset="42%" stop-color="#88C6EE" stop-opacity="0.45"/>
+    <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.65"/>
+  </linearGradient>
+  <linearGradient id="gamepad-sheen" x1="0%" y1="0%" x2="65%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+    <stop offset="45%" stop-color="#C2E9FF" stop-opacity="0.14"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="gamepad-ambient" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#00DCFF" stop-opacity="0.24"/>
+    <stop offset="55%" stop-color="#1E82FF" stop-opacity="0.09"/>
+    <stop offset="100%" stop-color="#1E82FF" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+  
+    <ellipse cx="64" cy="108" rx="46" ry="5.5" fill="#040B14" fill-opacity="0.34"/>
+    <path d="M 38 38 C 48 38 54 42 64 42 C 74 42 80 38 90 38 C 104 38 113 50 116 68 C 118 82 114 96 104 98 C 95 99 88 90 82 82 L 46 82 C 40 90 33 99 24 98 C 14 96 10 82 12 68 C 15 50 24 38 38 38 Z" fill="url(#gamepad-glass-deep)" stroke="url(#gamepad-glass-bevel)" stroke-width="1.8"/>
+    <path d="M 24 52 C 30 42 40 40 50 42 L 88 42 C 98 40 106 46 110 58 C 82 54 48 56 20 62 Z" fill="url(#gamepad-sheen)"/>
+    <path d="M 38 38 C 48 38 54 42 64 42 C 74 42 80 38 90 38 C 104 38 113 50 116 68 C 118 82 114 96 104 98 C 95 99 88 90 82 82 L 46 82 C 40 90 33 99 24 98 C 14 96 10 82 12 68 C 15 50 24 38 38 38 Z" fill="none" stroke="url(#gamepad-neon-h)" stroke-width="10.6" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 38 38 C 48 38 54 42 64 42 C 74 42 80 38 90 38 C 104 38 113 50 116 68 C 118 82 114 96 104 98 C 95 99 88 90 82 82 L 46 82 C 40 90 33 99 24 98 C 14 96 10 82 12 68 C 15 50 24 38 38 38 Z" fill="none" stroke="url(#gamepad-neon-h)" stroke-width="5.9" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 38 38 C 48 38 54 42 64 42 C 74 42 80 38 90 38 C 104 38 113 50 116 68 C 118 82 114 96 104 98 C 95 99 88 90 82 82 L 46 82 C 40 90 33 99 24 98 C 14 96 10 82 12 68 C 15 50 24 38 38 38 Z" fill="none" stroke="url(#gamepad-neon-h)" stroke-width="2.8" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 38 38 C 48 38 54 42 64 42 C 74 42 80 38 90 38 C 104 38 113 50 116 68 C 118 82 114 96 104 98 C 95 99 88 90 82 82 L 46 82 C 40 90 33 99 24 98 C 14 96 10 82 12 68 C 15 50 24 38 38 38 Z" fill="none" stroke="#E4FFFF" stroke-width="1.01" stroke-opacity="0.88" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- D-pad & glowing ABXY dots -->
+    <path d="M 37 54 L 37 70 M 29 62 L 45 62" fill="none" stroke="url(#gamepad-neon)" stroke-width="9.9" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 37 54 L 37 70 M 29 62 L 45 62" fill="none" stroke="url(#gamepad-neon)" stroke-width="5.5" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 37 54 L 37 70 M 29 62 L 45 62" fill="none" stroke="url(#gamepad-neon)" stroke-width="2.6" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 37 54 L 37 70 M 29 62 L 45 62" fill="none" stroke="#E4FFFF" stroke-width="0.94" stroke-opacity="0.88" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="88" cy="55" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="7.6" stroke-opacity="0.15"/>
+  <circle cx="88" cy="55" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="4.2" stroke-opacity="0.34"/>
+  <circle cx="88" cy="55" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="2" stroke-opacity="0.98"/>
+  <circle cx="88" cy="55" r="3.2" fill="none" stroke="#E4FFFF" stroke-width="0.85" stroke-opacity="0.88"/>
+    <circle cx="96" cy="63" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="7.6" stroke-opacity="0.15"/>
+  <circle cx="96" cy="63" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="4.2" stroke-opacity="0.34"/>
+  <circle cx="96" cy="63" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="2" stroke-opacity="0.98"/>
+  <circle cx="96" cy="63" r="3.2" fill="none" stroke="#E4FFFF" stroke-width="0.85" stroke-opacity="0.88"/>
+    <circle cx="80" cy="63" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="7.6" stroke-opacity="0.15"/>
+  <circle cx="80" cy="63" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="4.2" stroke-opacity="0.34"/>
+  <circle cx="80" cy="63" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="2" stroke-opacity="0.98"/>
+  <circle cx="80" cy="63" r="3.2" fill="none" stroke="#E4FFFF" stroke-width="0.85" stroke-opacity="0.88"/>
+    <circle cx="88" cy="71" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="7.6" stroke-opacity="0.15"/>
+  <circle cx="88" cy="71" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="4.2" stroke-opacity="0.34"/>
+  <circle cx="88" cy="71" r="3.2" fill="none" stroke="url(#gamepad-neon)" stroke-width="2" stroke-opacity="0.98"/>
+  <circle cx="88" cy="71" r="3.2" fill="none" stroke="#E4FFFF" stroke-width="0.85" stroke-opacity="0.88"/>
+    
+</svg>

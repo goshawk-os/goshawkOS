@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="aegis-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#131D33"/>
+      <stop offset="55%" stop-color="#090F1D"/>
+      <stop offset="100%" stop-color="#050810"/>
+    </linearGradient>
+    <linearGradient id="aegis-neon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F0FF"/>
+      <stop offset="52%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#FF2A85"/>
+    </linearGradient>
+    <linearGradient id="aegis-cyan" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#B8FBFF"/>
+      <stop offset="55%" stop-color="#00F0FF"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="aegis-bar" gradientUnits="userSpaceOnUse" x1="49" y1="71" x2="79" y2="71">
+      <stop offset="0%" stop-color="#00F0FF"/>
+      <stop offset="100%" stop-color="#FF2A85"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Neon Halo (pure QtSvg-safe layered strokes, zero SVG filters) -->
+  <path d="M 64 9 L 111 27 L 107 72 C 105 96 86 112 64 120 C 42 112 23 96 21 72 L 17 27 Z"
+        fill="none" stroke="url(#aegis-neon)" stroke-opacity="0.22" stroke-width="10"/>
+  <path d="M 64 10 L 110 28 L 106 72 C 104 95 85 111 64 119 C 43 111 24 95 22 72 L 18 28 Z"
+        fill="none" stroke="url(#aegis-neon)" stroke-opacity="0.45" stroke-width="5.5"/>
+
+  <!-- Chamfered Obsidian Shield Chassis -->
+  <path d="M 64 10 L 110 28 L 106 72 C 104 95 85 111 64 119 C 43 111 24 95 22 72 L 18 28 Z"
+        fill="url(#aegis-bg)" stroke="url(#aegis-neon)" stroke-width="3.2"/>
+
+  <!-- Inner Precision Facet -->
+  <path d="M 64 19 L 101 34 L 97.5 70 C 95.8 89 80 102 64 109 C 48 102 32.2 89 30.5 70 L 27 34 Z"
+        fill="none" stroke="#00F0FF" stroke-opacity="0.28" stroke-width="1.4"/>
+
+  <!-- Luminous Aegis 'A' Crest Glow + Crisp Core -->
+  <path d="M 41 88 L 64 34 L 87 88" fill="none" stroke="#00F0FF" stroke-opacity="0.30" stroke-width="11"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 41 88 L 64 34 L 87 88" fill="none" stroke="url(#aegis-cyan)" stroke-width="5.6"
+        stroke-linecap="square" stroke-linejoin="miter"/>
+
+  <path d="M 49 71 L 79 71" fill="none" stroke="url(#aegis-bar)" stroke-opacity="0.35" stroke-width="9"
+        stroke-linecap="round"/>
+  <path d="M 49 71 L 79 71" fill="none" stroke="url(#aegis-bar)" stroke-width="4.6"
+        stroke-linecap="square"/>
+
+  <polygon points="64,49 70,63 58,63" fill="#00F0FF" fill-opacity="0.30"/>
+
+  <!-- Top Telemetry Jewel -->
+  <polygon points="64,17 69,22 64,27 59,22" fill="#FF2A85"/>
+</svg>

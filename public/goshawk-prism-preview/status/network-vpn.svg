@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
+<defs>
+  <linearGradient id="vpn-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="vpn-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="vpn-g" x1="12%" y1="8%" x2="88%" y2="92%">
+    <stop offset="0%" stop-color="#CBEBFF" stop-opacity="0.50"/>
+    <stop offset="50%" stop-color="#3C6384" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#112233" stop-opacity="0.72"/>
+  </linearGradient>
+  <linearGradient id="vpn-dim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EA6C8" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#385874" stop-opacity="0.34"/>
+  </linearGradient>
+</defs>
+  
+    <path d="M 12 2.5 L 20 5.8 L 19 13.5 C 18.4 17.5 15.6 20.2 12 21.5 C 8.4 20.2 5.6 17.5 5 13.5 L 4 5.8 Z" fill="url(#vpn-g)"/>
+    <path d="M 12 2.5 L 20 5.8 L 19 13.5 C 18.4 17.5 15.6 20.2 12 21.5 C 8.4 20.2 5.6 17.5 5 13.5 L 4 5.8 Z" fill="none" stroke="url(#vpn-n)" stroke-width="3.92" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 12 2.5 L 20 5.8 L 19 13.5 C 18.4 17.5 15.6 20.2 12 21.5 C 8.4 20.2 5.6 17.5 5 13.5 L 4 5.8 Z" fill="none" stroke="url(#vpn-n)" stroke-width="2.39" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 12 2.5 L 20 5.8 L 19 13.5 C 18.4 17.5 15.6 20.2 12 21.5 C 8.4 20.2 5.6 17.5 5 13.5 L 4 5.8 Z" fill="none" stroke="url(#vpn-n)" stroke-width="1.45" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 12 2.5 L 20 5.8 L 19 13.5 C 18.4 17.5 15.6 20.2 12 21.5 C 8.4 20.2 5.6 17.5 5 13.5 L 4 5.8 Z" fill="none" stroke="#E8FFFF" stroke-width="0.49" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 9.2 12.2 L 11.2 14.2 L 15.2 9.6" fill="none" stroke="url(#vpn-nh)" stroke-width="4.19" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 9.2 12.2 L 11.2 14.2 L 15.2 9.6" fill="none" stroke="url(#vpn-nh)" stroke-width="2.56" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 9.2 12.2 L 11.2 14.2 L 15.2 9.6" fill="none" stroke="url(#vpn-nh)" stroke-width="1.55" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 9.2 12.2 L 11.2 14.2 L 15.2 9.6" fill="none" stroke="#E8FFFF" stroke-width="0.53" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

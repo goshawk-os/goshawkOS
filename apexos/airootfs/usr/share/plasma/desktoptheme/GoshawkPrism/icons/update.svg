@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 22" width="88" height="22">
+  <defs>
+    <linearGradient id="pt-n" x1="8%" y1="92%" x2="92%" y2="8%">
+      <stop offset="0%" stop-color="#1E82FF"/>
+      <stop offset="50%" stop-color="#00DBFF"/>
+      <stop offset="100%" stop-color="#34FBA8"/>
+    </linearGradient>
+    <linearGradient id="pt-g" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#A8E4FF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0E2236" stop-opacity="0.72"/>
+    </linearGradient>
+  </defs>
+  <g id="update-none">
+    <rect x="0" y="0" width="22" height="22" fill="none"/>
+    <path d="M 11 3.6 L 17.4 7.2 L 17.4 14.8 L 11 18.4 L 4.6 14.8 L 4.6 7.2 Z" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45" stroke-linejoin="round"/>
+    <path d="M 11 14.2 L 11 7.8 M 8.2 10.4 L 11 7.6 L 13.8 10.4" fill="none" stroke="#34FBA8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    
+  </g>
+  <g id="update-low">
+    <rect x="22" y="0" width="22" height="22" fill="none"/>
+    <path d="M 33 3.6 L 39.4 7.2 L 39.4 14.8 L 33 18.4 L 26.6 14.8 L 26.6 7.2 Z" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45" stroke-linejoin="round"/>
+    <path d="M 33 14.2 L 33 7.8 M 30.2 10.4 L 33 7.6 L 35.8 10.4" fill="none" stroke="#34FBA8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="39.2" cy="5.2" r="2.2" fill="#34FBA8"/>
+  </g>
+  <g id="update-medium">
+    <rect x="44" y="0" width="22" height="22" fill="none"/>
+    <path d="M 55 3.6 L 61.4 7.2 L 61.4 14.8 L 55 18.4 L 48.6 14.8 L 48.6 7.2 Z" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45" stroke-linejoin="round"/>
+    <path d="M 55 14.2 L 55 7.8 M 52.2 10.4 L 55 7.6 L 57.8 10.4" fill="none" stroke="#34FBA8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="61.2" cy="5.2" r="2.2" fill="#34FBA8"/>
+  </g>
+  <g id="update-high">
+    <rect x="66" y="0" width="22" height="22" fill="none"/>
+    <path d="M 77 3.6 L 83.4 7.2 L 83.4 14.8 L 77 18.4 L 70.6 14.8 L 70.6 7.2 Z" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45" stroke-linejoin="round"/>
+    <path d="M 77 14.2 L 77 7.8 M 74.2 10.4 L 77 7.6 L 79.8 10.4" fill="none" stroke="#34FBA8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="83.2" cy="5.2" r="2.2" fill="#34FBA8"/>
+  </g>
+</svg>

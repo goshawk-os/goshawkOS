@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
+<defs>
+  <linearGradient id="prntr-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="prntr-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="prntr-g" x1="12%" y1="8%" x2="88%" y2="92%">
+    <stop offset="0%" stop-color="#CBEBFF" stop-opacity="0.50"/>
+    <stop offset="50%" stop-color="#3C6384" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#112233" stop-opacity="0.72"/>
+  </linearGradient>
+  <linearGradient id="prntr-dim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EA6C8" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#385874" stop-opacity="0.34"/>
+  </linearGradient>
+</defs>
+  
+    <rect x="4" y="9" width="16" height="8" rx="2" fill="url(#prntr-g)"/>
+    <path d="M 7 4.2 L 17 4.2 L 17 9 L 7 9 Z M 5.8 9 L 18.2 9 C 19.4 9 20 9.8 20 11 L 20 15.2 C 20 16.4 19.4 17 18.2 17 L 17 17 M 7 17 L 5.8 17 C 4.6 17 4 16.4 4 15.2 L 4 11 C 4 9.8 4.6 9 5.8 9 Z M 7 14 L 17 14 L 17 20 L 7 20 Z" fill="none" stroke="url(#prntr-n)" stroke-width="3.65" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 7 4.2 L 17 4.2 L 17 9 L 7 9 Z M 5.8 9 L 18.2 9 C 19.4 9 20 9.8 20 11 L 20 15.2 C 20 16.4 19.4 17 18.2 17 L 17 17 M 7 17 L 5.8 17 C 4.6 17 4 16.4 4 15.2 L 4 11 C 4 9.8 4.6 9 5.8 9 Z M 7 14 L 17 14 L 17 20 L 7 20 Z" fill="none" stroke="url(#prntr-n)" stroke-width="2.23" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 7 4.2 L 17 4.2 L 17 9 L 7 9 Z M 5.8 9 L 18.2 9 C 19.4 9 20 9.8 20 11 L 20 15.2 C 20 16.4 19.4 17 18.2 17 L 17 17 M 7 17 L 5.8 17 C 4.6 17 4 16.4 4 15.2 L 4 11 C 4 9.8 4.6 9 5.8 9 Z M 7 14 L 17 14 L 17 20 L 7 20 Z" fill="none" stroke="url(#prntr-n)" stroke-width="1.35" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 7 4.2 L 17 4.2 L 17 9 L 7 9 Z M 5.8 9 L 18.2 9 C 19.4 9 20 9.8 20 11 L 20 15.2 C 20 16.4 19.4 17 18.2 17 L 17 17 M 7 17 L 5.8 17 C 4.6 17 4 16.4 4 15.2 L 4 11 C 4 9.8 4.6 9 5.8 9 Z M 7 14 L 17 14 L 17 20 L 7 20 Z" fill="none" stroke="#E8FFFF" stroke-width="0.46" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

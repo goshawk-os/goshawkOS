@@ -1,0 +1,76 @@
+{
+  "manifest_version": 3,
+  "name": "Aegis Shield",
+  "version": "2.1.1",
+  "description": "Zero-telemetry privacy shield, native tracker blocker, URL parameter stripper, compatibility-safe fingerprint guard, Neon Settings/About center, and Neon New Tab Page for Aegis Browser.",
+  "permissions": [
+    "declarativeNetRequest",
+    "declarativeNetRequestFeedback",
+    "storage",
+    "tabs",
+    "browsingData"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Aegis Shield",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/aegis-16.png",
+      "32": "icons/aegis-32.png",
+      "48": "icons/aegis-48.png",
+      "128": "icons/aegis-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/aegis-16.png",
+    "32": "icons/aegis-32.png",
+    "48": "icons/aegis-48.png",
+    "128": "icons/aegis-128.png"
+  },
+  "options_ui": {
+    "page": "settings.html",
+    "open_in_tab": true
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content-bridge.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content-shield.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "aegis_trackers",
+        "enabled": true,
+        "path": "rules-trackers.json"
+      },
+      {
+        "id": "aegis_params",
+        "enabled": true,
+        "path": "rules-params.json"
+      },
+      {
+        "id": "aegis_headers",
+        "enabled": true,
+        "path": "rules-headers.json"
+      }
+    ]
+  }
+}

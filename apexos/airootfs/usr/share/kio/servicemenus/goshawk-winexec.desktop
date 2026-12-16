@@ -1,0 +1,30 @@
+[Desktop Entry]
+Type=Service
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-dosexec;application/x-msi;
+Actions=PinToAllApps;RunIsolated;RunWin32;RunInMockingbird;FindLinuxAlt;
+X-KDE-Submenu=Windows App Options
+
+[Desktop Action PinToAllApps]
+Name=Add Portable App to All Apps
+Icon=application-x-ms-dos-executable
+Exec=/usr/local/bin/goshawk-winexec --add-portable %f
+
+[Desktop Action RunIsolated]
+Name=Run in Isolated Sandbox
+Icon=security-high
+Exec=/usr/local/bin/goshawk-winexec --isolated %f
+
+[Desktop Action RunWin32]
+Name=Run in 32-bit Compatibility Mode
+Icon=preferences-system-windows
+Exec=/usr/local/bin/goshawk-winexec --isolated --arch win32 %f
+
+[Desktop Action RunInMockingbird]
+Name=Open in Mockingbird Windows VM
+Icon=mockingbird
+Exec=/usr/local/bin/mockingbird %f
+
+[Desktop Action FindLinuxAlt]
+Name=Find Native Linux Alternative
+Icon=system-software-install
+Exec=/usr/local/bin/apexos-exe-helper --force-helper %f

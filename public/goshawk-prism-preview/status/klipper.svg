@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
+<defs>
+  <linearGradient id="klip-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="klip-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="klip-g" x1="12%" y1="8%" x2="88%" y2="92%">
+    <stop offset="0%" stop-color="#CBEBFF" stop-opacity="0.50"/>
+    <stop offset="50%" stop-color="#3C6384" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#112233" stop-opacity="0.72"/>
+  </linearGradient>
+  <linearGradient id="klip-dim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EA6C8" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#385874" stop-opacity="0.34"/>
+  </linearGradient>
+</defs>
+  
+    <rect x="4.8" y="4.8" width="14.4" height="16.2" rx="2.6" fill="url(#klip-g)"/>
+    <path d="M 8.5 4.8 L 7.2 4.8 C 5.8 4.8 4.8 5.8 4.8 7.2 L 4.8 18.6 C 4.8 20.0 5.8 21.0 7.2 21.0 L 16.8 21.0 C 18.2 21.0 19.2 20.0 19.2 18.6 L 19.2 7.2 C 19.2 5.8 18.2 4.8 16.8 4.8 L 15.5 4.8" fill="none" stroke="url(#klip-n)" stroke-width="3.78" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 8.5 4.8 L 7.2 4.8 C 5.8 4.8 4.8 5.8 4.8 7.2 L 4.8 18.6 C 4.8 20.0 5.8 21.0 7.2 21.0 L 16.8 21.0 C 18.2 21.0 19.2 20.0 19.2 18.6 L 19.2 7.2 C 19.2 5.8 18.2 4.8 16.8 4.8 L 15.5 4.8" fill="none" stroke="url(#klip-n)" stroke-width="2.31" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 8.5 4.8 L 7.2 4.8 C 5.8 4.8 4.8 5.8 4.8 7.2 L 4.8 18.6 C 4.8 20.0 5.8 21.0 7.2 21.0 L 16.8 21.0 C 18.2 21.0 19.2 20.0 19.2 18.6 L 19.2 7.2 C 19.2 5.8 18.2 4.8 16.8 4.8 L 15.5 4.8" fill="none" stroke="url(#klip-n)" stroke-width="1.40" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 8.5 4.8 L 7.2 4.8 C 5.8 4.8 4.8 5.8 4.8 7.2 L 4.8 18.6 C 4.8 20.0 5.8 21.0 7.2 21.0 L 16.8 21.0 C 18.2 21.0 19.2 20.0 19.2 18.6 L 19.2 7.2 C 19.2 5.8 18.2 4.8 16.8 4.8 L 15.5 4.8" fill="none" stroke="#E8FFFF" stroke-width="0.48" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 9.0 3.0 L 15.0 3.0 L 15.0 6.2 L 9.0 6.2 Z M 8.2 11.0 L 15.8 11.0 M 8.2 15.0 L 13.8 15.0" fill="none" stroke="url(#klip-nh)" stroke-width="3.65" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 9.0 3.0 L 15.0 3.0 L 15.0 6.2 L 9.0 6.2 Z M 8.2 11.0 L 15.8 11.0 M 8.2 15.0 L 13.8 15.0" fill="none" stroke="url(#klip-nh)" stroke-width="2.23" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 9.0 3.0 L 15.0 3.0 L 15.0 6.2 L 9.0 6.2 Z M 8.2 11.0 L 15.8 11.0 M 8.2 15.0 L 13.8 15.0" fill="none" stroke="url(#klip-nh)" stroke-width="1.35" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 9.0 3.0 L 15.0 3.0 L 15.0 6.2 L 9.0 6.2 Z M 8.2 11.0 L 15.8 11.0 M 8.2 15.0 L 13.8 15.0" fill="none" stroke="#E8FFFF" stroke-width="0.46" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="dnwif-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="dnwif-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="dnwif-nv" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#34FBA8"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#1E82FF"/>
+  </linearGradient>
+  <linearGradient id="dnwif-g" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#9AC6E6" stop-opacity="0.48"/>
+    <stop offset="48%" stop-color="#32506E" stop-opacity="0.60"/>
+    <stop offset="100%" stop-color="#0F1F30" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="dnwif-gl" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#D6EEFF" stop-opacity="0.54"/>
+    <stop offset="45%" stop-color="#6A95B8" stop-opacity="0.34"/>
+    <stop offset="100%" stop-color="#1A2E44" stop-opacity="0.66"/>
+  </linearGradient>
+  <linearGradient id="dnwif-b" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#EBF8FF" stop-opacity="0.88"/>
+    <stop offset="48%" stop-color="#7AC6EE" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#34FBA8" stop-opacity="0.62"/>
+  </linearGradient>
+  <linearGradient id="dnwif-s" x1="0%" y1="0%" x2="65%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.44"/>
+    <stop offset="50%" stop-color="#C2E9FF" stop-opacity="0.12"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+  
+    <path d="M 14 48 C 42 18 86 18 114 48 M 30 68 C 50 48 78 48 98 68 M 46 86 C 56 76 72 76 82 86" fill="none" stroke="url(#dnwif-nh)" stroke-width="10.8" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 14 48 C 42 18 86 18 114 48 M 30 68 C 50 48 78 48 98 68 M 46 86 C 56 76 72 76 82 86" fill="none" stroke="url(#dnwif-nh)" stroke-width="6.0" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 14 48 C 42 18 86 18 114 48 M 30 68 C 50 48 78 48 98 68 M 46 86 C 56 76 72 76 82 86" fill="none" stroke="url(#dnwif-nh)" stroke-width="3" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 14 48 C 42 18 86 18 114 48 M 30 68 C 50 48 78 48 98 68 M 46 86 C 56 76 72 76 82 86" fill="none" stroke="#E4FFFF" stroke-width="1.05" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="64" cy="102" r="8.5" fill="url(#dnwif-n)" stroke="url(#dnwif-n)" stroke-width="8.6" stroke-opacity="0.15"/>
+  <circle cx="64" cy="102" r="8.5" fill="none" stroke="url(#dnwif-n)" stroke-width="4.8" stroke-opacity="0.34"/>
+  <circle cx="64" cy="102" r="8.5" fill="none" stroke="url(#dnwif-n)" stroke-width="2.4" stroke-opacity="0.98"/>
+  <circle cx="64" cy="102" r="8.5" fill="none" stroke="#E4FFFF" stroke-width="0.84" stroke-opacity="0.84"/>
+    
+</svg>

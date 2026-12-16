@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
+<defs>
+  <linearGradient id="volh-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="volh-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="volh-g" x1="12%" y1="8%" x2="88%" y2="92%">
+    <stop offset="0%" stop-color="#CBEBFF" stop-opacity="0.50"/>
+    <stop offset="50%" stop-color="#3C6384" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#112233" stop-opacity="0.72"/>
+  </linearGradient>
+  <linearGradient id="volh-dim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EA6C8" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#385874" stop-opacity="0.34"/>
+  </linearGradient>
+</defs>
+  
+    <path d="M 3 9.2 L 7.2 9.2 L 12 4.8 L 12 19.2 L 7.2 14.8 L 3 14.8 Z" fill="url(#volh-g)"/>
+  <path d="M 3 9.2 L 7.2 9.2 L 12 4.8 L 12 19.2 L 7.2 14.8 L 3 14.8 Z" fill="none" stroke="url(#volh-n)" stroke-width="3.78" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 3 9.2 L 7.2 9.2 L 12 4.8 L 12 19.2 L 7.2 14.8 L 3 14.8 Z" fill="none" stroke="url(#volh-n)" stroke-width="2.31" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 3 9.2 L 7.2 9.2 L 12 4.8 L 12 19.2 L 7.2 14.8 L 3 14.8 Z" fill="none" stroke="url(#volh-n)" stroke-width="1.40" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 3 9.2 L 7.2 9.2 L 12 4.8 L 12 19.2 L 7.2 14.8 L 3 14.8 Z" fill="none" stroke="#E8FFFF" stroke-width="0.48" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 15.0 9.0 C 16.5 10.6 16.5 13.4 15.0 15.0 M 17.5 6.8 C 20.1 9.6 20.1 14.4 17.5 17.2 M 19.8 4.8 C 23.0 8.8 23.0 15.2 19.8 19.2" fill="none" stroke="url(#volh-n)" stroke-width="3.78" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 15.0 9.0 C 16.5 10.6 16.5 13.4 15.0 15.0 M 17.5 6.8 C 20.1 9.6 20.1 14.4 17.5 17.2 M 19.8 4.8 C 23.0 8.8 23.0 15.2 19.8 19.2" fill="none" stroke="url(#volh-n)" stroke-width="2.31" stroke-opacity="0.40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 15.0 9.0 C 16.5 10.6 16.5 13.4 15.0 15.0 M 17.5 6.8 C 20.1 9.6 20.1 14.4 17.5 17.2 M 19.8 4.8 C 23.0 8.8 23.0 15.2 19.8 19.2" fill="none" stroke="url(#volh-n)" stroke-width="1.40" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 15.0 9.0 C 16.5 10.6 16.5 13.4 15.0 15.0 M 17.5 6.8 C 20.1 9.6 20.1 14.4 17.5 17.2 M 19.8 4.8 C 23.0 8.8 23.0 15.2 19.8 19.2" fill="none" stroke="#E8FFFF" stroke-width="0.48" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

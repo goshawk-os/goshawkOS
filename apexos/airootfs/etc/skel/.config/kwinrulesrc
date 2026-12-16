@@ -1,0 +1,11 @@
+[General]
+count=1
+rules=aegis-browser-wayland-icon-rule
+
+[aegis-browser-wayland-icon-rule]
+Description=Aegis Browser Dock & Task Manager Icon
+desktopfile=aegis-browser
+desktopfilerule=2
+wmclass=chromium
+wmclasscomplete=false
+wmclassmatch=2

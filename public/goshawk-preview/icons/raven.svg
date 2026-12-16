@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="ghRavenBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="48%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+    <linearGradient id="ghRavenWing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E0E7FF"/>
+    </linearGradient>
+    <linearGradient id="ghRavenCore" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#0B1120"/>
+    </linearGradient>
+    <linearGradient id="ghRavenPlay" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#7DD3FC"/>
+    </linearGradient>
+  </defs>
+  <!-- Soft drop shadow matching Goshawk default icon pack -->
+  <circle cx="32" cy="33.5" r="29.5" fill="#000000" opacity="0.24"/>
+  <!-- Violet-Indigo Goshawk medallion -->
+  <circle cx="32" cy="32" r="29.5" fill="url(#ghRavenBg)"/>
+  <!-- Top glass highlight rim -->
+  <path d="M 32 2.5 A 29.5 29.5 0 0 0 2.5 32 A 29.5 29.5 0 0 0 2.54 32.9 A 29.5 29.5 0 0 1 32 3.9 A 29.5 29.5 0 0 1 61.46 32.9 A 29.5 29.5 0 0 0 61.5 32 A 29.5 29.5 0 0 0 32 2.5 Z" fill="#FFFFFF" opacity="0.26"/>
+  <!-- Deep obsidian inner cinema disc -->
+  <circle cx="32" cy="33.2" r="19" fill="#000000" opacity="0.22"/>
+  <circle cx="32" cy="32" r="19" fill="url(#ghRavenCore)"/>
+  <circle cx="32" cy="32" r="18.2" fill="none" stroke="#C7D2FE" stroke-opacity="0.32" stroke-width="1.2"/>
+  <!-- Sweeping White Raven Wing Crest arcing around top-left -->
+  <path d="M 12.2 37.2 C 12.8 21.8 25.4 11.2 44.5 13.6 C 36.2 17.6 29.8 21.2 24.4 26.8 C 29.4 24.2 35.2 22.8 41.4 22.8 C 32.6 28.4 25.2 35.4 18.8 46.2 C 14.5 43.4 12.1 40.4 12.2 37.2 Z" fill="url(#ghRavenWing)" opacity="0.96"/>
+  <!-- Luminous Play Prism -->
+  <g transform="translate(0,1.2)" fill="#000000" opacity="0.28">
+    <path d="M 28.5 23.6 L 44.2 32.4 L 28.5 41.2 C 27.1 42 25.5 41 25.5 39.4 L 25.5 25.4 C 25.5 23.8 27.1 22.8 28.5 23.6 Z"/>
+  </g>
+  <path d="M 28.5 23.6 L 44.2 32.4 L 28.5 41.2 C 27.1 42 25.5 41 25.5 39.4 L 25.5 25.4 C 25.5 23.8 27.1 22.8 28.5 23.6 Z" fill="url(#ghRavenPlay)"/>
+</svg>

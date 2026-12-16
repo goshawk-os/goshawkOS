@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis Shield</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="brand">
+        <img src="icons/aegis-32.png" alt="Aegis" class="logo" />
+        <div>
+          <h1>Aegis Shield</h1>
+          <p id="site-host" class="host">Zero-telemetry active</p>
+        </div>
+      </div>
+      <button id="site-toggle" class="site-btn" type="button">Shields On</button>
+    </header>
+
+    <section class="stats">
+      <div class="stat">
+        <span class="stat-label">Blocked on this page</span>
+        <span id="tab-blocked" class="stat-val cyan">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Blocked total</span>
+        <span id="total-blocked" class="stat-val magenta">0</span>
+      </div>
+    </section>
+
+    <section class="toggles">
+      <label class="row">
+        <span>
+          <strong>Tracker &amp; Ad Blocker</strong>
+          <small>Blocks analytics, ad networks &amp; session recorders</small>
+        </span>
+        <input id="opt-trackers" type="checkbox" checked />
+      </label>
+
+      <label class="row">
+        <span>
+          <strong>Clean URL Parameters</strong>
+          <small>Strips utm_*, fbclid, gclid &amp; click IDs</small>
+        </span>
+        <input id="opt-params" type="checkbox" checked />
+      </label>
+
+      <label class="row">
+        <span>
+          <strong>Global Privacy Control</strong>
+          <small>Sends Sec-GPC: 1 &amp; DNT: 1 headers</small>
+        </span>
+        <input id="opt-gpc" type="checkbox" checked />
+      </label>
+
+      <label class="row">
+        <span>
+          <strong>Fingerprint Guard</strong>
+          <small>Compatibility-safe canvas, battery &amp; beacon protection</small>
+        </span>
+        <input id="opt-fp" type="checkbox" checked />
+      </label>
+    </section>
+
+    <footer class="actions">
+      <button id="burn-btn" class="burn-btn" type="button">Clear Current Site Data</button>
+      <div class="nav-links">
+        <button id="open-settings" class="link-btn" type="button">Aegis Settings</button>
+        <button id="open-about" class="link-btn" type="button">About Aegis</button>
+      </div>
+      <p id="status-msg" class="status"></p>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

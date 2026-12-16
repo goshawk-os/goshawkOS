@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Tab — Aegis Browser</title>
+  <link rel="icon" type="image/png" href="icons/aegis-32.png" />
+  <link rel="stylesheet" href="newtab.css" />
+</head>
+<body>
+  <main class="canvas">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/aegis-48.png" alt="Aegis Browser" class="emblem" />
+        <span class="wordmark">Aegis</span>
+      </div>
+      <div class="meta" aria-label="Privacy summary">
+        <span id="ntp-blocked">0 trackers blocked</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span>Zero telemetry</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="settings.html" class="meta-link">Settings</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="settings.html#about" class="meta-link">About</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <span id="ntp-clock" class="clock">00:00</span>
+      </div>
+    </header>
+
+    <section class="center-stage">
+      <div class="hero-copy">
+        <h1 id="greeting">Private. Crisp. Instant.</h1>
+        <p id="date-line" class="date-line"></p>
+      </div>
+
+      <form id="search-form" class="search-wrap" autocomplete="off">
+        <select id="engine-select" class="engine-select" aria-label="Search engine">
+          <option value="ddg">DuckDuckGo</option>
+          <option value="startpage">Startpage</option>
+          <option value="brave">Brave Search</option>
+          <option value="qwant">Qwant</option>
+          <option value="kagi">Kagi</option>
+        </select>
+        <input
+          id="search-input"
+          type="text"
+          class="search-input"
+          placeholder="Search privately or enter a web address…"
+          autofocus
+        />
+        <button type="submit" class="search-btn">Search</button>
+      </form>
+
+      <section class="dial-section" aria-label="Shortcuts">
+        <div class="dial-header">
+          <h2>Shortcuts</h2>
+          <button id="add-shortcut-btn" type="button" class="text-action">Add shortcut</button>
+        </div>
+        <div id="dial-grid" class="dial-grid"></div>
+      </section>
+    </section>
+
+    <dialog id="shortcut-dialog" class="modal">
+      <form method="dialog" id="shortcut-form" class="modal-form">
+        <h3>Add Shortcut</h3>
+        <label>
+          <span>Title</span>
+          <input id="sc-title" type="text" required placeholder="e.g. GitHub" />
+        </label>
+        <label>
+          <span>URL</span>
+          <input id="sc-url" type="url" required placeholder="https://github.com" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="sc-cancel" class="btn-ghost">Cancel</button>
+          <button type="submit" class="btn-primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+  <script src="newtab.js"></script>
+</body>
+</html>

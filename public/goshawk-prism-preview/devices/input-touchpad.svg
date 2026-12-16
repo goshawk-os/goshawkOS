@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="dtpd-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="dtpd-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="dtpd-nv" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#34FBA8"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#1E82FF"/>
+  </linearGradient>
+  <linearGradient id="dtpd-g" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#9AC6E6" stop-opacity="0.48"/>
+    <stop offset="48%" stop-color="#32506E" stop-opacity="0.60"/>
+    <stop offset="100%" stop-color="#0F1F30" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="dtpd-gl" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#D6EEFF" stop-opacity="0.54"/>
+    <stop offset="45%" stop-color="#6A95B8" stop-opacity="0.34"/>
+    <stop offset="100%" stop-color="#1A2E44" stop-opacity="0.66"/>
+  </linearGradient>
+  <linearGradient id="dtpd-b" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#EBF8FF" stop-opacity="0.88"/>
+    <stop offset="48%" stop-color="#7AC6EE" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#34FBA8" stop-opacity="0.62"/>
+  </linearGradient>
+  <linearGradient id="dtpd-s" x1="0%" y1="0%" x2="65%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.44"/>
+    <stop offset="50%" stop-color="#C2E9FF" stop-opacity="0.12"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+  
+    <rect x="14" y="20" width="100" height="88" rx="12" fill="url(#dtpd-g)" stroke="url(#dtpd-b)" stroke-width="1.9"/>
+    <path d="M 26 20 L 102 20 C 109 20 114 25 114 32 L 114 96 C 114 103 109 108 102 108 L 26 108 C 19 108 14 103 14 96 L 14 32 C 14 25 19 20 26 20 Z" fill="none" stroke="url(#dtpd-n)" stroke-width="7.9" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 26 20 L 102 20 C 109 20 114 25 114 32 L 114 96 C 114 103 109 108 102 108 L 26 108 C 19 108 14 103 14 96 L 14 32 C 14 25 19 20 26 20 Z" fill="none" stroke="url(#dtpd-n)" stroke-width="4.4" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 26 20 L 102 20 C 109 20 114 25 114 32 L 114 96 C 114 103 109 108 102 108 L 26 108 C 19 108 14 103 14 96 L 14 32 C 14 25 19 20 26 20 Z" fill="none" stroke="url(#dtpd-n)" stroke-width="2.2" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 26 20 L 102 20 C 109 20 114 25 114 32 L 114 96 C 114 103 109 108 102 108 L 26 108 C 19 108 14 103 14 96 L 14 32 C 14 25 19 20 26 20 Z" fill="none" stroke="#E4FFFF" stroke-width="0.80" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 16 82 L 112 82 M 64 82 L 64 108" fill="none" stroke="url(#dtpd-nh)" stroke-width="7.6" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 16 82 L 112 82 M 64 82 L 64 108" fill="none" stroke="url(#dtpd-nh)" stroke-width="4.2" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 16 82 L 112 82 M 64 82 L 64 108" fill="none" stroke="url(#dtpd-nh)" stroke-width="2.1" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 16 82 L 112 82 M 64 82 L 64 108" fill="none" stroke="#E4FFFF" stroke-width="0.80" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

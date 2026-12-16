@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Sync Coast Dark Icons
+GenericName=Coast Dark Icon Generator
+Comment=Scan installed apps and create missing Goshawk Coast Dark icons
+Exec=sh -c 'BIN="$HOME/.local/bin/goshawk-icon-sync"; [ -x "$BIN" ] || BIN="/usr/local/bin/goshawk-icon-sync"; OUT="$("$BIN" --theme coast-dark --quiet 2>&1)"; RC=$?; SUMMARY="$(echo "$OUT" | tail -n 3)"; if command -v notify-send >/dev/null 2>&1; then if [ "$RC" -eq 0 ]; then notify-send -i preferences-desktop-icons "Coast Dark Icons Synced" "$SUMMARY"; else notify-send -u critical -i dialog-error "Coast Dark Icon Sync Failed" "$SUMMARY"; fi; fi'
+Icon=preferences-desktop-icons
+Terminal=false
+Categories=Utility;Settings;
+Keywords=coast;dark;whitesur;icons;sync;theme;goshawk;missing;
+StartupNotify=false

@@ -1,0 +1,20 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Email": "hello@goshawk-os.com",
+        "Name": "Goshawk OS"
+      }
+    ],
+    "Category": "Global Themes (Plasma)",
+    "Description": "Frosted translucent crystal & electric blue-to-emerald neon Global Theme keeping the Goshawk Dark layout — includes matching icons, window borders, search boxes, clock, splash, and SDDM login screen.",
+    "EnabledByDefault": true,
+    "Id": "org.goshawk.prism",
+    "License": "GPL-3.0-or-later",
+    "Name": "Goshawk Prism",
+    "Version": "1.0",
+    "Website": "https://goshawk-os.com"
+  },
+  "X-Plasma-MainScript": "defaults"
+}

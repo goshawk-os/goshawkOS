@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="kestrelBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="kestrelShield" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="kestrelWing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#kestrelBg)" stroke="#334155" stroke-width="2"/>
+  <path d="M64 18 L102 33 V61 C102 86 85 103 64 111 C43 103 26 86 26 61 V33 Z" fill="url(#kestrelShield)"/>
+  <path d="M64 25 L95 37 V60 C95 81 81 96 64 103 C47 96 33 81 33 60 V37 Z" fill="#0b1120" fill-opacity="0.82"/>
+  <path d="M39 54 C50 43 66 40 89 44 C78 50 71 55 67 62 C74 61 81 63 87 67 C75 70 67 74 62 84 C58 74 51 67 41 64 C47 61 52 59 56 57 C49 56 44 55 39 54 Z" fill="url(#kestrelWing)"/>
+  <circle cx="71" cy="48" r="2.2" fill="#0b1120"/>
+</svg>

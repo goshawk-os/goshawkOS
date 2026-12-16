@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 100" width="170" height="100">
+  <g id="topleft">
+    <path d="M 18 10 A 8 8 0 0 0 10 18 L 18 18 Z" fill="#091320" fill-opacity="0.88"/>
+    <path d="M 18 11 L 18 11 A 7 7 0 0 0 11 18 L 11 18 L 13.2 18 L 13.2 18 A 4.8 4.8 0 0 1 18 13.2 L 18 13.2 Z" fill="#1E82FF" fill-opacity="0.26"/>
+    <path d="M 18 10 L 18 10 A 8 8 0 0 0 10 18 L 10 18 L 11.2 18 L 11.2 18 A 6.8 6.8 0 0 1 18 11.2 L 18 11.2 Z" fill="#00C8FF" fill-opacity="0.92"/>
+  </g>
+  <g id="top">
+    <rect x="18" y="10" width="44" height="8" fill="#091320" fill-opacity="0.88"/>
+    <rect x="18" y="11" width="44" height="2.2" fill="#1E82FF" fill-opacity="0.26"/>
+    <rect x="18" y="10" width="44" height="1.2" fill="#00C8FF" fill-opacity="0.92"/>
+  </g>
+  <g id="topright">
+    <path d="M 62 10 A 8 8 0 0 1 70 18 L 62 18 Z" fill="#091320" fill-opacity="0.88"/>
+    <path d="M 62 11 L 62 11 A 7 7 0 0 1 69 18 L 69 18 L 66.8 18 L 66.8 18 A 4.8 4.8 0 0 0 62 13.2 L 62 13.2 Z" fill="#1E82FF" fill-opacity="0.26"/>
+    <path d="M 62 10 L 62 10 A 8 8 0 0 1 70 18 L 70 18 L 68.8 18 L 68.8 18 A 6.8 6.8 0 0 0 62 11.2 L 62 11.2 Z" fill="#00C8FF" fill-opacity="0.92"/>
+  </g>
+  <g id="left">
+    <rect x="10" y="18" width="8" height="44" fill="#091320" fill-opacity="0.88"/>
+    <rect x="11" y="18" width="2.2" height="44" fill="#1E82FF" fill-opacity="0.26"/>
+    <rect x="10" y="18" width="1.2" height="44" fill="#00C8FF" fill-opacity="0.92"/>
+  </g>
+  <rect id="center" x="18" y="18" width="44" height="44" fill="#091320" fill-opacity="0.88"/>
+  <g id="right">
+    <rect x="62" y="18" width="8" height="44" fill="#091320" fill-opacity="0.88"/>
+    <rect x="66.8" y="18" width="2.2" height="44" fill="#1E82FF" fill-opacity="0.26"/>
+    <rect x="68.8" y="18" width="1.2" height="44" fill="#00C8FF" fill-opacity="0.92"/>
+  </g>
+  <g id="bottomleft">
+    <path d="M 10 62 A 8 8 0 0 0 18 70 L 18 62 Z" fill="#091320" fill-opacity="0.88"/>
+    <path d="M 11 62 L 11 62 A 7 7 0 0 0 18 69 L 18 69 L 18 66.8 L 18 66.8 A 4.8 4.8 0 0 1 13.2 62 L 13.2 62 Z" fill="#1E82FF" fill-opacity="0.26"/>
+    <path d="M 10 62 L 10 62 A 8 8 0 0 0 18 70 L 18 70 L 18 68.8 L 18 68.8 A 6.8 6.8 0 0 1 11.2 62 L 11.2 62 Z" fill="#00C8FF" fill-opacity="0.92"/>
+  </g>
+  <g id="bottom">
+    <rect x="18" y="62" width="44" height="8" fill="#091320" fill-opacity="0.88"/>
+    <rect x="18" y="66.8" width="44" height="2.2" fill="#1E82FF" fill-opacity="0.26"/>
+    <rect x="18" y="68.8" width="44" height="1.2" fill="#00C8FF" fill-opacity="0.92"/>
+  </g>
+  <g id="bottomright">
+    <path d="M 70 62 A 8 8 0 0 1 62 70 L 62 62 Z" fill="#091320" fill-opacity="0.88"/>
+    <path d="M 69 62 L 69 62 A 7 7 0 0 1 62 69 L 62 69 L 62 66.8 L 62 66.8 A 4.8 4.8 0 0 0 66.8 62 L 66.8 62 Z" fill="#1E82FF" fill-opacity="0.26"/>
+    <path d="M 70 62 L 70 62 A 8 8 0 0 1 62 70 L 62 70 L 62 68.8 L 62 68.8 A 6.8 6.8 0 0 0 68.8 62 L 68.8 62 Z" fill="#00C8FF" fill-opacity="0.92"/>
+  </g>
+
+  <path id="mask-topleft" d="M 98 10 A 8 8 0 0 0 90 18 L 98 18 Z" fill="#000000"/>
+  <rect id="mask-top" x="98" y="10" width="44" height="8" fill="#000000"/>
+  <path id="mask-topright" d="M 142 10 A 8 8 0 0 1 150 18 L 142 18 Z" fill="#000000"/>
+  <rect id="mask-left" x="90" y="18" width="8" height="44" fill="#000000"/>
+  <rect id="mask-center" x="98" y="18" width="44" height="44" fill="#000000"/>
+  <rect id="mask-right" x="142" y="18" width="8" height="44" fill="#000000"/>
+  <path id="mask-bottomleft" d="M 90 62 A 8 8 0 0 0 98 70 L 98 62 Z" fill="#000000"/>
+  <rect id="mask-bottom" x="98" y="62" width="44" height="8" fill="#000000"/>
+  <path id="mask-bottomright" d="M 150 62 A 8 8 0 0 1 142 70 L 142 62 Z" fill="#000000"/>
+
+  <rect id="hint-top-margin" x="38" y="80" width="4" height="2" fill="#ff00ff"/>
+  <rect id="hint-bottom-margin" x="46" y="80" width="4" height="2" fill="#ff00ff"/>
+  <rect id="hint-left-margin" x="54" y="80" width="2" height="4" fill="#ff00ff"/>
+  <rect id="hint-right-margin" x="60" y="80" width="2" height="4" fill="#ff00ff"/>
+  <rect id="hint-stretch-borders" x="72" y="80" width="4" height="4" fill="#00ff00"/>
+</svg>

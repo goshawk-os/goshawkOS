@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="actapp-neon" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="48%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="actapp-neon-h" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="52%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="actapp-neon-v" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#34FBA8"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#1E82FF"/>
+  </linearGradient>
+  <linearGradient id="actapp-glass" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#D6EEFF" stop-opacity="0.54"/>
+    <stop offset="35%" stop-color="#7EA6C8" stop-opacity="0.34"/>
+    <stop offset="72%" stop-color="#35526E" stop-opacity="0.46"/>
+    <stop offset="100%" stop-color="#16283B" stop-opacity="0.68"/>
+  </linearGradient>
+  <linearGradient id="actapp-glass-deep" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#8AB4D8" stop-opacity="0.48"/>
+    <stop offset="50%" stop-color="#314B66" stop-opacity="0.62"/>
+    <stop offset="100%" stop-color="#0F1E2E" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="actapp-glass-bevel" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#EBF8FF" stop-opacity="0.92"/>
+    <stop offset="42%" stop-color="#88C6EE" stop-opacity="0.45"/>
+    <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.65"/>
+  </linearGradient>
+  <linearGradient id="actapp-sheen" x1="0%" y1="0%" x2="65%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+    <stop offset="45%" stop-color="#C2E9FF" stop-opacity="0.14"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="actapp-ambient" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#00DCFF" stop-opacity="0.24"/>
+    <stop offset="55%" stop-color="#1E82FF" stop-opacity="0.09"/>
+    <stop offset="100%" stop-color="#1E82FF" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+  
+    <circle cx="64" cy="64" r="50" fill="url(#actapp-ambient)"/>
+    <rect x="12" y="26" width="104" height="76" rx="14" fill="url(#actapp-glass-deep)" stroke="url(#actapp-glass-bevel)" stroke-width="1.8"/>
+    <path d="M 16 30 L 112 30 L 112 52 L 16 52 Z" fill="url(#actapp-glass)"/>
+    <path d="M 26 26 L 102 26 C 110 26 116 32 116 40 L 116 88 C 116 96 110 102 102 102 L 26 102 C 18 102 12 96 12 88 L 12 40 C 12 32 18 26 26 26 Z" fill="none" stroke="url(#actapp-neon)" stroke-width="8.7" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 26 26 L 102 26 C 110 26 116 32 116 40 L 116 88 C 116 96 110 102 102 102 L 26 102 C 18 102 12 96 12 88 L 12 40 C 12 32 18 26 26 26 Z" fill="none" stroke="url(#actapp-neon)" stroke-width="4.8" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 26 26 L 102 26 C 110 26 116 32 116 40 L 116 88 C 116 96 110 102 102 102 L 26 102 C 18 102 12 96 12 88 L 12 40 C 12 32 18 26 26 26 Z" fill="none" stroke="url(#actapp-neon)" stroke-width="2.3" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 26 26 L 102 26 C 110 26 116 32 116 40 L 116 88 C 116 96 110 102 102 102 L 26 102 C 18 102 12 96 12 88 L 12 40 C 12 32 18 26 26 26 Z" fill="none" stroke="#E4FFFF" stroke-width="0.85" stroke-opacity="0.88" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 14 52 L 114 52 M 28 39 L 74 39" fill="none" stroke="url(#actapp-neon-h)" stroke-width="9.9" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 14 52 L 114 52 M 28 39 L 74 39" fill="none" stroke="url(#actapp-neon-h)" stroke-width="5.5" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 14 52 L 114 52 M 28 39 L 74 39" fill="none" stroke="url(#actapp-neon-h)" stroke-width="2.6" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 14 52 L 114 52 M 28 39 L 74 39" fill="none" stroke="#E4FFFF" stroke-width="0.94" stroke-opacity="0.88" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="90" cy="39" r="3.6" fill="#E8FFFF" stroke="url(#actapp-neon)" stroke-width="7.2" stroke-opacity="0.15"/>
+  <circle cx="90" cy="39" r="3.6" fill="none" stroke="url(#actapp-neon)" stroke-width="4.0" stroke-opacity="0.34"/>
+  <circle cx="90" cy="39" r="3.6" fill="none" stroke="url(#actapp-neon)" stroke-width="1.9" stroke-opacity="0.98"/>
+  <circle cx="90" cy="39" r="3.6" fill="none" stroke="#E4FFFF" stroke-width="0.85" stroke-opacity="0.88"/>
+    <circle cx="102" cy="39" r="3.6" fill="none" stroke="url(#actapp-neon)" stroke-width="7.2" stroke-opacity="0.15"/>
+  <circle cx="102" cy="39" r="3.6" fill="none" stroke="url(#actapp-neon)" stroke-width="4.0" stroke-opacity="0.34"/>
+  <circle cx="102" cy="39" r="3.6" fill="none" stroke="url(#actapp-neon)" stroke-width="1.9" stroke-opacity="0.98"/>
+  <circle cx="102" cy="39" r="3.6" fill="none" stroke="#E4FFFF" stroke-width="0.85" stroke-opacity="0.88"/>
+    <path d="M 30 70 L 82 70 M 30 84 L 62 84" fill="none" stroke="url(#actapp-neon-h)" stroke-width="8.4" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 30 70 L 82 70 M 30 84 L 62 84" fill="none" stroke="url(#actapp-neon-h)" stroke-width="4.6" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 30 70 L 82 70 M 30 84 L 62 84" fill="none" stroke="url(#actapp-neon-h)" stroke-width="2.2" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 30 70 L 82 70 M 30 84 L 62 84" fill="none" stroke="#E4FFFF" stroke-width="0.85" stroke-opacity="0.88" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

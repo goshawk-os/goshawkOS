@@ -1,0 +1,23 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Aegis Browser
+GenericName=Private Web Browser
+Comment=Clean, fast, zero-telemetry Chromium browser with Neon Obsidian shields
+Exec=/usr/local/bin/aegis %U
+TryExec=/usr/local/bin/aegis
+Icon=aegis
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;application/pdf;
+StartupNotify=false
+StartupWMClass=aegis-browser
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=/usr/local/bin/aegis --new-window
+
+[Desktop Action new-private-window]
+Name=New Private Window
+Exec=/usr/local/bin/aegis --private

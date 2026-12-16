@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="dmse-n" x1="8%" y1="92%" x2="92%" y2="8%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="dmse-nh" x1="0%" y1="50%" x2="100%" y2="50%">
+    <stop offset="0%" stop-color="#1E82FF"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#34FBA8"/>
+  </linearGradient>
+  <linearGradient id="dmse-nv" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#34FBA8"/>
+    <stop offset="50%" stop-color="#00DBFF"/>
+    <stop offset="100%" stop-color="#1E82FF"/>
+  </linearGradient>
+  <linearGradient id="dmse-g" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#9AC6E6" stop-opacity="0.48"/>
+    <stop offset="48%" stop-color="#32506E" stop-opacity="0.60"/>
+    <stop offset="100%" stop-color="#0F1F30" stop-opacity="0.82"/>
+  </linearGradient>
+  <linearGradient id="dmse-gl" x1="12%" y1="6%" x2="88%" y2="94%">
+    <stop offset="0%" stop-color="#D6EEFF" stop-opacity="0.54"/>
+    <stop offset="45%" stop-color="#6A95B8" stop-opacity="0.34"/>
+    <stop offset="100%" stop-color="#1A2E44" stop-opacity="0.66"/>
+  </linearGradient>
+  <linearGradient id="dmse-b" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#EBF8FF" stop-opacity="0.88"/>
+    <stop offset="48%" stop-color="#7AC6EE" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#34FBA8" stop-opacity="0.62"/>
+  </linearGradient>
+  <linearGradient id="dmse-s" x1="0%" y1="0%" x2="65%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.44"/>
+    <stop offset="50%" stop-color="#C2E9FF" stop-opacity="0.12"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+  
+    <ellipse cx="64" cy="118" rx="28" ry="4.5" fill="#040B14" fill-opacity="0.34"/>
+    <path d="M 64 14 C 86 14 96 30 96 54 L 96 76 C 96 100 84 114 64 114 C 44 114 32 100 32 76 L 32 54 C 32 30 42 14 64 14 Z" fill="url(#dmse-g)" stroke="url(#dmse-b)" stroke-width="1.9"/>
+    <path d="M 38 40 C 44 20 84 20 90 40 C 74 34 54 34 38 40 Z" fill="url(#dmse-s)"/>
+    <path d="M 64 14 C 86 14 96 30 96 54 L 96 76 C 96 100 84 114 64 114 C 44 114 32 100 32 76 L 32 54 C 32 30 42 14 64 14 Z" fill="none" stroke="url(#dmse-n)" stroke-width="8.3" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 14 C 86 14 96 30 96 54 L 96 76 C 96 100 84 114 64 114 C 44 114 32 100 32 76 L 32 54 C 32 30 42 14 64 14 Z" fill="none" stroke="url(#dmse-n)" stroke-width="4.6" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 14 C 86 14 96 30 96 54 L 96 76 C 96 100 84 114 64 114 C 44 114 32 100 32 76 L 32 54 C 32 30 42 14 64 14 Z" fill="none" stroke="url(#dmse-n)" stroke-width="2.3" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 14 C 86 14 96 30 96 54 L 96 76 C 96 100 84 114 64 114 C 44 114 32 100 32 76 L 32 54 C 32 30 42 14 64 14 Z" fill="none" stroke="#E4FFFF" stroke-width="0.80" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 64 16 L 64 52 M 34 52 L 94 52" fill="none" stroke="url(#dmse-nh)" stroke-width="7.2" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 16 L 64 52 M 34 52 L 94 52" fill="none" stroke="url(#dmse-nh)" stroke-width="4.0" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 16 L 64 52 M 34 52 L 94 52" fill="none" stroke="url(#dmse-nh)" stroke-width="2" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 16 L 64 52 M 34 52 L 94 52" fill="none" stroke="#E4FFFF" stroke-width="0.80" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 64 28 L 64 42" fill="none" stroke="url(#dmse-nv)" stroke-width="12.2" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 28 L 64 42" fill="none" stroke="url(#dmse-nv)" stroke-width="6.8" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 28 L 64 42" fill="none" stroke="url(#dmse-nv)" stroke-width="3.4" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 64 28 L 64 42" fill="none" stroke="#E4FFFF" stroke-width="1.19" stroke-opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+    
+</svg>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 22" width="132" height="22">
+  <defs>
+    <linearGradient id="pt-n" x1="8%" y1="92%" x2="92%" y2="8%">
+      <stop offset="0%" stop-color="#1E82FF"/>
+      <stop offset="50%" stop-color="#00DBFF"/>
+      <stop offset="100%" stop-color="#34FBA8"/>
+    </linearGradient>
+    <linearGradient id="pt-g" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#A8E4FF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0E2236" stop-opacity="0.72"/>
+    </linearGradient>
+  </defs>
+  <g id="media-playback-start">
+    <rect x="0" y="0" width="22" height="22" fill="none"/>
+    <circle cx="11" cy="11" r="7.8" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <path d="M 9.2 7.6 L 15 11 L 9.2 14.4 Z" fill="#34FBA8"/>
+  </g>
+  <g id="media-playback-playing">
+    <rect x="22" y="0" width="22" height="22" fill="none"/>
+    <circle cx="33" cy="11" r="7.8" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <path d="M 31.2 7.6 L 37 11 L 31.2 14.4 Z" fill="#34FBA8"/>
+  </g>
+  <g id="media-playback-pause">
+    <rect x="44" y="0" width="22" height="22" fill="none"/>
+    <circle cx="55" cy="11" r="7.8" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <path d="M 53 7.8 L 53 14.2 M 57 7.8 L 57 14.2" stroke="#00DBFF" stroke-width="1.9" stroke-linecap="round"/>
+  </g>
+  <g id="media-playback-paused">
+    <rect x="66" y="0" width="22" height="22" fill="none"/>
+    <circle cx="77" cy="11" r="7.8" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <path d="M 75 7.8 L 75 14.2 M 79 7.8 L 79 14.2" stroke="#00DBFF" stroke-width="1.9" stroke-linecap="round"/>
+  </g>
+  <g id="media-playback-stop">
+    <rect x="88" y="0" width="22" height="22" fill="none"/>
+    <circle cx="99" cy="11" r="7.8" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <path d="M 97 7.8 L 97 14.2 M 101 7.8 L 101 14.2" stroke="#00DBFF" stroke-width="1.9" stroke-linecap="round"/>
+  </g>
+  <g id="media-playback-stopped">
+    <rect x="110" y="0" width="22" height="22" fill="none"/>
+    <circle cx="121" cy="11" r="7.8" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <path d="M 119 7.8 L 119 14.2 M 123 7.8 L 123 14.2" stroke="#00DBFF" stroke-width="1.9" stroke-linecap="round"/>
+  </g>
+</svg>

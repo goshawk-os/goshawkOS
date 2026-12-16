@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 22" width="44" height="22">
+  <defs>
+    <linearGradient id="pt-n" x1="8%" y1="92%" x2="92%" y2="8%">
+      <stop offset="0%" stop-color="#1E82FF"/>
+      <stop offset="50%" stop-color="#00DBFF"/>
+      <stop offset="100%" stop-color="#34FBA8"/>
+    </linearGradient>
+    <linearGradient id="pt-g" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#A8E4FF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0E2236" stop-opacity="0.72"/>
+    </linearGradient>
+  </defs>
+  <g id="klipper">
+    <rect x="0" y="0" width="22" height="22" fill="none"/>
+    <rect x="4.5" y="4.8" width="13" height="14.2" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="7.8" y="3.0" width="6.4" height="3.2" rx="1.2" fill="#0B1A2B" stroke="#34FBA8" stroke-width="1.3"/>
+    <path d="M 7.5 10.2 L 14.5 10.2 M 7.5 13.4 L 13.2 13.4 M 7.5 16.2 L 11.8 16.2" stroke="url(#pt-n)" stroke-width="1.35" stroke-linecap="round"/>
+  </g>
+  <g id="22-22-klipper">
+    <rect x="22" y="0" width="22" height="22" fill="none"/>
+    <rect x="26.5" y="4.8" width="13" height="14.2" rx="2.2" fill="url(#pt-g)" stroke="url(#pt-n)" stroke-width="1.45"/>
+    <rect x="29.8" y="3.0" width="6.4" height="3.2" rx="1.2" fill="#0B1A2B" stroke="#34FBA8" stroke-width="1.3"/>
+    <path d="M 29.5 10.2 L 36.5 10.2 M 29.5 13.4 L 35.2 13.4 M 29.5 16.2 L 33.8 16.2" stroke="url(#pt-n)" stroke-width="1.35" stroke-linecap="round"/>
+  </g>
+</svg>
