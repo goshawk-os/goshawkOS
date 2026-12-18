@@ -709,9 +709,18 @@ async function startServer() {
     'apexos-overlay.tar.gz',
     'goshawk-icons.tar.gz',
     'goshawk-prism-icons.tar.gz',
+    'goshawk-prism-cursors.tar.gz',
     'goshawk-prism-theme.tar.gz',
     'goshawk-hyperion-icons.tar.gz',
     'goshawk-hyperion-theme.tar.gz',
+    'british-vanguard-icons.tar.gz',
+    'british-vanguard-theme.tar.gz',
+    'british-vanguard-sync.tar.gz',
+    'british-vanguard-icon-maker.tar.gz',
+    'alpine-sur-icons.tar.gz',
+    'alpine-sur-sync.tar.gz',
+    'windows7-aero-icons.tar.gz',
+    'windows7-aero-theme.tar.gz',
     'goshawk-fastfetch.tar.gz',
     'condor.tar.gz',
     'goshawk-startmenu.tar.gz',
@@ -868,6 +877,130 @@ async function startServer() {
         category === 'status' ? 'status/22' : `scalable/${category}`,
         name
       ),
+    ];
+    const filePath = candidates.find((p) => fs.existsSync(p));
+    if (!filePath) return next();
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.sendFile(filePath);
+  });
+
+  // Live transparent SVG previews for the Goshawk Prism Neon Pointers cursor theme
+  app.get('/goshawk-prism-cursors-preview/:name', (req, res, next) => {
+    const name = String(req.params.name || '');
+    if (!/^[a-zA-Z0-9._-]+\.svg$/.test(name)) return next();
+    const candidates = [
+      path.resolve(appRootDir, 'public', 'goshawk-prism-cursors-preview', name),
+      path.resolve(appRootDir, 'dist', 'goshawk-prism-cursors-preview', name),
+    ];
+    const filePath = candidates.find((p) => fs.existsSync(p));
+    if (!filePath) return next();
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    return res.sendFile(filePath);
+  });
+
+  // Live wallpaper & SDDM previews for British Vanguard KDE Plasma 6 Theme
+  app.get(['/british-vanguard-preview/vanguard-wallpaper.jpg', '/british-vanguard-preview/vanguard-sddm.jpg'], (req, res, next) => {
+    const filename = path.basename(req.path);
+    const candidates = [
+      path.resolve(appRootDir, 'public', 'british-vanguard-preview', filename),
+      path.resolve(appRootDir, 'dist', 'british-vanguard-preview', filename),
+    ];
+    const filePath = candidates.find((p) => fs.existsSync(p));
+    if (!filePath) return next();
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.sendFile(filePath);
+  });
+
+  // Live SVG previews for the British Vanguard military icon pack
+  app.get('/british-vanguard-preview/:category/:name', (req, res, next) => {
+    const category = String(req.params.category || '');
+    const name = String(req.params.name || '');
+    if (category !== 'apps' && category !== 'places' && category !== 'devices' && category !== 'mimetypes' && category !== 'status') return next();
+    if (!/^[a-zA-Z0-9._-]+\.svg$/.test(name)) return next();
+    const candidates = [
+      path.resolve(appRootDir, 'public', 'british-vanguard-preview', category, name),
+      path.resolve(appRootDir, 'dist', 'british-vanguard-preview', category, name),
+      path.resolve(
+        appRootDir,
+        'apexos',
+        'airootfs',
+        'usr',
+        'share',
+        'icons',
+        'British-Vanguard',
+        category === 'status' ? 'status/22' : `scalable/${category}`,
+        name
+      ),
+    ];
+    const filePath = candidates.find((p) => fs.existsSync(p));
+    if (!filePath) return next();
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.sendFile(filePath);
+  });
+
+  // Live SVG previews for the Alpine Sur symbol-only WhiteSur-inspired icon pack
+  app.get('/alpine-sur-preview/:category/:name', (req, res, next) => {
+    const category = String(req.params.category || '');
+    const name = String(req.params.name || '');
+    const allowedCategories = new Set(['apps', 'places', 'devices', 'mimetypes', 'preferences', 'status']);
+    if (!allowedCategories.has(category)) return next();
+    if (!/^[a-zA-Z0-9._-]+\.svg$/.test(name)) return next();
+    const themeSubdir =
+      category === 'status'
+        ? 'status/22'
+        : category === 'preferences'
+          ? 'preferences/32'
+          : `scalable/${category}`;
+    const candidates = [
+      path.resolve(appRootDir, 'public', 'alpine-sur-preview', category, name),
+      path.resolve(appRootDir, 'dist', 'alpine-sur-preview', category, name),
+      path.resolve(
+        appRootDir,
+        'apexos',
+        'airootfs',
+        'usr',
+        'share',
+        'icons',
+        'Alpine-Sur',
+        themeSubdir,
+        name
+      ),
+    ];
+    const filePath = candidates.find((p) => fs.existsSync(p));
+    if (!filePath) return next();
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.sendFile(filePath);
+  });
+
+  // Live wallpaper & logon screen previews for Windows 7 Aero standalone side project
+  app.get(['/windows7-aero-preview/win7-wallpaper.jpg', '/windows7-aero-preview/win7-logon.jpg'], (req, res, next) => {
+    const filename = path.basename(req.path);
+    const candidates = [
+      path.resolve(appRootDir, 'public', 'windows7-aero-preview', filename),
+      path.resolve(appRootDir, 'dist', 'windows7-aero-preview', filename),
+    ];
+    const filePath = candidates.find((p) => fs.existsSync(p));
+    if (!filePath) return next();
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.sendFile(filePath);
+  });
+
+  // Live glossy SVG previews for the Windows 7 Aero icon pack
+  app.get('/windows7-aero-preview/:category/:name', (req, res, next) => {
+    const category = String(req.params.category || '');
+    const name = String(req.params.name || '');
+    const allowedCategories = new Set(['apps', 'places', 'devices', 'mimetypes', 'status']);
+    if (!allowedCategories.has(category)) return next();
+    if (!/^[a-zA-Z0-9._-]+\.svg$/.test(name)) return next();
+    const candidates = [
+      path.resolve(appRootDir, 'public', 'windows7-aero-preview', category, name),
+      path.resolve(appRootDir, 'dist', 'windows7-aero-preview', category, name),
     ];
     const filePath = candidates.find((p) => fs.existsSync(p));
     if (!filePath) return next();
