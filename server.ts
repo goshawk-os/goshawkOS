@@ -702,6 +702,7 @@ async function startServer() {
     'aegis-browser-windows.zip',
     'kingfisher.tar.gz',
     'lyrebird.tar.gz',
+    'merlin.tar.gz',
     'goshawk-office.tar.gz',
     'goshawk-assistant.tar.gz',
     'goshawk-cleaner.tar.gz',
@@ -713,6 +714,10 @@ async function startServer() {
     'goshawk-prism-theme.tar.gz',
     'goshawk-hyperion-icons.tar.gz',
     'goshawk-hyperion-theme.tar.gz',
+    'nato-vanguard-icons.tar.gz',
+    'nato-vanguard-theme.tar.gz',
+    'nato-vanguard-sync.tar.gz',
+    'nato-vanguard-icon-maker.tar.gz',
     'british-vanguard-icons.tar.gz',
     'british-vanguard-theme.tar.gz',
     'british-vanguard-sync.tar.gz',
@@ -731,7 +736,9 @@ async function startServer() {
     const lookupNames =
       archiveName === 'goshawk-overlay.tar.gz' || archiveName === 'apexos-overlay.tar.gz'
         ? ['goshawk-overlay.tar.gz', 'apexos-overlay.tar.gz']
-        : [archiveName];
+        : archiveName.startsWith('british-vanguard-')
+          ? [archiveName.replace(/^british-vanguard-/, 'nato-vanguard-'), archiveName]
+          : [archiveName];
     const candidates = lookupNames.flatMap((name) => [
       path.resolve(appRootDir, 'public', name),
       path.resolve(appRootDir, 'dist', name),
@@ -900,12 +907,48 @@ async function startServer() {
     return res.sendFile(filePath);
   });
 
-  // Live wallpaper & SDDM previews for British Vanguard KDE Plasma 6 Theme
-  app.get(['/british-vanguard-preview/vanguard-wallpaper.jpg', '/british-vanguard-preview/vanguard-sddm.jpg'], (req, res, next) => {
-    const filename = path.basename(req.path);
+  // Live wallpaper, SDDM, and 32-nation gallery previews for NATO Vanguard KDE Plasma 6 Theme
+  app.get(
+    [
+      '/nato-vanguard-preview/vanguard-wallpaper.jpg',
+      '/nato-vanguard-preview/vanguard-sddm.jpg',
+      '/british-vanguard-preview/vanguard-wallpaper.jpg',
+      '/british-vanguard-preview/vanguard-sddm.jpg',
+    ],
+    (req, res, next) => {
+      const filename = path.basename(req.path);
+      const candidates = [
+        path.resolve(appRootDir, 'public', 'nato-vanguard-preview', filename),
+        path.resolve(appRootDir, 'dist', 'nato-vanguard-preview', filename),
+        path.resolve(appRootDir, 'public', 'british-vanguard-preview', filename),
+        path.resolve(appRootDir, 'dist', 'british-vanguard-preview', filename),
+      ];
+      const filePath = candidates.find((p) => fs.existsSync(p));
+      if (!filePath) return next();
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      return res.sendFile(filePath);
+    }
+  );
+
+  app.get('/nato-vanguard-preview/wallpapers.json', (_req, res, next) => {
     const candidates = [
-      path.resolve(appRootDir, 'public', 'british-vanguard-preview', filename),
-      path.resolve(appRootDir, 'dist', 'british-vanguard-preview', filename),
+      path.resolve(appRootDir, 'public', 'nato-vanguard-preview', 'wallpapers.json'),
+      path.resolve(appRootDir, 'dist', 'nato-vanguard-preview', 'wallpapers.json'),
+    ];
+    const filePath = candidates.find((p) => fs.existsSync(p));
+    if (!filePath) return next();
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.sendFile(filePath);
+  });
+
+  app.get('/nato-vanguard-preview/wallpapers/:name', (req, res, next) => {
+    const name = String(req.params.name || '');
+    if (!/^[a-z0-9-]+\.jpg$/i.test(name)) return next();
+    const candidates = [
+      path.resolve(appRootDir, 'public', 'nato-vanguard-preview', 'wallpapers', name),
+      path.resolve(appRootDir, 'dist', 'nato-vanguard-preview', 'wallpapers', name),
     ];
     const filePath = candidates.find((p) => fs.existsSync(p));
     if (!filePath) return next();
@@ -914,26 +957,25 @@ async function startServer() {
     return res.sendFile(filePath);
   });
 
-  // Live SVG previews for the British Vanguard military icon pack
-  app.get('/british-vanguard-preview/:category/:name', (req, res, next) => {
+  // Live SVG previews for the NATO Vanguard recognizable military icon pack
+  app.get(['/nato-vanguard-preview/:category/:name', '/british-vanguard-preview/:category/:name'], (req, res, next) => {
     const category = String(req.params.category || '');
     const name = String(req.params.name || '');
-    if (category !== 'apps' && category !== 'places' && category !== 'devices' && category !== 'mimetypes' && category !== 'status') return next();
+    const allowedCategories = new Set(['apps', 'places', 'devices', 'mimetypes', 'preferences', 'status']);
+    if (!allowedCategories.has(category)) return next();
     if (!/^[a-zA-Z0-9._-]+\.svg$/.test(name)) return next();
+    const themeSubdir =
+      category === 'status'
+        ? 'status/22'
+        : category === 'preferences'
+          ? 'preferences/32'
+          : `scalable/${category}`;
     const candidates = [
+      path.resolve(appRootDir, 'public', 'nato-vanguard-preview', category, name),
+      path.resolve(appRootDir, 'dist', 'nato-vanguard-preview', category, name),
+      path.resolve(appRootDir, 'apexos', 'airootfs', 'usr', 'share', 'icons', 'Nato-Vanguard', themeSubdir, name),
       path.resolve(appRootDir, 'public', 'british-vanguard-preview', category, name),
       path.resolve(appRootDir, 'dist', 'british-vanguard-preview', category, name),
-      path.resolve(
-        appRootDir,
-        'apexos',
-        'airootfs',
-        'usr',
-        'share',
-        'icons',
-        'British-Vanguard',
-        category === 'status' ? 'status/22' : `scalable/${category}`,
-        name
-      ),
     ];
     const filePath = candidates.find((p) => fs.existsSync(p));
     if (!filePath) return next();

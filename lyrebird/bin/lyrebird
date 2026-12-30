@@ -68,11 +68,30 @@ def detect_kde_theme() -> str:
 
 
 def find_app_browser() -> list[str] | None:
+    # Prefer direct ELF binaries so distro wrapper scripts or Aegis /usr/local/bin/chromium
+    # never overwrite CHROME_DESKTOP / --class / --user-data-dir.
+    direct_bins = (
+        "/usr/lib/ungoogled-chromium/chromium",
+        "/usr/lib64/ungoogled-chromium/chromium",
+        "/usr/lib/chromium/chromium",
+        "/usr/lib64/chromium/chromium",
+        "/usr/lib64/chromium-browser/chromium-browser",
+        "/usr/lib/chromium-browser/chromium-browser",
+        "/usr/lib/chromium-browser/chrome",
+        "/opt/brave.com/brave/brave",
+        "/usr/lib/brave-browser/brave",
+        "/opt/google/chrome/chrome",
+    )
+    for path in direct_bins:
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return [path]
     for bin_name in (
         "brave",
         "brave-browser",
         "brave-bin",
+        "ungoogled-chromium",
         "chromium",
+        "chromium-browser",
         "google-chrome",
         "google-chrome-stable",
         "vivaldi",
@@ -81,7 +100,7 @@ def find_app_browser() -> list[str] | None:
         "microsoft-edge-stable",
     ):
         found = shutil.which(bin_name)
-        if found:
+        if found and os.path.realpath(found) != "/usr/local/bin/aegis":
             return [found]
     return None
 
@@ -647,10 +666,16 @@ def _profile_browser_running(profile_dir: Path) -> bool:
 
 
 def _build_browser_cmd(browser: list[str], url: str, profile_dir: Path) -> list[str]:
-    # Use XWayland/X11 Ozone (same as Condor) so Chromium/Brave honors --class=lyrebird
-    # and KDE Plasma's Task Manager matches StartupWMClass=lyrebird to show the Lyrebird icon
-    # instead of the generic Wayland fallback icon.
-    ozone_flags = ["--ozone-platform=x11"] if os.environ.get("DISPLAY") else []
+    # Pick Ozone backend for crisp single-icon taskbar grouping across KDE, GNOME, Cinnamon, XFCE & Wayland.
+    wayland = bool(os.environ.get("WAYLAND_DISPLAY"))
+    display = bool(os.environ.get("DISPLAY"))
+    is_kde = "KDE" in os.environ.get("XDG_CURRENT_DESKTOP", "").upper()
+    if wayland and (not display or not is_kde):
+        ozone_flags = ["--ozone-platform=wayland"]
+    elif display:
+        ozone_flags = ["--ozone-platform=x11"]
+    else:
+        ozone_flags = []
     return [
         *browser,
         *ozone_flags,
@@ -673,6 +698,9 @@ def _build_browser_cmd(browser: list[str], url: str, profile_dir: Path) -> list[
 def _build_browser_env() -> dict[str, str]:
     env = os.environ.copy()
     env["CHROME_DESKTOP"] = "lyrebird.desktop"
+    env["BAMF_DESKTOP_FILE_HINT"] = "/usr/share/applications/lyrebird.desktop"
+    env["GIO_LAUNCHED_DESKTOP_FILE"] = "/usr/share/applications/lyrebird.desktop"
+    env["RESOURCE_NAME"] = "lyrebird"
     return env
 
 

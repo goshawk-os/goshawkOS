@@ -72,7 +72,7 @@ const SEARCH_ENGINES: Record<string, { name: string; base: string }> = {
 
 const ZERO_TELEMETRY_MATRIX = [
   {
-    layer: 'Chromium CLI Flags',
+    layer: 'Aegis CLI Flags',
     mechanism: 'Background networking, component updater, domain reliability, breakpad crash uploads, and hyperlink pings disabled at launch',
     compatibility: 'Full Blink + V8 + WebGPU + VA-API hardware decode',
   },
@@ -319,7 +319,7 @@ export const AegisBrowserShowcase: React.FC<{ onBackHome?: () => void }> = ({ on
         <section id="preview" className="space-y-8">
           <div className="max-w-3xl space-y-4">
             <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-[#8AA4C2]">
-              <span className="text-[#00F0FF] font-semibold">Chromium Engine</span>
+              <span className="text-[#00F0FF] font-semibold">Aegis Core Engine</span>
               <span aria-hidden="true">·</span>
               <span>Zero Telemetry</span>
               <span aria-hidden="true">·</span>
@@ -328,7 +328,7 @@ export const AegisBrowserShowcase: React.FC<{ onBackHome?: () => void }> = ({ on
               <span>Linux, Goshawk OS &amp; Windows 10/11</span>
             </div>
             <h1 className="text-[clamp(2.25rem,4.2vw,3.5rem)] font-bold tracking-[-0.03em] leading-[1.08] text-white [text-wrap:balance]">
-              A clean, crisp Chromium browser rebuilt for silence and speed.
+              A clean, crisp Aegis browser rebuilt for silence and speed.
             </h1>
             <p className="text-[16px] text-[#A2B8D2] leading-relaxed max-w-2xl">
               Aegis strips out Google telemetry, background pings, and ad-tracking APIs while
@@ -716,7 +716,7 @@ export const AegisBrowserShowcase: React.FC<{ onBackHome?: () => void }> = ({ on
                     {[
                       { k: 'UMA Metrics & Crash Uploads', v: 'Disabled via policy & --disable-breakpad' },
                       { k: 'Background Networking & Pings', v: 'Disabled via --disable-background-networking --no-pings' },
-                      { k: 'Google Privacy Sandbox (Topics/FLEDGE)', v: 'Disabled in Chromium feature flags & policy' },
+                      { k: 'Privacy Sandbox (Topics/FLEDGE)', v: 'Disabled in Aegis feature flags & policy' },
                       { k: 'URL Tracking Parameters', v: '35 parameters stripped in native C++ DNR engine' },
                       { k: 'WebRTC Local IP Exposure', v: 'disable_non_proxied_udp (Meet/Discord safe)' },
                       { k: 'Default Search Engine', v: 'DuckDuckGo (zero keystroke suggest leaks)' },
@@ -774,21 +774,21 @@ export const AegisBrowserShowcase: React.FC<{ onBackHome?: () => void }> = ({ on
               Engineered for silence, speed, and everyday compatibility
             </h2>
             <p className="text-[15px] text-[#9AB2CC]">
-              Every privacy control in Aegis runs natively inside Chromium rather than slowing down pages with heavy JavaScript overlays.
+              Every privacy control in Aegis runs natively inside the Aegis engine rather than slowing down pages with heavy JavaScript overlays.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
             <div className="md:col-span-7 p-6 rounded-xl bg-[#0B111E] border border-white/[0.08] space-y-3">
-              <h3 className="text-[17px] font-bold text-white">01. Zero-Telemetry Chromium Core</h3>
+              <h3 className="text-[17px] font-bold text-white">01. Zero-Telemetry Aegis Core</h3>
               <p className="text-[14px] text-[#A2B8D2] leading-relaxed">
-                Automatically runs on Ungoogled Chromium when installed or hardened stock Chromium with all Google API keys stripped from the environment, UMA crash reporters disabled, Privacy Sandbox Topics/FLEDGE killed, and an isolated profile at <code className="text-[#00F0FF] font-mono text-[12.5px]">~/.config/aegis-browser/profile</code>.
+                Runs on a zero-telemetry hardened Blink engine with all Google API keys stripped from the environment, UMA crash reporters disabled, Privacy Sandbox Topics/FLEDGE killed, full Aegis UI branding, and an isolated profile at <code className="text-[#00F0FF] font-mono text-[12.5px]">~/.config/aegis-browser/profile</code>.
               </p>
             </div>
             <div className="md:col-span-5 p-6 rounded-xl bg-[#0B111E] border border-white/[0.08] space-y-3">
               <h3 className="text-[17px] font-bold text-white">02. Native C++ Tracker Shield</h3>
               <p className="text-[14px] text-[#A2B8D2] leading-relaxed">
-                Uses Chromium Manifest V3 DeclarativeNetRequest to drop 166 ad, telemetry, and session-recording hosts and strip 35 tracking query parameters before requests ever hit the network.
+                Uses native Manifest V3 DeclarativeNetRequest to drop 166 ad, telemetry, and session-recording hosts and strip 35 tracking query parameters before requests ever hit the network.
               </p>
             </div>
             <div className="md:col-span-5 p-6 rounded-xl bg-[#0B111E] border border-white/[0.08] space-y-3">
@@ -798,9 +798,9 @@ export const AegisBrowserShowcase: React.FC<{ onBackHome?: () => void }> = ({ on
               </p>
             </div>
             <div className="md:col-span-7 p-6 rounded-xl bg-[#0B111E] border border-white/[0.08] space-y-3">
-              <h3 className="text-[17px] font-bold text-white">04. Neon Obsidian Chrome &amp; Instant New Tab</h3>
+              <h3 className="text-[17px] font-bold text-white">04. Neon Obsidian Frame &amp; Instant New Tab</h3>
               <p className="text-[14px] text-[#A2B8D2] leading-relaxed">
-                Pairs a zero-overhead native Chromium dark theme (deep obsidian frame, electric cyan omnibox &amp; toolbar icons, neon magenta private frame) with a local-only New Tab Page that loads in milliseconds.
+                Pairs a zero-overhead native Aegis dark theme (deep obsidian frame, electric cyan omnibox &amp; toolbar icons, neon magenta private frame) with a local-only New Tab Page that loads in milliseconds.
               </p>
             </div>
           </div>
@@ -849,8 +849,8 @@ export const AegisBrowserShowcase: React.FC<{ onBackHome?: () => void }> = ({ on
               </h2>
               <p className="text-[14px] text-[#9AB2CC]">
                 {platform === 'windows'
-                  ? 'Auto-installs Ungoogled Chromium, enforces zero-telemetry HKCU policies (no Admin UAC required), adds native Start Menu & Desktop icons, and registers in Windows Default Apps.'
-                  : 'Includes the hardened launcher, zero-telemetry policy, Neon Obsidian theme, Aegis Shield MV3 extension, and Start Menu integration.'}
+                  ? 'Auto-installs the zero-telemetry Aegis Web Engine with full Aegis UI branding, enforces HKCU privacy policies (no Admin UAC required), adds native Start Menu & Desktop icons, and registers in Windows Default Apps.'
+                  : 'Includes the hardened launcher, in-browser Aegis UI branding, zero-telemetry policy, Neon Obsidian theme, Aegis Shield MV3 extension, and Start Menu integration.'}
               </p>
             </div>
 

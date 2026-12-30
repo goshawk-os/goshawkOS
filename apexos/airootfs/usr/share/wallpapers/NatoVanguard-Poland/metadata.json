@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Poland",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Poland (wz. 93 Pantera Woodland)"
+  }
+}

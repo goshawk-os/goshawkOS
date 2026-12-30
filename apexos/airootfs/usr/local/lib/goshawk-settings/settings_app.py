@@ -87,8 +87,11 @@ def detect_active_theme_id() -> str:
     state_file = Path.home() / ".config" / "apexos-layout.state"
     if state_file.is_file():
         val = state_file.read_text(encoding="utf-8", errors="ignore").strip().lower()
-        if val in ("coast-dark", "coast-light", "dark", "light"):
+        if val in ("coast-dark", "coast-light", "dark", "light", "prism"):
             return val
+    laf = kread("kdeglobals", ["KDE"], "LookAndFeelPackage", "")
+    if laf == "org.goshawk.prism":
+        return "prism"
     return "coast-light" if detect_coast_mode() == "light" else "coast-dark"
 
 
@@ -362,6 +365,10 @@ def draw_theme_thumbnail(theme_id: str, w: int = 160, h: int = 96) -> QPixmap:
         grad.setColorAt(0.0, QColor("#7CC8FF"))
         grad.setColorAt(0.55, QColor("#D5ECFF"))
         grad.setColorAt(1.0, QColor("#A8D8F8"))
+    elif theme_id == "prism":
+        grad.setColorAt(0.0, QColor("#071124"))
+        grad.setColorAt(0.55, QColor("#0C2B52"))
+        grad.setColorAt(1.0, QColor("#071D30"))
     elif theme_id == "dark":
         grad.setColorAt(0.0, QColor("#121926"))
         grad.setColorAt(0.55, QColor("#1F3B5C"))
@@ -373,6 +380,7 @@ def draw_theme_thumbnail(theme_id: str, w: int = 160, h: int = 96) -> QPixmap:
     p.fillRect(0, 0, w, h, grad)
 
     is_coast = theme_id.startswith("coast-")
+    is_prism = theme_id == "prism"
     is_light = theme_id.endswith("light")
 
     if is_coast:
@@ -397,6 +405,19 @@ def draw_theme_thumbnail(theme_id: str, w: int = 160, h: int = 96) -> QPixmap:
         # Floating glass bottom dock
         p.setBrush(QBrush(QColor(245, 246, 250, 215) if is_light else QColor(28, 30, 38, 210)))
         p.drawRoundedRect(QRectF(w * 0.22, h - 14, w * 0.56, 10), 5, 5)
+    elif is_prism:
+        # Frosted obsidian window with electric cyan-to-mint neon rim
+        p.setPen(QPen(QColor("#00DBFF"), 1.3))
+        p.setBrush(QBrush(QColor(11, 20, 38, 225)))
+        p.drawRoundedRect(QRectF(22, 14, w - 44, h - 34), 6, 6)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QBrush(QColor("#34FBA8")))
+        p.drawRoundedRect(QRectF(28, 28, 32, 7), 3, 3)
+        p.setBrush(QBrush(QColor("#1E82FF")))
+        p.drawRoundedRect(QRectF(65, 28, 24, 7), 3, 3)
+        # Frosted bottom bar with subtle neon top hairline
+        p.fillRect(0, h - 13, w, 13, QColor(9, 17, 32, 235))
+        p.fillRect(0, h - 13, w, 1, QColor(0, 219, 255, 160))
     else:
         # Classic Goshawk window + bottom taskbar
         win_bg = QColor("#F2F3F5") if is_light else QColor("#1E2025")
@@ -858,6 +879,7 @@ class GoshawkSettingsWindow(QMainWindow):
         themes = [
             ("coast-dark", "Coast Dark", "Top bar + glass dock + Coast apps"),
             ("coast-light", "Coast Light", "Light frosted glass + Coast apps"),
+            ("prism", "Goshawk Prism", "Frosted neon glass, Prism icons & pointers"),
             ("dark", "Goshawk Dark", "Classic taskbar + Dolphin & KDE Settings"),
             ("light", "Goshawk Light", "Soft dove taskbar + Dolphin & KDE Settings"),
         ]

@@ -38,8 +38,8 @@ sudo install -d \
   /usr/share/wallpapers \
   /usr/share/icons/Goshawk
 
-# 1. Plasmoids: Goshawk System Menu (top-left), Active Window Title, & Goshawk App Grid (dock Launchpad)
-for pid in org.goshawk.coastmenu org.goshawk.launchpad org.goshawk.windowtitle; do
+# 1. Plasmoids: Goshawk System Menu (top-left), Active Window Title, App Grid & Dock Task Manager
+for pid in org.goshawk.coastmenu org.goshawk.launchpad org.goshawk.windowtitle org.goshawk.docktasks; do
   if [[ -d "${AIROOTFS}/usr/share/plasma/plasmoids/${pid}" ]]; then
     sudo rm -rf "/usr/share/plasma/plasmoids/${pid}"
     sudo cp -a "${AIROOTFS}/usr/share/plasma/plasmoids/${pid}" "/usr/share/plasma/plasmoids/${pid}"
@@ -119,67 +119,22 @@ if [[ -d "${AIROOTFS}/usr/share/icons/Goshawk/scalable/apps" ]]; then
   fi
 fi
 
-# 7b. WhiteSur macOS Icon Pack (default icon theme for Coast Dark & Coast Light)
-if [[ ! -f /usr/share/icons/WhiteSur/index.theme || ! -f /usr/share/icons/WhiteSur-dark/index.theme ]]; then
-  echo "==> Installing WhiteSur icon pack..."
-  if command -v pacman >/dev/null 2>&1; then
-    sudo pacman -S --needed --noconfirm whitesur-icon-theme >/dev/null 2>&1 || true
-  fi
-  if [[ ! -f /usr/share/icons/WhiteSur/index.theme ]]; then
-    WS_TMP="$(mktemp -d /tmp/goshawk-whitesur.XXXXXX)"
-    if command -v git >/dev/null 2>&1 && git clone --depth=1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "${WS_TMP}/WhiteSur-icon-theme" >/dev/null 2>&1; then
-      (cd "${WS_TMP}/WhiteSur-icon-theme" && sudo bash ./install.sh -d /usr/share/icons -t default >/dev/null 2>&1) || true
-    elif command -v curl >/dev/null 2>&1; then
-      if curl -fsSL https://github.com/vinceliuice/WhiteSur-icon-theme/archive/refs/heads/master.tar.gz -o "${WS_TMP}/ws.tar.gz" 2>/dev/null; then
-        tar -xzf "${WS_TMP}/ws.tar.gz" -C "${WS_TMP}" 2>/dev/null || true
-        WS_SRC="$(find "${WS_TMP}" -maxdepth 1 -type d -name 'WhiteSur-icon-theme*' | head -n1 || true)"
-        if [[ -n "${WS_SRC}" && -f "${WS_SRC}/install.sh" ]]; then
-          (cd "${WS_SRC}" && sudo bash ./install.sh -d /usr/share/icons -t default >/dev/null 2>&1) || true
-        fi
-      fi
-    fi
-    rm -rf "${WS_TMP}"
+# 7b. Alpine Sur Symbol-Only Icon Pack (default icon theme for Coast Dark & Coast Light)
+sudo rm -rf \
+  /usr/share/icons/GoshawkCoast-WhiteSur \
+  /usr/share/icons/GoshawkCoast-WhiteSur-dark \
+  /usr/share/applications/goshawk-coast-light-sync.desktop \
+  /usr/share/applications/goshawk-coast-dark-sync.desktop
+if [[ -d "${AIROOTFS}/usr/share/icons/Alpine-Sur" ]]; then
+  sudo rm -rf /usr/share/icons/Alpine-Sur
+  sudo cp -a "${AIROOTFS}/usr/share/icons/Alpine-Sur" /usr/share/icons/Alpine-Sur
+  sudo chmod -R a+rX /usr/share/icons/Alpine-Sur
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    sudo gtk-update-icon-cache -f -t /usr/share/icons/Alpine-Sur >/dev/null 2>&1 || true
   fi
 fi
 
-for ws_theme in GoshawkCoast-WhiteSur GoshawkCoast-WhiteSur-dark; do
-  if [[ -d "${AIROOTFS}/usr/share/icons/${ws_theme}" ]]; then
-    sudo rm -rf "/usr/share/icons/${ws_theme}"
-    sudo cp -a "${AIROOTFS}/usr/share/icons/${ws_theme}" "/usr/share/icons/${ws_theme}"
-  fi
-done
-
-# Use upstream WhiteSur's native System Settings icon for goshawk-settings when present
-WS_SETTINGS_SRC=""
-for cand in \
-  /usr/share/icons/WhiteSur/apps/scalable/preferences-system.svg \
-  /usr/share/icons/WhiteSur/apps/scalable/systemsettings.svg \
-  /usr/share/icons/WhiteSur/apps/scalable/org.kde.systemsettings.svg; do
-  if [[ -f "${cand}" ]]; then
-    WS_SETTINGS_SRC="${cand}"
-    break
-  fi
-done
-for ws_theme in GoshawkCoast-WhiteSur GoshawkCoast-WhiteSur-dark; do
-  ws_apps="/usr/share/icons/${ws_theme}/scalable/apps"
-  if [[ -d "${ws_apps}" ]]; then
-    if [[ -n "${WS_SETTINGS_SRC}" ]]; then
-      sudo cp -Lf "${WS_SETTINGS_SRC}" "${ws_apps}/goshawk-settings.svg"
-      sudo cp -Lf "${WS_SETTINGS_SRC}" "${ws_apps}/systemsettings.svg"
-      sudo cp -Lf "${WS_SETTINGS_SRC}" "${ws_apps}/preferences-system.svg"
-    fi
-  fi
-done
-
-if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  for ic in WhiteSur WhiteSur-dark GoshawkCoast-WhiteSur GoshawkCoast-WhiteSur-dark; do
-    if [[ -d "/usr/share/icons/${ic}" ]]; then
-      sudo gtk-update-icon-cache -f -t "/usr/share/icons/${ic}" >/dev/null 2>&1 || true
-    fi
-  done
-fi
-
-# Ensure Goshawk built-in app .desktop entries use theme icon names (not hardcoded pixmaps) so WhiteSur icons apply cleanly
+# Ensure Goshawk built-in app .desktop entries use theme icon names (not hardcoded pixmaps) so Alpine Sur icons apply cleanly
 for pair in "lyrebird.desktop:lyrebird" "condor.desktop:condor" "merlin-assistant.desktop:merlin-assistant" "vulture.desktop:vulture"; do
   d_name="${pair%%:*}"
   i_name="${pair##*:}"
@@ -207,7 +162,10 @@ fi
 if [[ -f "${AIROOTFS}/usr/local/bin/goshawk-icon-sync" ]]; then
   sudo install -Dm755 "${AIROOTFS}/usr/local/bin/goshawk-icon-sync" /usr/local/bin/goshawk-icon-sync
 fi
-for dfile in goshawk-settings.desktop goshawk-icons-sync.desktop goshawk-coast-light-sync.desktop goshawk-coast-dark-sync.desktop; do
+if [[ -f "${AIROOTFS}/usr/local/bin/alpine-sur-sync" ]]; then
+  sudo install -Dm755 "${AIROOTFS}/usr/local/bin/alpine-sur-sync" /usr/local/bin/alpine-sur-sync
+fi
+for dfile in goshawk-settings.desktop goshawk-icons-sync.desktop alpine-sur-sync.desktop; do
   if [[ -f "${AIROOTFS}/usr/share/applications/${dfile}" ]]; then
     sudo install -Dm644 "${AIROOTFS}/usr/share/applications/${dfile}" "/usr/share/applications/${dfile}"
   fi

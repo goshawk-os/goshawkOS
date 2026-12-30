@@ -14,17 +14,17 @@ PlasmoidItem {
 
     TaskManager.TasksModel {
         id: tasksModel
-        sortMode: TaskManager.TasksModel.SortAlpha
+        sortMode: TaskManager.TasksModel.SortDisabled
         groupMode: TaskManager.TasksModel.GroupDisabled
         filterByVirtualDesktop: false
         filterByActivity: false
         filterByScreen: false
 
-        onDataChanged: root.updateActiveTitle()
-        onRowsInserted: root.updateActiveTitle()
-        onRowsRemoved: root.updateActiveTitle()
-        onModelReset: root.updateActiveTitle()
-        onCountChanged: root.updateActiveTitle()
+        onDataChanged: titleRefreshDebounce.restart()
+        onRowsInserted: titleRefreshDebounce.restart()
+        onRowsRemoved: titleRefreshDebounce.restart()
+        onModelReset: titleRefreshDebounce.restart()
+        onCountChanged: titleRefreshDebounce.restart()
     }
 
     function cleanAppName(rawName, rawDisplay) {
@@ -35,7 +35,8 @@ PlasmoidItem {
             name = parts[parts.length - 1].trim();
         }
         var lower = name.toLowerCase();
-        if (lower === "settings_app.py" || lower === "goshawk-settings" || lower === "system settings") return "System Settings";
+        if (lower === "settings_app.py" || lower === "goshawk-settings") return "Goshawk Settings";
+        if (lower === "system settings" || lower === "systemsettings") return "System Settings";
         if (lower === "mockingbird_app.py" || lower === "mockingbird") return "Mockingbird";
         if (lower === "lyrebird" || lower === "goshawk-lyrebird") return "Lyrebird";
         if (lower === "condor" || lower === "goshawk-condor") return "Condor";
@@ -67,10 +68,12 @@ PlasmoidItem {
 
     Component.onCompleted: updateActiveTitle()
 
+    // Event-driven one-shot debounce (zero idle CPU wakeups)
     Timer {
-        interval: 350
-        running: true
-        repeat: true
+        id: titleRefreshDebounce
+        interval: 40
+        running: false
+        repeat: false
         onTriggered: root.updateActiveTitle()
     }
 

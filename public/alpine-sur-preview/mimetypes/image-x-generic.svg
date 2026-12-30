@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="mimg-pg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF"/>
+    <stop offset="100%" stop-color="#E4ECF7"/>
+  </linearGradient>
+  <linearGradient id="mimg-hd" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#52E8DF"/>
+    <stop offset="100%" stop-color="#0E9E9C"/>
+  </linearGradient>
+</defs>
+  <ellipse cx="64" cy="118" rx="38" ry="4.5" fill="#000000" fill-opacity="0.24"/>
+  <path d="M 30 12 L 76 12 L 104 40 L 104 106 C 104 111 100 115 95 115 L 33 115 C 28 115 24 111 24 106 L 24 21 C 24 16 28 12 30 12 Z" fill="url(#mimg-pg)" stroke="#CBD5E1" stroke-width="1.5"/>
+  <path d="M 76 12 L 76 34 C 76 37 79 40 82 40 L 104 40 Z" fill="url(#mimg-hd)" fill-opacity="0.85"/>
+  <rect x="24" y="96" width="80" height="19" rx="0" fill="url(#mimg-hd)" fill-opacity="0.16"/>
+  <rect x="24" y="108" width="80" height="7" rx="3.5" fill="url(#mimg-hd)"/>
+  <g fill="url(#mimg-hd)" stroke="url(#mimg-hd)">
+    <circle cx="50" cy="52" r="6"/>
+       <path d="M 38 84 L 56 63 L 69 75 L 77 67 L 90 84 Z"/>
+  </g>
+</svg>

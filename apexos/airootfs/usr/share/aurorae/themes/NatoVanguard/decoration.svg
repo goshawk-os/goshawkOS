@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 120" width="260" height="120">
+  <!-- Active Matte Woodland Camo Olive Window Frame (6px rounded corners) -->
+  <rect id="decoration-center" x="20" y="40" width="60" height="44" fill="#2E3B27"/>
+  <g id="decoration-top">
+    <rect x="20" y="6" width="60" height="34" fill="#2E3B27"/>
+    <rect x="20" y="6" width="60" height="1.2" fill="#4F6143"/>
+  </g>
+  <g id="decoration-topleft">
+    <path d="M 12 6 L 20 6 L 20 40 L 6 40 L 6 12 A 6 6 0 0 1 12 6 Z" fill="#2E3B27"/>
+    <path d="M 12 6 L 20 6 L 20 7.2 L 12 7.2 A 4.8 4.8 0 0 0 7.2 12 L 7.2 40 L 6 40 L 6 12 A 6 6 0 0 1 12 6 Z" fill="#4F6143"/>
+  </g>
+  <g id="decoration-topright">
+    <path d="M 80 6 L 88 6 A 6 6 0 0 1 94 12 L 94 40 L 80 40 Z" fill="#2E3B27"/>
+    <path d="M 80 6 L 88 6 A 6 6 0 0 1 94 12 L 94 40 L 92.8 40 L 92.8 12 A 4.8 4.8 0 0 0 88 7.2 L 80 7.2 Z" fill="#4F6143"/>
+  </g>
+  <g id="decoration-left">
+    <rect x="6" y="40" width="14" height="44" fill="#2E3B27"/>
+    <rect x="6" y="40" width="1.2" height="44" fill="#4F6143"/>
+  </g>
+  <g id="decoration-right">
+    <rect x="80" y="40" width="14" height="44" fill="#2E3B27"/>
+    <rect x="92.8" y="40" width="1.2" height="44" fill="#4F6143"/>
+  </g>
+  <g id="decoration-bottom">
+    <rect x="20" y="84" width="60" height="14" fill="#2E3B27"/>
+    <rect x="20" y="96.8" width="60" height="1.2" fill="#4F6143"/>
+  </g>
+  <g id="decoration-bottomleft">
+    <path d="M 6 84 L 20 84 L 20 98 L 12 98 A 6 6 0 0 1 6 92 Z" fill="#2E3B27"/>
+    <path d="M 6 84 L 7.2 84 L 7.2 92 A 4.8 4.8 0 0 0 12 96.8 L 20 96.8 L 20 98 L 12 98 A 6 6 0 0 1 6 92 Z" fill="#4F6143"/>
+  </g>
+  <g id="decoration-bottomright">
+    <path d="M 80 84 L 94 84 L 94 92 A 6 6 0 0 1 88 98 L 80 98 Z" fill="#2E3B27"/>
+    <path d="M 92.8 84 L 94 84 L 94 92 A 6 6 0 0 1 88 98 L 80 98 L 80 96.8 L 88 96.8 A 4.8 4.8 0 0 0 92.8 92 Z" fill="#4F6143"/>
+  </g>
+
+  <!-- Inactive Subdued Field Olive Frame (exact same #2E3B27 fill + 6px rounded corners) -->
+  <rect id="decoration-inactive-center" x="140" y="40" width="60" height="44" fill="#2E3B27"/>
+  <g id="decoration-inactive-top">
+    <rect x="140" y="6" width="60" height="34" fill="#2E3B27"/>
+    <rect x="140" y="6" width="60" height="1.2" fill="#3C4A33"/>
+  </g>
+  <g id="decoration-inactive-topleft">
+    <path d="M 132 6 L 140 6 L 140 40 L 126 40 L 126 12 A 6 6 0 0 1 132 6 Z" fill="#2E3B27"/>
+    <path d="M 132 6 L 140 6 L 140 7.2 L 132 7.2 A 4.8 4.8 0 0 0 127.2 12 L 127.2 40 L 126 40 L 126 12 A 6 6 0 0 1 132 6 Z" fill="#3C4A33"/>
+  </g>
+  <g id="decoration-inactive-topright">
+    <path d="M 200 6 L 208 6 A 6 6 0 0 1 214 12 L 214 40 L 200 40 Z" fill="#2E3B27"/>
+    <path d="M 200 6 L 208 6 A 6 6 0 0 1 214 12 L 214 40 L 212.8 40 L 212.8 12 A 4.8 4.8 0 0 0 208 7.2 L 200 7.2 Z" fill="#3C4A33"/>
+  </g>
+  <g id="decoration-inactive-left">
+    <rect x="126" y="40" width="14" height="44" fill="#2E3B27"/>
+    <rect x="126" y="40" width="1.2" height="44" fill="#3C4A33"/>
+  </g>
+  <g id="decoration-inactive-right">
+    <rect x="200" y="40" width="14" height="44" fill="#2E3B27"/>
+    <rect x="212.8" y="40" width="1.2" height="44" fill="#3C4A33"/>
+  </g>
+  <g id="decoration-inactive-bottom">
+    <rect x="140" y="84" width="60" height="14" fill="#2E3B27"/>
+    <rect x="140" y="96.8" width="60" height="1.2" fill="#3C4A33"/>
+  </g>
+  <g id="decoration-inactive-bottomleft">
+    <path d="M 126 84 L 140 84 L 140 98 L 132 98 A 6 6 0 0 1 126 92 Z" fill="#2E3B27"/>
+    <path d="M 126 84 L 127.2 84 L 127.2 92 A 4.8 4.8 0 0 0 132 96.8 L 140 96.8 L 140 98 L 132 98 A 6 6 0 0 1 126 92 Z" fill="#3C4A33"/>
+  </g>
+  <g id="decoration-inactive-bottomright">
+    <path d="M 200 84 L 214 84 L 214 92 A 6 6 0 0 1 208 98 L 200 98 Z" fill="#2E3B27"/>
+    <path d="M 212.8 84 L 214 84 L 214 92 A 6 6 0 0 1 208 98 L 200 98 L 200 96.8 L 208 96.8 A 4.8 4.8 0 0 0 212.8 92 Z" fill="#3C4A33"/>
+  </g>
+</svg>

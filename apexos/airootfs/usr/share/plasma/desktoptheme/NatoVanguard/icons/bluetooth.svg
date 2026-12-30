@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 22" width="24" height="22">
+  <g id="preferences-system-bluetooth" transform="translate(0,0)">
+    <rect x="0" y="0" width="22" height="22" fill="none"/>
+    <path d="M7 7l8 8-4 4V3l4 4-8 8" fill="none" stroke="#A8C977" stroke-width="1.6"/>
+  </g>
+</svg>

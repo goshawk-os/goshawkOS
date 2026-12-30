@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="netG" cx="38%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#A5F3FC"/>
+      <stop offset="50%" stop-color="#2297E6"/>
+      <stop offset="100%" stop-color="#0B4791"/>
+    </radialGradient>
+    <filter id="sh" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+  <g filter="url(#sh)">
+    <circle cx="32" cy="27" r="18" fill="url(#netG)" stroke="#0A3A75" stroke-width="1.4"/>
+    <ellipse cx="32" cy="27" rx="9" ry="17" fill="none" stroke="#C4F4FF" stroke-opacity="0.6" stroke-width="1.2"/>
+    <line x1="15" y1="27" x2="49" y2="27" stroke="#C4F4FF" stroke-opacity="0.6" stroke-width="1.2"/>
+    <rect x="12" y="49" width="40" height="4" rx="2" fill="#9BB5CC" stroke="#536C85" stroke-width="1"/>
+    <rect x="27" y="45" width="10" height="9" rx="1.8" fill="#32B24A" stroke="#FFFFFF" stroke-width="1"/>
+  </g>
+</svg>

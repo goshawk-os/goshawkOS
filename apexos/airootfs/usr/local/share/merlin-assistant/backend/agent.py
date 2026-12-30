@@ -291,12 +291,126 @@ class GoshawkAgent:
         history = self.db.get_gemini_history(session_id)
         new_turns = [{"role": "user", "parts": [{"text": clean_text}]}]
 
-        assistant_msg = self._run_loop(session_id, active_mode, active_provider, active_model, history, new_turns)
+        try:
+            assistant_msg = self._run_loop(session_id, active_mode, active_provider, active_model, history, new_turns)
+        except Exception as exc:
+            err_text = str(exc)
+            is_boot_query = active_mode == "rescue" or any(
+                kw in clean_text.lower()
+                for kw in (
+                    "boot",
+                    "emergency mode",
+                    "won't start",
+                    "wont start",
+                    "vfat",
+                    "kernel",
+                    "systemd-boot",
+                    "loader",
+                    "initramfs",
+                    "mkinitcpio",
+                    "repair",
+                    "recovery",
+                    "rescue",
+                    "black screen",
+                )
+            )
+            if is_boot_query and any(
+                tag in err_text.lower()
+                for tag in ("api key", "not configured", "network", "unreachable", "rate limit", "429", "503", "offline", "connection", "timed out")
+            ):
+                assistant_msg = self._offline_boot_recovery_message(session_id, err_text)
+            else:
+                raise
         return {
             "session": self.db.get_session(session_id),
             "user_message": user_msg,
             "assistant_message": assistant_msg,
         }
+
+    def _offline_boot_recovery_message(self, session_id: str, reason: str) -> dict[str, Any]:
+        """Run 100% offline Goshawk Recovery scan without requiring an AI model or API key."""
+        import json as _json
+        import shutil as _shutil
+        import subprocess as _subprocess
+
+        lines = [
+            "**Offline Boot Recovery Mode** — No AI model or API key was needed for this check.",
+            f"*(Cloud/AI provider was unavailable: {reason})*",
+            "",
+        ]
+        tool_events: list[dict[str, Any]] = []
+        pending_actions: list[dict[str, Any]] = []
+
+        rec_bin = _shutil.which("goshawk-recovery") or "/usr/local/bin/goshawk-recovery"
+        if _shutil.which("goshawk-recovery") or __import__("pathlib").Path(rec_bin).is_file():
+            try:
+                proc = _subprocess.run(
+                    [rec_bin, "--scan", "--json"],
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                    check=False,
+                )
+                data = _json.loads(proc.stdout or "{}")
+                tool_events.append(
+                    {
+                        "name": "goshawk-recovery --scan",
+                        "ok": True,
+                        "output": {"overall_status": data.get("overall_status"), "summary": data.get("summary")},
+                    }
+                )
+                lines.append(f"**Status:** `{(data.get('overall_status') or 'unknown').upper()}` — {data.get('summary') or ''}")
+                findings = data.get("findings") or []
+                if findings:
+                    lines.append("\n**Findings:**")
+                    for f in findings[:8]:
+                        lines.append(f"- **{f.get('title')}**: {f.get('detail')}")
+                recs = data.get("recommended_actions") or []
+                if recs:
+                    lines.append("\n**Offline Fix Ready:**")
+                    for r in recs:
+                        lines.append(f"- {r}")
+                    lines.append("\nClick **Approve** below or run `sudo goshawk-recovery --repair --yes` (or open **Goshawk Recovery** from the desktop).")
+                    aid = uuid.uuid4().hex[:14]
+                    action_record: dict[str, Any] = {
+                        "id": aid,
+                        "session_id": session_id,
+                        "call_id": f"offline-{aid}",
+                        "tool_name": "propose_shell_command",
+                        "description": "Run Goshawk Recovery offline boot repair (backs up loader config, syncs kernel, rebuilds initramfs, keeps /home & Windows untouched)",
+                        "command": "goshawk-recovery --repair --yes",
+                        "path": "",
+                        "content": "",
+                        "root_device": "",
+                        "boot_device": "",
+                        "cwd": "",
+                        "requires_admin": True,
+                        "take_snapshot_first": False,
+                        "make_executable": False,
+                        "status": "pending",
+                        "exit_code": None,
+                        "output": "",
+                        "snapshot_taken": False,
+                        "immediate_responses": [],
+                    }
+                    with self._lock:
+                        self._pending[aid] = action_record
+                    pending_actions.append({k: v for k, v in action_record.items() if k != "immediate_responses"})
+                else:
+                    lines.append("\nYou can also launch the graphical tool anytime with **`goshawk-recovery`** (or **Goshawk Recovery** in the menu).")
+            except Exception as scan_exc:
+                lines.append(f"Could not complete automatic offline scan: {scan_exc}")
+                lines.append("Launch **Goshawk Recovery** from the desktop/menu or run `sudo goshawk-recovery --scan` in Konsole.")
+        else:
+            lines.append("Launch **Goshawk Recovery** from the desktop/menu or run `sudo goshawk-recovery --repair --yes` in Konsole.")
+
+        return self.db.add_message(
+            session_id=session_id,
+            role="assistant",
+            content="\n".join(lines),
+            tool_events=tool_events,
+            pending_actions=pending_actions,
+        )
 
     def resolve_pending_action(
         self,

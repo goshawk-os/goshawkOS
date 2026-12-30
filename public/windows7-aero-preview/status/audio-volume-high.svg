@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" width="22" height="22">
+  <defs>
+    <filter id="ts" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0.8" stdDeviation="0.6" flood-color="#001630" flood-opacity="0.72"/>
+    </filter>
+  </defs>
+  <g filter="url(#ts)" fill="#FFFFFF" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="3,8.5 7.5,8.5 12,4.5 12,17.5 7.5,13.5 3,13.5" stroke-width="1.2"/>
+    <path d="M 14.5 8 C 16 9.5 16 12.5 14.5 14" fill="none" stroke-width="1.7"/>
+    <path d="M 17 5.5 C 19.6 8.3 19.6 13.7 17 16.5" fill="none" stroke-width="1.7"/>
+  </g>
+</svg>

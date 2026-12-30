@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="orbBase" cx="50%" cy="62%" r="54%">
+      <stop offset="0%" stop-color="#116AB5"/>
+      <stop offset="68%" stop-color="#0A3A6A"/>
+      <stop offset="100%" stop-color="#051E3B"/>
+    </radialGradient>
+    <radialGradient id="orbBottomGlow" cx="50%" cy="94%" r="55%">
+      <stop offset="0%" stop-color="#18B8E8" stop-opacity="0.68"/>
+      <stop offset="55%" stop-color="#4EC8F5" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0A3A6A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="orbSpecular" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#DDF6FF" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="pRed" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF7B54"/>
+      <stop offset="55%" stop-color="#F14E23"/>
+      <stop offset="100%" stop-color="#B9240C"/>
+    </linearGradient>
+    <linearGradient id="pGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B8F043"/>
+      <stop offset="55%" stop-color="#7FBA00"/>
+      <stop offset="100%" stop-color="#4A8500"/>
+    </linearGradient>
+    <linearGradient id="pBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#78DAFF"/>
+      <stop offset="55%" stop-color="#00A4EF"/>
+      <stop offset="100%" stop-color="#0066B3"/>
+    </linearGradient>
+    <linearGradient id="pYellow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF078"/>
+      <stop offset="55%" stop-color="#FFB900"/>
+      <stop offset="100%" stop-color="#D47E00"/>
+    </linearGradient>
+    <filter id="orbShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#021124" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+  <g transform="translate(0,0)" filter="url(#orbShadow)">
+    <circle cx="32" cy="32" r="28" fill="url(#orbBase)" stroke="#062242" stroke-width="1.6"/>
+    <circle cx="32" cy="32" r="26.4" fill="url(#orbBottomGlow)"/>
+    <circle cx="32" cy="32" r="26.4" fill="none" stroke="#65DEFF" stroke-opacity="0.45" stroke-width="1.2"/>
+    <!-- Glossy top glass reflection crescent -->
+    <path d="M 10.5 27 C 13 13 21.5 7.5 32 7.5 C 42.5 7.5 51 13 53.5 27 C 46.5 31 39.5 32.5 32 32.5 C 24.5 32.5 17.5 31 10.5 27 Z" fill="url(#orbSpecular)"/>
+    <!-- Iconic 4-pane waving glossy window flag -->
+    <g transform="translate(0,0.5)">
+      <path d="M 17.5 22.8 C 21.8 20.6 26.2 20.8 30.2 22.6 L 28.4 31.4 C 24.5 29.8 20.4 29.6 15.8 31.6 Z" fill="url(#pRed)" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="0.6"/>
+      <path d="M 33.4 23.6 C 37.6 25.4 41.8 25.2 46.6 23.0 L 44.8 31.8 C 40.3 33.8 36.1 34.0 31.7 32.2 Z" fill="url(#pGreen)" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="0.6"/>
+      <path d="M 15.2 34.4 C 19.8 32.4 24.0 32.6 27.9 34.2 L 26.1 43.0 C 22.2 41.4 18.0 41.2 13.4 43.2 Z" fill="url(#pBlue)" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="0.6"/>
+      <path d="M 31.1 35.1 C 35.3 36.9 39.5 36.7 44.3 34.5 L 42.5 43.3 C 38.0 45.3 33.8 45.5 29.4 43.7 Z" fill="url(#pYellow)" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="0.6"/>
+    </g>
+    <!-- Crisp inner aqua caustic arc -->
+    <path d="M 14 48 C 21 56 43 56 50 48" fill="none" stroke="#9AF6FF" stroke-opacity="0.62" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Denmark",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Denmark (M/11 Multicam / M/84)"
+  }
+}

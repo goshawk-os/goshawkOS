@@ -95,6 +95,9 @@ fi
 if [[ -f "${AIROOTFS}/usr/local/bin/goshawk-winexec" ]]; then
   sudo install -Dm755 "${AIROOTFS}/usr/local/bin/goshawk-winexec" /usr/local/bin/goshawk-winexec
 fi
+if [[ -f "${AIROOTFS}/usr/local/bin/goshawk-wincheck" ]]; then
+  sudo install -Dm755 "${AIROOTFS}/usr/local/bin/goshawk-wincheck" /usr/local/bin/goshawk-wincheck
+fi
 if [[ -f "${AIROOTFS}/etc/xdg/autostart/goshawk-winexec-warmup.desktop" ]]; then
   sudo install -Dm644 "${AIROOTFS}/etc/xdg/autostart/goshawk-winexec-warmup.desktop" /etc/xdg/autostart/goshawk-winexec-warmup.desktop
 fi
@@ -164,6 +167,15 @@ if [[ -f "${AIROOTFS}/usr/local/bin/goshawk-icon-sync" ]]; then
     sudo install -o "${IS_USER}" -g "${IS_GROUP}" -m 755 /usr/local/bin/goshawk-icon-sync "${IS_HOME}/.local/bin/goshawk-icon-sync" 2>/dev/null || true
   fi
 fi
+if [[ -f "${AIROOTFS}/usr/local/bin/alpine-sur-sync" ]]; then
+  sudo install -Dm755 "${AIROOTFS}/usr/local/bin/alpine-sur-sync" /usr/local/bin/alpine-sur-sync
+  AS_USER="${SUDO_USER:-$(id -un)}"
+  AS_HOME="$(getent passwd "${AS_USER}" 2>/dev/null | cut -d: -f6 || echo "${HOME}")"
+  AS_GROUP="$(id -gn "${AS_USER}" 2>/dev/null || echo "${AS_USER}")"
+  if [[ -n "${AS_HOME}" && -f "${AS_HOME}/.local/bin/alpine-sur-sync" ]]; then
+    sudo install -o "${AS_USER}" -g "${AS_GROUP}" -m 755 /usr/local/bin/alpine-sur-sync "${AS_HOME}/.local/bin/alpine-sur-sync" 2>/dev/null || true
+  fi
+fi
 if [[ -f "${AIROOTFS}/usr/local/bin/goshawk-update" ]]; then
   sudo install -Dm755 "${AIROOTFS}/usr/local/bin/goshawk-update" /usr/local/bin/goshawk-update
 fi
@@ -179,17 +191,22 @@ fi
 if [[ -f "${AIROOTFS}/etc/gamemode.ini" ]]; then
   sudo install -Dm644 "${AIROOTFS}/etc/gamemode.ini" /etc/gamemode.ini
 fi
-if [[ -d /usr/local/share/condor/backend ]] && command -v python3 >/dev/null 2>&1; then
-  sudo python3 -m compileall -q /usr/local/share/condor/backend || true
+if command -v python3 >/dev/null 2>&1; then
+  for pydir in \
+    /usr/local/lib/vulture \
+    /usr/local/lib/raven \
+    /usr/local/lib/goshawk-settings \
+    /usr/local/lib/mockingbird \
+    /usr/local/lib/goshawk-winexec \
+    /usr/local/share/condor/backend \
+    /usr/local/share/merlin-assistant/backend \
+    /usr/local/share/lyrebird/backend; do
+    [[ -d "${pydir}" ]] && sudo python3 -m compileall -q "${pydir}" >/dev/null 2>&1 || true
+  done
 fi
 if [[ -x /usr/local/bin/merlin-assistant ]]; then
   sudo rm -rf /usr/local/share/goshawk-assistant /usr/share/applications/goshawk-assistant.desktop
   sudo ln -sf /usr/local/bin/merlin-assistant /usr/local/bin/goshawk-assistant
-fi
-if [[ -f "${AIROOTFS}/usr/local/libexec/goshawk-brave-x11/brave" ]]; then
-  sudo install -Dm755 "${AIROOTFS}/usr/local/libexec/goshawk-brave-x11/brave" /usr/local/libexec/goshawk-brave-x11/brave
-  sudo ln -sf brave /usr/local/libexec/goshawk-brave-x11/brave-browser
-  sudo ln -sf brave /usr/local/libexec/goshawk-brave-x11/brave-bin
 fi
 
 # Create convenient goshawk-* CLI symlinks alongside backward-compatible apexos-* commands
@@ -536,59 +553,47 @@ if [[ -d "${AIROOTFS}/usr/share/icons/Goshawk" ]]; then
   fi
 fi
 
-# WhiteSur macOS Icon Pack & Coast WhiteSur Overlay (default icon pack for Coast Dark & Light)
-if [[ ! -f /usr/share/icons/WhiteSur/index.theme || ! -f /usr/share/icons/WhiteSur-dark/index.theme ]]; then
-  if command -v pacman >/dev/null 2>&1; then
-    sudo pacman -S --needed --noconfirm whitesur-icon-theme >/dev/null 2>&1 || true
-  fi
-  if [[ ! -f /usr/share/icons/WhiteSur/index.theme ]]; then
-    WS_TMP="$(mktemp -d /tmp/goshawk-whitesur.XXXXXX)"
-    if command -v git >/dev/null 2>&1 && git clone --depth=1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "${WS_TMP}/WhiteSur-icon-theme" >/dev/null 2>&1; then
-      (cd "${WS_TMP}/WhiteSur-icon-theme" && sudo bash ./install.sh -d /usr/share/icons -t default >/dev/null 2>&1) || true
-    elif command -v curl >/dev/null 2>&1; then
-      if curl -fsSL https://github.com/vinceliuice/WhiteSur-icon-theme/archive/refs/heads/master.tar.gz -o "${WS_TMP}/ws.tar.gz" 2>/dev/null; then
-        tar -xzf "${WS_TMP}/ws.tar.gz" -C "${WS_TMP}" 2>/dev/null || true
-        WS_SRC="$(find "${WS_TMP}" -maxdepth 1 -type d -name 'WhiteSur-icon-theme*' | head -n1 || true)"
-        if [[ -n "${WS_SRC}" && -f "${WS_SRC}/install.sh" ]]; then
-          (cd "${WS_SRC}" && sudo bash ./install.sh -d /usr/share/icons -t default >/dev/null 2>&1) || true
-        fi
-      fi
-    fi
-    rm -rf "${WS_TMP}"
+# Goshawk Prism Neon Icon Pack & Integrated Prism Pointer Theme
+if [[ -d "${AIROOTFS}/usr/share/icons/Goshawk-Prism" ]]; then
+  sudo rm -rf /usr/share/icons/Goshawk-Prism
+  sudo cp -a "${AIROOTFS}/usr/share/icons/Goshawk-Prism" /usr/share/icons/Goshawk-Prism
+  sudo chmod -R a+rX /usr/share/icons/Goshawk-Prism
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    sudo gtk-update-icon-cache -f -t /usr/share/icons/Goshawk-Prism >/dev/null 2>&1 || true
   fi
 fi
-for ws_theme in GoshawkCoast-WhiteSur GoshawkCoast-WhiteSur-dark; do
-  if [[ -d "${AIROOTFS}/usr/share/icons/${ws_theme}" ]]; then
-    sudo rm -rf "/usr/share/icons/${ws_theme}"
-    sudo cp -a "${AIROOTFS}/usr/share/icons/${ws_theme}" "/usr/share/icons/${ws_theme}"
-  fi
-done
-WS_SETTINGS_SRC=""
-for cand in \
-  /usr/share/icons/WhiteSur/apps/scalable/preferences-system.svg \
-  /usr/share/icons/WhiteSur/apps/scalable/systemsettings.svg \
-  /usr/share/icons/WhiteSur/apps/scalable/org.kde.systemsettings.svg; do
-  if [[ -f "${cand}" ]]; then
-    WS_SETTINGS_SRC="${cand}"
-    break
-  fi
-done
-for ws_theme in GoshawkCoast-WhiteSur GoshawkCoast-WhiteSur-dark; do
-  ws_apps="/usr/share/icons/${ws_theme}/scalable/apps"
-  if [[ -d "${ws_apps}" ]]; then
-    if [[ -n "${WS_SETTINGS_SRC}" ]]; then
-      sudo cp -Lf "${WS_SETTINGS_SRC}" "${ws_apps}/goshawk-settings.svg"
-      sudo cp -Lf "${WS_SETTINGS_SRC}" "${ws_apps}/systemsettings.svg"
-      sudo cp -Lf "${WS_SETTINGS_SRC}" "${ws_apps}/preferences-system.svg"
-    fi
-  fi
-done
-if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  for ic in WhiteSur WhiteSur-dark GoshawkCoast-WhiteSur GoshawkCoast-WhiteSur-dark; do
-    if [[ -d "/usr/share/icons/${ic}" ]]; then
-      sudo gtk-update-icon-cache -f -t "/usr/share/icons/${ic}" >/dev/null 2>&1 || true
+if [[ -d "${AIROOTFS}/usr/share/icons/Goshawk-Prism-Cursors" ]]; then
+  sudo rm -rf /usr/share/icons/Goshawk-Prism-Cursors
+  sudo cp -a "${AIROOTFS}/usr/share/icons/Goshawk-Prism-Cursors" /usr/share/icons/Goshawk-Prism-Cursors
+  sudo chmod -R a+rX /usr/share/icons/Goshawk-Prism-Cursors
+  # Remove any stale user-local shadowing copy or legacy ~/.icons/default fallback for Prism cursors
+  for _prism_def in "${HOME}/.icons/default" "${HOME}/.local/share/icons/default"; do
+    if [[ -f "${_prism_def}/index.theme" ]] && grep -q "Goshawk-Prism-Cursors" "${_prism_def}/index.theme" 2>/dev/null; then
+      rm -rf "${_prism_def}"
     fi
   done
+  rm -rf "${HOME}/.icons/Goshawk-Prism-Cursors" "${HOME}/.local/share/icons/Goshawk-Prism-Cursors"
+fi
+
+# Alpine Sur Symbol-Only Icon Pack (replaces removed Goshawk Coast / WhiteSur icons)
+sudo rm -rf \
+  /usr/share/icons/GoshawkCoast-WhiteSur \
+  /usr/share/icons/GoshawkCoast-WhiteSur-dark \
+  /usr/share/applications/goshawk-coast-light-sync.desktop \
+  /usr/share/applications/goshawk-coast-dark-sync.desktop
+rm -rf \
+  "${HOME}/.local/share/icons/GoshawkCoast-WhiteSur" \
+  "${HOME}/.local/share/icons/GoshawkCoast-WhiteSur-dark" \
+  "${HOME}/.local/share/applications/goshawk-coast-light-sync.desktop" \
+  "${HOME}/.local/share/applications/goshawk-coast-dark-sync.desktop" || true
+
+if [[ -d "${AIROOTFS}/usr/share/icons/Alpine-Sur" ]]; then
+  sudo rm -rf /usr/share/icons/Alpine-Sur
+  sudo cp -a "${AIROOTFS}/usr/share/icons/Alpine-Sur" /usr/share/icons/Alpine-Sur
+  sudo chmod -R a+rX /usr/share/icons/Alpine-Sur
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    sudo gtk-update-icon-cache -f -t /usr/share/icons/Alpine-Sur >/dev/null 2>&1 || true
+  fi
 fi
 
 sudo install -Dm644 "${AIROOTFS}/usr/share/polkit-1/actions/org.apexos.updater.policy" /usr/share/polkit-1/actions/org.apexos.updater.policy
@@ -601,55 +606,52 @@ if [[ "${UPDATE_MODE}" != "1" ]]; then
   command -v xdg-mime >/dev/null 2>&1 && xdg-mime default org.kde.dolphin.desktop inode/directory >/dev/null 2>&1 || true
 fi
 
-for dfile in aegis-browser.desktop raven.desktop condor.desktop vulture.desktop merlin-assistant.desktop lyrebird.desktop goshawk-settings.desktop mockingbird.desktop mockingbird-windows-start.desktop goshawk-prism-sync.desktop goshawk-icons-sync.desktop goshawk-coast-light-sync.desktop goshawk-coast-dark-sync.desktop; do
+for dfile in aegis-browser.desktop raven.desktop condor.desktop vulture.desktop merlin-assistant.desktop lyrebird.desktop goshawk-settings.desktop mockingbird.desktop mockingbird-windows-start.desktop goshawk-prism-sync.desktop goshawk-icons-sync.desktop alpine-sur-sync.desktop goshawk-recovery.desktop; do
   if [[ -f "${AIROOTFS}/usr/share/applications/${dfile}" ]]; then
     sudo install -Dm644 "${AIROOTFS}/usr/share/applications/${dfile}" "/usr/share/applications/${dfile}"
   fi
 done
+if [[ -f "${AIROOTFS}/usr/local/bin/goshawk-recovery" ]]; then
+  sudo install -Dm755 "${AIROOTFS}/usr/local/bin/goshawk-recovery" /usr/local/bin/goshawk-recovery
+fi
+if [[ -f "${AIROOTFS}/etc/pacman.d/hooks/95-goshawk-boot-sync.hook" ]]; then
+  sudo install -Dm644 "${AIROOTFS}/etc/pacman.d/hooks/95-goshawk-boot-sync.hook" /etc/pacman.d/hooks/95-goshawk-boot-sync.hook
+fi
+# Remove obsolete Goshawk Windows Mode files and flooded launcher entries (preserving user .qcow2 disks)
+pkill -f 'goshawk-winmode/winmode_app.py' >/dev/null 2>&1 || true
+pkill -f 'goshawk-winmode/winapp_handler.py' >/dev/null 2>&1 || true
+sudo rm -rf /usr/local/lib/goshawk-winmode /usr/local/bin/goshawk-winmode /usr/local/bin/goshawk-winapp-handler \
+  /usr/share/applications/goshawk-winmode*.desktop /usr/share/applications/goshawk-winapp-handler.desktop 2>/dev/null || true
+MB_USER="${SUDO_USER:-$(id -un)}"
+MB_HOME="$(getent passwd "${MB_USER}" 2>/dev/null | cut -d: -f6 || echo "${HOME}")"
+if [[ -n "${MB_HOME}" ]]; then
+  rm -rf "${MB_HOME}/.local/lib/goshawk-winmode" "${MB_HOME}/.local/bin/goshawk-winmode" "${MB_HOME}/.local/bin/goshawk-winapp-handler" \
+    "${MB_HOME}/.local/share/applications"/goshawk-winmode*.desktop "${MB_HOME}/.local/share/applications"/goshawk-winapp-*.desktop \
+    "${MB_HOME}/.config/autostart"/goshawk-winmode*.desktop 2>/dev/null || true
+fi
+
 if [[ -d "${AIROOTFS}/usr/local/lib/mockingbird" ]]; then
   sudo install -d /usr/local/lib/mockingbird
-  sudo install -m 644 "${AIROOTFS}/usr/local/lib/mockingbird/vm_engine.py" /usr/local/lib/mockingbird/vm_engine.py
-  sudo install -m 755 "${AIROOTFS}/usr/local/lib/mockingbird/mockingbird_app.py" /usr/local/lib/mockingbird/mockingbird_app.py
-  sudo install -m 755 "${AIROOTFS}/usr/local/lib/mockingbird/winstart_helper.py" /usr/local/lib/mockingbird/winstart_helper.py
-  [[ -f "${AIROOTFS}/usr/local/lib/mockingbird/mockingbird.svg" ]] && sudo install -m 644 "${AIROOTFS}/usr/local/lib/mockingbird/mockingbird.svg" /usr/local/lib/mockingbird/mockingbird.svg
+  sudo cp -af "${AIROOTFS}/usr/local/lib/mockingbird/." /usr/local/lib/mockingbird/
+  sudo chmod 755 /usr/local/lib/mockingbird/*.py 2>/dev/null || true
   sudo rm -rf /usr/local/lib/mockingbird/__pycache__
-
-  MB_USER="${SUDO_USER:-$(id -un)}"
-  MB_HOME="$(getent passwd "${MB_USER}" 2>/dev/null | cut -d: -f6 || echo "${HOME}")"
-  MB_GROUP="$(id -gn "${MB_USER}" 2>/dev/null || echo "${MB_USER}")"
-  MB_UID="$(id -u "${MB_USER}" 2>/dev/null || id -u)"
-  if [[ -n "${MB_HOME}" && -d "${MB_HOME}/.local/lib/mockingbird" ]]; then
-    sudo install -o "${MB_USER}" -g "${MB_GROUP}" -m 644 /usr/local/lib/mockingbird/vm_engine.py "${MB_HOME}/.local/lib/mockingbird/vm_engine.py" 2>/dev/null || true
-    sudo install -o "${MB_USER}" -g "${MB_GROUP}" -m 755 /usr/local/lib/mockingbird/mockingbird_app.py "${MB_HOME}/.local/lib/mockingbird/mockingbird_app.py" 2>/dev/null || true
-    sudo install -o "${MB_USER}" -g "${MB_GROUP}" -m 755 /usr/local/lib/mockingbird/winstart_helper.py "${MB_HOME}/.local/lib/mockingbird/winstart_helper.py" 2>/dev/null || true
-    sudo rm -rf "${MB_HOME}/.local/lib/mockingbird/__pycache__" 2>/dev/null || true
-  fi
-  # Refresh any running Mockingbird tray/UI process so the updated engine takes effect (never stops VMs)
-  pkill -f 'mockingbird/mockingbird_app.py' >/dev/null 2>&1 || true
-  sleep 0.4
-  pkill -9 -f 'mockingbird/mockingbird_app.py' >/dev/null 2>&1 || true
-  rm -f "/run/user/${MB_UID}/mockingbird-${MB_UID}.sock" "/tmp/mockingbird-${MB_UID}.sock" 2>/dev/null || true
 fi
-for mbin in mockingbird mockingbird-windows-start; do
-  if [[ -f "${AIROOTFS}/usr/local/bin/${mbin}" ]]; then
-    sudo install -Dm755 "${AIROOTFS}/usr/local/bin/${mbin}" "/usr/local/bin/${mbin}"
-    MB_USER="${SUDO_USER:-$(id -un)}"
-    MB_HOME="$(getent passwd "${MB_USER}" 2>/dev/null | cut -d: -f6 || echo "${HOME}")"
-    MB_GROUP="$(id -gn "${MB_USER}" 2>/dev/null || echo "${MB_USER}")"
-    if [[ -n "${MB_HOME}" && -f "${MB_HOME}/.local/bin/${mbin}" ]]; then
-      sudo install -o "${MB_USER}" -g "${MB_GROUP}" -m 755 "/usr/local/bin/${mbin}" "${MB_HOME}/.local/bin/${mbin}" 2>/dev/null || true
-    fi
+for mbbin in mockingbird mockingbird-windows-start; do
+  if [[ -f "${AIROOTFS}/usr/local/bin/${mbbin}" ]]; then
+    sudo install -Dm755 "${AIROOTFS}/usr/local/bin/${mbbin}" "/usr/local/bin/${mbbin}"
   fi
 done
+if [[ -d "${AIROOTFS}/usr/share/plasma/plasmoids/org.goshawk.windowsstart" ]]; then
+  sudo rm -rf /usr/share/plasma/plasmoids/org.goshawk.windowsstart
+  sudo install -d /usr/share/plasma/plasmoids/org.goshawk.windowsstart
+  sudo cp -af "${AIROOTFS}/usr/share/plasma/plasmoids/org.goshawk.windowsstart/." /usr/share/plasma/plasmoids/org.goshawk.windowsstart/
+fi
 if [[ -d "${AIROOTFS}/usr/local/lib/goshawk-settings" ]]; then
   sudo install -d /usr/local/lib/goshawk-settings
   sudo cp -af "${AIROOTFS}/usr/local/lib/goshawk-settings/." /usr/local/lib/goshawk-settings/
 fi
 if [[ -f "${AIROOTFS}/usr/local/bin/goshawk-settings" ]]; then
   sudo install -Dm755 "${AIROOTFS}/usr/local/bin/goshawk-settings" /usr/local/bin/goshawk-settings
-fi
-if [[ -f "${AIROOTFS}/etc/firefox/policies/policies.json" ]]; then
-  sudo install -Dm644 "${AIROOTFS}/etc/firefox/policies/policies.json" /etc/firefox/policies/policies.json
 fi
 
 # Install stability-safe Goshawk OS performance drop-ins (kernel, GPU, audio limits, DNS cache, journald cap, makepkg)
@@ -701,17 +703,23 @@ if [[ -f "${AIROOTFS}/etc/skel/.config/fastfetch/config.jsonc" ]]; then
 fi
 
 echo "==> 5. Refreshing System Settings Entries & Core Dependencies..."
-for hidden in systemsettings.desktop kdesystemsettings.desktop org.kde.systemsettings.desktop org.kde.discover.desktop org.kde.discover.urlhandler.desktop org.kde.kinfocenter.desktop timeshift-gtk.desktop gufw.desktop; do
-  sudo rm -f "/usr/local/share/applications/${hidden}"
+for visible_app in systemsettings.desktop org.kde.systemsettings.desktop org.kde.discover.desktop org.kde.kinfocenter.desktop timeshift-gtk.desktop gufw.desktop; do
+  sudo rm -f "/usr/local/share/applications/${visible_app}"
   if [[ "${UPDATE_MODE}" != "1" ]]; then
-    rm -f "${HOME}/.local/share/applications/${hidden}" || true
+    rm -f "${HOME}/.local/share/applications/${visible_app}" || true
   fi
-  if [[ -f "/usr/share/applications/${hidden}" ]]; then
-    sudo sed -i '/^NoDisplay=true$/d' "/usr/share/applications/${hidden}" || true
+  if [[ -f "/usr/share/applications/${visible_app}" ]]; then
+    sudo sed -i '/^NoDisplay=true$/d' "/usr/share/applications/${visible_app}" || true
+  fi
+done
+# Ensure internal KDE URL handlers & legacy aliases stay hidden so Discover & System Settings never appear twice in All Apps
+for internal_alias in org.kde.discover.urlhandler.desktop kdesystemsettings.desktop; do
+  if [[ -f "/usr/share/applications/${internal_alias}" ]] && ! grep -qi '^NoDisplay=true' "/usr/share/applications/${internal_alias}"; then
+    sudo sed -i '/^\[Desktop Entry\]/a NoDisplay=true' "/usr/share/applications/${internal_alias}" || true
   fi
 done
 
-if command -v pacman >/dev/null 2>&1; then
+if [[ "${GOSHAWK_SKIP_PACMAN:-0}" != "1" ]] && command -v pacman >/dev/null 2>&1; then
   sudo pacman -S --needed --noconfirm \
     systemsettings \
     kinfocenter \
@@ -904,10 +912,13 @@ if [[ "${GOSHAWK_SKIP_THEME_APPLY:-0}" != "1" && -n "${DISPLAY:-}${WAYLAND_DISPL
       org.apexos.light|org.apexos.12-light) CUR_MODE="light" ;;
       org.apexos.coast-dark)                CUR_MODE="coast-dark" ;;
       org.apexos.coast-light)               CUR_MODE="coast-light" ;;
+      org.goshawk.prism)                    CUR_MODE="prism" ;;
       *)                                    CUR_MODE="dark" ;;
     esac
   fi
-  /usr/local/bin/apexos-theme-switch "${CUR_MODE}" --reset-layout || true
+  if [[ "${CUR_MODE}" != "prism" ]]; then
+    /usr/local/bin/apexos-theme-switch "${CUR_MODE}" --reset-layout || true
+  fi
 fi
 
 echo ""

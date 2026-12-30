@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Netherlands",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Netherlands (Dutch NFP Green Fractal)"
+  }
+}

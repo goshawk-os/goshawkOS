@@ -80,6 +80,11 @@ apply_kwin_apexos_feel() {
     "${KWRITE}" --file kdeglobals --group KDE --key SingleClick "false"
     "${KWRITE}" --file kdeglobals --group Icons --key Theme "Goshawk"
     set_gtk_icon_theme "Goshawk"
+    if command -v plasma-apply-cursortheme >/dev/null 2>&1; then
+        plasma-apply-cursortheme "breeze_cursors" >/dev/null 2>&1 || true
+    fi
+    "${KWRITE}" --file kcminputrc --group Mouse --key cursorTheme "breeze_cursors"
+    set_gtk_cursor_theme "breeze_cursors"
     apply_gtk_csd_window_borders "${variant}"
 }
 
@@ -251,8 +256,95 @@ purge_icon_caches() {
     fi
 }
 
+PREV_THEME_BACKUP="${HOME}/.cache/goshawk-prev-theme.env"
+
+snapshot_current_theme_state() {
+    command -v kreadconfig6 >/dev/null 2>&1 || return 0
+    local p_cs p_laf p_pt p_kdec_lib p_kdec_theme p_ws p_cur p_cursz
+    p_cs="$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)"
+    p_laf="$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage 2>/dev/null || true)"
+    p_pt="$(kreadconfig6 --file plasmarc --group Theme --key name 2>/dev/null || true)"
+    p_kdec_lib="$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library 2>/dev/null || true)"
+    p_kdec_theme="$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme 2>/dev/null || true)"
+    p_ws="$(kreadconfig6 --file kdeglobals --group KDE --key widgetStyle 2>/dev/null || true)"
+    p_cur="$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme 2>/dev/null || true)"
+    p_cursz="$(kreadconfig6 --file kcminputrc --group Mouse --key cursorSize 2>/dev/null || true)"
+    mkdir -p "${HOME}/.cache" 2>/dev/null || true
+    cat > "${PREV_THEME_BACKUP}" <<EOF
+PREV_CS=$(printf '%q' "${p_cs}")
+PREV_LAF=$(printf '%q' "${p_laf}")
+PREV_PT=$(printf '%q' "${p_pt}")
+PREV_KDEC_LIB=$(printf '%q' "${p_kdec_lib}")
+PREV_KDEC_THEME=$(printf '%q' "${p_kdec_theme}")
+PREV_WS=$(printf '%q' "${p_ws}")
+PREV_CUR=$(printf '%q' "${p_cur}")
+PREV_CURSZ=$(printf '%q' "${p_cursz}")
+EOF
+}
+
+rollback_previous_theme_state() {
+    [[ -f "${PREV_THEME_BACKUP}" ]] || return 1
+    # shellcheck disable=SC1090
+    source "${PREV_THEME_BACKUP}" || return 1
+    [[ -n "${PREV_CS:-}" ]] && "${KWRITE}" --file kdeglobals --group General --key ColorScheme "${PREV_CS}"
+    [[ -n "${PREV_LAF:-}" ]] && "${KWRITE}" --file kdeglobals --group KDE --key LookAndFeelPackage "${PREV_LAF}"
+    [[ -n "${PREV_WS:-}" ]] && "${KWRITE}" --file kdeglobals --group KDE --key widgetStyle "${PREV_WS}"
+    [[ -n "${PREV_PT:-}" ]] && "${KWRITE}" --file plasmarc --group Theme --key name "${PREV_PT}"
+    [[ -n "${PREV_KDEC_LIB:-}" ]] && "${KWRITE}" --file kwinrc --group org.kde.kdecoration2 --key library "${PREV_KDEC_LIB}"
+    [[ -n "${PREV_KDEC_THEME:-}" ]] && "${KWRITE}" --file kwinrc --group org.kde.kdecoration2 --key theme "${PREV_KDEC_THEME}"
+    [[ -n "${PREV_CUR:-}" ]] && "${KWRITE}" --file kcminputrc --group Mouse --key cursorTheme "${PREV_CUR}"
+    [[ -n "${PREV_CURSZ:-}" ]] && "${KWRITE}" --file kcminputrc --group Mouse --key cursorSize "${PREV_CURSZ}"
+    rm -rf "${HOME}/.cache/plasmashell/qmlcache" "${HOME}/.cache/qmlcache" 2>/dev/null || true
+    rm -f "${HOME}/.cache/plasma_theme_"*.kcache "${HOME}/.cache/plasma-svgelements-"* 2>/dev/null || true
+    command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+    nohup plasmashell --replace >/dev/null 2>&1 &
+    disown || true
+}
+
+detect_hidpi_cursor_size() {
+    local cur_size=""
+    if command -v kreadconfig6 >/dev/null 2>&1; then
+        cur_size="$(kreadconfig6 --file kcminputrc --group Mouse --key cursorSize --default '' 2>/dev/null || true)"
+    fi
+    if [[ "${cur_size}" =~ ^[0-9]+$ ]] && (( cur_size > 24 )); then
+        echo "${cur_size}"
+        return 0
+    fi
+    local scale="1.0"
+    if command -v kscreen-doctor >/dev/null 2>&1; then
+        scale="$(kscreen-doctor -o 2>/dev/null | sed -r 's/\x1b\[[0-9;]*[A-Za-z]//g' | grep -oE 'Scale:\s*[0-9.]+' | head -n1 | grep -oE '[0-9.]+' || echo '1.0')"
+    fi
+    python3 - "${scale}" <<'PY' 2>/dev/null || echo "24"
+import sys
+try:
+    sc = float(sys.argv[1])
+except Exception:
+    sc = 1.0
+if sc >= 1.85:
+    print(40)
+elif sc >= 1.35:
+    print(32)
+else:
+    print(24)
+PY
+}
+
+apply_unified_typography() {
+    # Crisp, consistent UI & monospace font profile across all Goshawk themes
+    "${KWRITE}" --file kdeglobals --group General --key font "Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    "${KWRITE}" --file kdeglobals --group General --key menuFont "Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    "${KWRITE}" --file kdeglobals --group General --key toolBarFont "Noto Sans,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    "${KWRITE}" --file kdeglobals --group General --key smallestReadableFont "Noto Sans,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    "${KWRITE}" --file kdeglobals --group General --key fixed "JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    "${KWRITE}" --file kdeglobals --group General --key XftAntialias "true"
+    "${KWRITE}" --file kdeglobals --group General --key XftHintStyle "hintslight"
+    "${KWRITE}" --file kdeglobals --group General --key XftSubPixel "rgb"
+    "${KWRITE}" --file kdeglobals --group General --key accentColorFromWallpaper "false"
+}
+
 reload_plasma_session() {
     purge_icon_caches
+    apply_unified_typography
 
     local qdbus_cmd=""
     if command -v qdbus6 >/dev/null 2>&1; then
@@ -266,7 +358,7 @@ reload_plasma_session() {
         if command -v kreadconfig6 >/dev/null 2>&1; then
             cur_theme="$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme 2>/dev/null || true)"
         fi
-        if [[ "${cur_theme}" == __aurorae__svg__ApexOS* || "${cur_theme}" == __aurorae__svg__GoshawkCoast* ]]; then
+        if [[ "${cur_theme}" == __aurorae__svg__ApexOS* || "${cur_theme}" == __aurorae__svg__GoshawkCoast* || "${cur_theme}" == "__aurorae__svg__GoshawkPrism" ]]; then
             local bounce_theme="__aurorae__svg__ApexOSDark"
             if [[ "${cur_theme}" == "__aurorae__svg__ApexOSDark" ]]; then
                 bounce_theme="__aurorae__svg__ApexOSLight"
@@ -274,6 +366,8 @@ reload_plasma_session() {
                 bounce_theme="__aurorae__svg__GoshawkCoastLight"
             elif [[ "${cur_theme}" == "__aurorae__svg__GoshawkCoastLight" ]]; then
                 bounce_theme="__aurorae__svg__GoshawkCoastDark"
+            elif [[ "${cur_theme}" == "__aurorae__svg__GoshawkPrism" ]]; then
+                bounce_theme="__aurorae__svg__ApexOSDark"
             fi
             "${KWRITE}" --file kwinrc --group org.kde.kdecoration2 --key theme "${bounce_theme}"
             "${qdbus_cmd}" org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
@@ -290,15 +384,34 @@ reload_plasma_session() {
         kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
     fi
 
-    if pgrep -x plasmashell >/dev/null 2>&1; then
-        if command -v kquitapp6 >/dev/null 2>&1; then
-            kquitapp6 plasmashell >/dev/null 2>&1 || true
-        else
-            pkill -x plasmashell >/dev/null 2>&1 || true
+    # Only restart plasmashell when running inside a graphical session; ALWAYS start it even if it died!
+    if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+        if pgrep -x plasmashell >/dev/null 2>&1; then
+            if command -v kquitapp6 >/dev/null 2>&1; then
+                kquitapp6 plasmashell >/dev/null 2>&1 || true
+            else
+                pkill -x plasmashell >/dev/null 2>&1 || true
+            fi
+            sleep 1
         fi
-        sleep 1
         nohup plasmashell --replace >/dev/null 2>&1 &
         disown || true
+
+        # Health-check: confirm plasmashell came back on D-Bus within ~6 seconds, else auto-rollback!
+        if [[ -n "${qdbus_cmd}" ]]; then
+            local ok=0 i
+            for i in 1 2 3 4 5 6; do
+                sleep 1
+                if "${qdbus_cmd}" org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
+                    ok=1
+                    break
+                fi
+            done
+            if [[ "${ok}" -eq 0 && -f "${PREV_THEME_BACKUP}" ]]; then
+                echo "Warning: plasmashell did not respond after theme switch — rolling back safely..." >&2
+                rollback_previous_theme_state || true
+            fi
+        fi
     fi
 }
 
@@ -468,6 +581,33 @@ for rel in (".config/gtk-3.0/settings.ini", ".config/gtk-4.0/settings.ini"):
     if not cfg.has_section("Settings"):
         cfg.add_section("Settings")
     cfg.set("Settings", "gtk-decoration-layout", layout)
+    with p.open("w", encoding="utf-8") as fh:
+        cfg.write(fh, space_around_delimiters=False)
+PY
+}
+
+set_gtk_cursor_theme() {
+    local cursor_theme="$1"
+    local cursor_size="${2:-24}"
+    python3 - "${HOME}" "${cursor_theme}" "${cursor_size}" <<'PY' || true
+import configparser, pathlib, sys
+home = pathlib.Path(sys.argv[1])
+theme = sys.argv[2]
+size = sys.argv[3]
+for rel in (".config/gtk-3.0/settings.ini", ".config/gtk-4.0/settings.ini"):
+    p = home / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    cfg = configparser.RawConfigParser()
+    cfg.optionxform = str
+    if p.exists():
+        try:
+            cfg.read(p, encoding="utf-8")
+        except Exception:
+            pass
+    if not cfg.has_section("Settings"):
+        cfg.add_section("Settings")
+    cfg.set("Settings", "gtk-cursor-theme-name", theme)
+    cfg.set("Settings", "gtk-cursor-theme-size", size)
     with p.open("w", encoding="utf-8") as fh:
         cfg.write(fh, space_around_delimiters=False)
 PY
@@ -739,18 +879,9 @@ for (var i = 0; i < allPanels.length; ++i) {
     if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
         plasma-apply-colorscheme "${theme_name}" >/dev/null 2>&1 || true
     fi
-    local coast_icon_theme="GoshawkCoast-WhiteSur-dark"
-    if [[ "${variant}" == "light" ]]; then
-        coast_icon_theme="GoshawkCoast-WhiteSur"
-    fi
-    if [[ ! -f "/usr/share/icons/${coast_icon_theme}/index.theme" ]]; then
-        if [[ "${variant}" == "light" && -f "/usr/share/icons/WhiteSur/index.theme" ]]; then
-            coast_icon_theme="WhiteSur"
-        elif [[ -f "/usr/share/icons/WhiteSur-dark/index.theme" ]]; then
-            coast_icon_theme="WhiteSur-dark"
-        else
-            coast_icon_theme="Goshawk"
-        fi
+    local coast_icon_theme="Alpine-Sur"
+    if [[ ! -f "/usr/share/icons/${coast_icon_theme}/index.theme" && ! -f "${HOME}/.local/share/icons/${coast_icon_theme}/index.theme" ]]; then
+        coast_icon_theme="Goshawk"
     fi
 
     "${KWRITE}" --file kdeglobals --group General --key ColorScheme "${theme_name}"
@@ -827,8 +958,12 @@ for (var i = 0; i < allPanels.length; ++i) {
     "${KWRITE}" --file kwinrc --group Effect-blur --key BlurStrength "12"
     "${KWRITE}" --file kwinrc --group Effect-blur --key NoiseStrength "0"
     "${KWRITE}" --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.kde.plasmashell,/PlasmaShell,org.kde.PlasmaShell,activateLauncherMenu"
+    if command -v plasma-apply-cursortheme >/dev/null 2>&1; then
+        plasma-apply-cursortheme "breeze_cursors" >/dev/null 2>&1 || true
+    fi
     "${KWRITE}" --file kcminputrc --group Mouse --key cursorTheme "breeze_cursors"
     "${KWRITE}" --file kcminputrc --group Mouse --key cursorSize "24"
+    set_gtk_cursor_theme "breeze_cursors" "24"
 
     # Kvantum frosted translucent sidebar & unified headerbar skinning for Dolphin & System Settings
     if [[ -f "/usr/share/Kvantum/${theme_name}/${theme_name}.kvconfig" ]]; then
@@ -918,22 +1053,124 @@ sync_winexec_theme() {
     fi
 }
 
+apply_prism_mode() {
+    local reset_flag="${1:-}"
+    local theme_name="GoshawkPrism"
+    local icon_theme="Goshawk-Prism"
+    local cursor_theme="Goshawk-Prism-Cursors"
+    local laf_id="org.goshawk.prism"
+    local wallpaper_file="/usr/share/wallpapers/GoshawkPrism/contents/images/3840x2160.png"
+    [[ -f "${wallpaper_file}" ]] || wallpaper_file="${HOME}/.local/share/wallpapers/GoshawkPrism/contents/images/3840x2160.png"
+
+    echo "Switching Goshawk OS to Goshawk Prism (frosted neon theme, icons & pointers)..."
+
+    if [[ "${reset_flag}" == "--reset-layout" ]] && command -v plasma-apply-lookandfeel >/dev/null 2>&1; then
+        plasma-apply-lookandfeel -a "${laf_id}" --resetLayout >/dev/null 2>&1 || true
+    fi
+
+    if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+        plasma-apply-colorscheme "${theme_name}" >/dev/null 2>&1 || true
+    fi
+    "${KWRITE}" --file kdeglobals --group General --key ColorScheme "${theme_name}"
+    "${KWRITE}" --file kdeglobals --group KDE --key LookAndFeelPackage "${laf_id}"
+    "${KWRITE}" --file kdeglobals --group KDE --key AnimationDurationFactor "0.65"
+    "${KWRITE}" --file kdeglobals --group KDE --key SingleClick "false"
+
+    if [[ -d "/usr/share/icons/${icon_theme}" || -d "${HOME}/.local/share/icons/${icon_theme}" ]]; then
+        for pci in /usr/lib/plasma-changeicons /usr/lib64/libexec/plasma-changeicons /usr/libexec/plasma-changeicons; do
+            if [[ -x "${pci}" ]]; then
+                "${pci}" "${icon_theme}" >/dev/null 2>&1 && break || true
+            fi
+        done
+        "${KWRITE}" --file kdeglobals --group Icons --key Theme "${icon_theme}"
+        set_gtk_icon_theme "${icon_theme}"
+    fi
+
+    if command -v plasma-apply-desktoptheme >/dev/null 2>&1; then
+        plasma-apply-desktoptheme "${theme_name}" >/dev/null 2>&1 || true
+    fi
+    "${KWRITE}" --file plasmarc --group Theme --key name "${theme_name}"
+
+    if [[ -d "/usr/share/aurorae/themes/${theme_name}" || -d "${HOME}/.local/share/aurorae/themes/${theme_name}" ]]; then
+        "${KWRITE}" --file kwinrc --group org.kde.kdecoration2 --key library "org.kde.kwin.aurorae"
+        "${KWRITE}" --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__${theme_name}"
+        "${KWRITE}" --file kwinrc --group org.kde.kdecoration2 --key BorderSize "Normal"
+        "${KWRITE}" --file kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto "false"
+        "${KWRITE}" --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
+        "${KWRITE}" --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight "IAX"
+    fi
+
+    "${KWRITE}" --file kwinrc --group Plugins --key blurEnabled "true"
+    "${KWRITE}" --file kwinrc --group Plugins --key contrastEnabled "true"
+    "${KWRITE}" --file kwinrc --group Effect-blur --key BlurStrength "11"
+    "${KWRITE}" --file kwinrc --group Effect-blur --key NoiseStrength "0"
+
+    if [[ -f "/usr/share/Kvantum/${theme_name}/${theme_name}.kvconfig" || -f "${HOME}/.config/Kvantum/${theme_name}/${theme_name}.kvconfig" ]]; then
+        mkdir -p "${HOME}/.config/Kvantum"
+        printf '[General]\ntheme=%s\n' "${theme_name}" > "${HOME}/.config/Kvantum/kvantum.kvconfig"
+        command -v kvantummanager >/dev/null 2>&1 && kvantummanager --set "${theme_name}" >/dev/null 2>&1 || true
+        "${KWRITE}" --file kdeglobals --group KDE --key widgetStyle "kvantum"
+    fi
+
+    # Apply integrated Goshawk Prism pointer set (auto-scaled for HiDPI displays)
+    local cur_size
+    cur_size="$(detect_hidpi_cursor_size)"
+    [[ "${cur_size}" =~ ^[0-9]+$ ]] || cur_size="24"
+    if [[ -d "/usr/share/icons/${cursor_theme}" || -d "${HOME}/.local/share/icons/${cursor_theme}" || -d "${HOME}/.icons/${cursor_theme}" ]]; then
+        if command -v plasma-apply-cursortheme >/dev/null 2>&1; then
+            plasma-apply-cursortheme "breeze_cursors" >/dev/null 2>&1 || true
+            plasma-apply-cursortheme "${cursor_theme}" --size "${cur_size}" >/dev/null 2>&1 || \
+                plasma-apply-cursortheme "${cursor_theme}" >/dev/null 2>&1 || true
+        fi
+        "${KWRITE}" --file kcminputrc --group Mouse --key cursorTheme "${cursor_theme}"
+        "${KWRITE}" --file kcminputrc --group Mouse --key cursorSize "${cur_size}"
+        set_gtk_cursor_theme "${cursor_theme}" "${cur_size}"
+    fi
+
+    if command -v plasma-apply-wallpaperimage >/dev/null 2>&1 && [[ -f "${wallpaper_file}" ]]; then
+        plasma-apply-wallpaperimage "${wallpaper_file}" >/dev/null 2>&1 || true
+    fi
+
+    "${KWRITE}" --file ksplashrc --group KSplash --key Theme "${laf_id}"
+    "${KWRITE}" --file ksplashrc --group KSplash --key Engine "KSplashQML"
+
+    apply_gtk_csd_window_borders "dark"
+    restore_standard_app_chrome
+    set_default_file_manager "default"
+    if [[ -x /usr/local/bin/goshawk-prism-sync ]]; then
+        /usr/local/bin/goshawk-prism-sync --quiet >/dev/null 2>&1 || true
+    fi
+    printf 'prism\n' > "${HOME}/.config/apexos-layout.state" 2>/dev/null || true
+    reload_plasma_session
+
+    echo "Done! Goshawk Prism (frosted neon theme, icons & pointers) is active."
+}
+
 case "${MODE}" in
     dark)
+        snapshot_current_theme_state
         apply_mode "dark" "${EXTRA_FLAG}"
         sync_winexec_theme "dark"
         ;;
     light)
+        snapshot_current_theme_state
         apply_mode "light" "${EXTRA_FLAG}"
         sync_winexec_theme "light"
         ;;
     coast-dark|macos|macos-dark)
+        snapshot_current_theme_state
         apply_coast_mode "dark" "${EXTRA_FLAG}"
         sync_winexec_theme "dark"
         ;;
     coast-light|macos-light)
+        snapshot_current_theme_state
         apply_coast_mode "light" "${EXTRA_FLAG}"
         sync_winexec_theme "light"
+        ;;
+    prism|goshawk-prism)
+        snapshot_current_theme_state
+        apply_prism_mode "${EXTRA_FLAG}"
+        sync_winexec_theme "dark"
         ;;
     left)
         set_alignment "left"
@@ -948,7 +1185,7 @@ case "${MODE}" in
         show_status
         ;;
     *)
-        echo "Usage: goshawk-theme-switch {dark|light|coast-dark|coast-light|left|center|normalize-icons|status} [--reset-layout]"
+        echo "Usage: goshawk-theme-switch {dark|light|coast-dark|coast-light|prism|left|center|normalize-icons|status} [--reset-layout]"
         exit 1
         ;;
 esac

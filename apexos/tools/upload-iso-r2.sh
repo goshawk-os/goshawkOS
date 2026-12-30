@@ -23,7 +23,7 @@ SCRIPT_PATH="$(readlink -f "$0")"
 SCRIPT_DIR="$(dirname "${SCRIPT_PATH}")"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-DEFAULT_PUBLIC_BASE="https://downloads.goshawk-os.com"
+DEFAULT_PUBLIC_BASE="https://pub-6df4f2807a8a40499f47ad853a2a5565.r2.dev"
 DEFAULT_REMOTE_NAME="GoshawkOS-1.0-x86_64.iso"
 
 AUTO_YES=0

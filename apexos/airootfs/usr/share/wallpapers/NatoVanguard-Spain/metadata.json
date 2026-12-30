@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Spain",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Spain (M09 Spanish Pixelado Boscoso)"
+  }
+}

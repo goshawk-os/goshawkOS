@@ -12,6 +12,7 @@ export function packWinexec(rootDir: string = process.cwd()): string {
   const airootfs = path.resolve(rootDir, 'apexos', 'airootfs');
   const libSrc = path.resolve(airootfs, 'usr', 'local', 'lib', 'goshawk-winexec', 'winexec.py');
   const binWinexec = path.resolve(airootfs, 'usr', 'local', 'bin', 'goshawk-winexec');
+  const binWincheck = path.resolve(airootfs, 'usr', 'local', 'bin', 'goshawk-wincheck');
   const binHelper = path.resolve(airootfs, 'usr', 'local', 'bin', 'apexos-exe-helper');
   const desktopApp = path.resolve(airootfs, 'usr', 'share', 'applications', 'apexos-exe-helper.desktop');
   const autostartWarmup = path.resolve(airootfs, 'etc', 'xdg', 'autostart', 'goshawk-winexec-warmup.desktop');
@@ -33,6 +34,7 @@ export function packWinexec(rootDir: string = process.cwd()): string {
 
     fs.copyFileSync(libSrc, path.resolve(pkgDir, 'lib', 'winexec.py'));
     if (fs.existsSync(binWinexec)) fs.copyFileSync(binWinexec, path.resolve(pkgDir, 'bin', 'goshawk-winexec'));
+    if (fs.existsSync(binWincheck)) fs.copyFileSync(binWincheck, path.resolve(pkgDir, 'bin', 'goshawk-wincheck'));
     if (fs.existsSync(binHelper)) fs.copyFileSync(binHelper, path.resolve(pkgDir, 'bin', 'apexos-exe-helper'));
     if (fs.existsSync(desktopApp)) fs.copyFileSync(desktopApp, path.resolve(pkgDir, 'share', 'apexos-exe-helper.desktop'));
     if (fs.existsSync(autostartWarmup)) fs.copyFileSync(autostartWarmup, path.resolve(pkgDir, 'share', 'goshawk-winexec-warmup.desktop'));
@@ -70,6 +72,9 @@ sudo install -m 755 "\${SCRIPT_DIR}/lib/winexec.py" /usr/local/lib/goshawk-winex
 sudo python3 -m compileall -q /usr/local/lib/goshawk-winexec || true
 
 sudo install -Dm755 "\${SCRIPT_DIR}/bin/goshawk-winexec" /usr/local/bin/goshawk-winexec
+if [[ -f "\${SCRIPT_DIR}/bin/goshawk-wincheck" ]]; then
+  sudo install -Dm755 "\${SCRIPT_DIR}/bin/goshawk-wincheck" /usr/local/bin/goshawk-wincheck
+fi
 sudo install -Dm755 "\${SCRIPT_DIR}/bin/apexos-exe-helper" /usr/local/bin/apexos-exe-helper
 sudo install -Dm644 "\${SCRIPT_DIR}/share/apexos-exe-helper.desktop" /usr/share/applications/apexos-exe-helper.desktop
 sudo install -Dm644 "\${SCRIPT_DIR}/share/goshawk-winexec-warmup.desktop" /etc/xdg/autostart/goshawk-winexec-warmup.desktop

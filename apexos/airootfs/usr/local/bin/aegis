@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Aegis Browser — Clean, Crisp, Fast, Zero-Telemetry Chromium Browser
+# Aegis Browser — Clean, Crisp, Fast, Zero-Telemetry Private Web Browser
 # Privacy-first with full web compatibility & neon obsidian styling.
 # ==============================================================================
 set -euo pipefail
 
-AEGIS_VERSION="2.1.1"
+AEGIS_VERSION="2.2.0"
 
 # Resolve installation base directory (system install or local checkout)
 resolve_base_dir() {
@@ -32,8 +32,12 @@ THEME_EXT="${BASE_DIR}/extensions/aegis-neon-theme"
 find_chromium_engine() {
   local candidates=(
     "/usr/lib/ungoogled-chromium/chromium"
+    "/usr/lib64/ungoogled-chromium/chromium"
     "/usr/lib/chromium/chromium"
+    "/usr/lib64/chromium/chromium"
+    "/usr/lib64/chromium-browser/chromium-browser"
     "/usr/lib/chromium-browser/chromium-browser"
+    "/usr/lib/chromium-browser/chrome"
     "/usr/bin/ungoogled-chromium"
     "/usr/bin/chromium"
     "/usr/bin/chromium-browser"
@@ -52,12 +56,12 @@ ENGINE_BIN="$(find_chromium_engine || true)"
 # Diagnostics / self-audit command
 if [[ "${1:-}" == "--diagnostics" || "${1:-}" == "--privacy-check" ]]; then
   echo "Aegis Browser v${AEGIS_VERSION} — Privacy & Zero-Telemetry Diagnostics"
-  echo "  Chromium Engine:   ${ENGINE_BIN:-NOT FOUND (install chromium or ungoogled-chromium)}"
+  echo "  Aegis Engine:      ${ENGINE_BIN:-NOT FOUND (re-run the Aegis installer)}"
   echo "  Desktop App ID:    aegis-browser.desktop (Wayland CHROME_DESKTOP + X11 WM_CLASS)"
   echo "  Profile Isolation: ${PROFILE_DIR}"
   echo "  Aegis Shield MV3:  $([[ -f "${SHIELD_EXT}/manifest.json" ]] && echo "Loaded (${SHIELD_EXT})" || echo "Missing")"
   echo "  Neon Theme Ext:    $([[ -f "${THEME_EXT}/manifest.json" ]] && echo "Loaded (${THEME_EXT})" || echo "Missing")"
-  echo "  System Policy:     $([[ -f "/etc/chromium/policies/managed/aegis-zero-telemetry.json" ]] && echo "Active (/etc/chromium/policies/managed/aegis-zero-telemetry.json)" || echo "Profile-level enforcement")"
+  echo "  System Policy:     $([[ -f "/etc/chromium/policies/managed/aegis-zero-telemetry.json" ]] && echo "Active (Zero-Telemetry Managed Policy)" || echo "Profile-level enforcement")"
   echo "  Telemetry Pings:   DISABLED (--disable-background-networking, --disable-component-update, --disable-domain-reliability, --no-pings, --disable-breakpad)"
   echo "  Privacy Sandbox:   DISABLED (TopicsAPI, Fledge, AttributionReporting, OptimizationHints)"
   echo "  WebRTC Leak Guard: disable_non_proxied_udp (Meet/Discord/Zoom compatible)"
@@ -66,12 +70,12 @@ if [[ "${1:-}" == "--diagnostics" || "${1:-}" == "--privacy-check" ]]; then
 fi
 
 if [[ "${1:-}" == "--version" ]]; then
-  echo "Aegis Browser ${AEGIS_VERSION} (Chromium Engine: ${ENGINE_BIN:-missing})"
+  echo "Aegis Browser ${AEGIS_VERSION} (Engine: ${ENGINE_BIN:-missing})"
   exit 0
 fi
 
 if [[ -z "${ENGINE_BIN}" ]]; then
-  msg="Aegis Browser requires 'chromium' or 'ungoogled-chromium'. Install it with: sudo pacman -S chromium"
+  msg="Aegis Browser web engine not found. Please re-run the Aegis installer (or install via: sudo pacman -S chromium)."
   echo "Error: ${msg}" >&2
   if command -v kdialog >/dev/null 2>&1; then
     kdialog --title "Aegis Browser" --error "${msg}" >/dev/null 2>&1 || true
@@ -87,13 +91,19 @@ mkdir -p "${PROFILE_DIR}/Default" "${CACHE_DIR}"
 PREFS_FILE="${PROFILE_DIR}/Default/Preferences"
 LOCAL_STATE_FILE="${PROFILE_DIR}/Local State"
 
+RESET_STARTPAGE=0
+for arg in "$@"; do
+  [[ "${arg}" == "--reset-startpage" ]] && RESET_STARTPAGE=1
+done
+
 if command -v python3 >/dev/null 2>&1; then
-  python3 - "${PREFS_FILE}" "${LOCAL_STATE_FILE}" <<'PY' || true
+  python3 - "${PREFS_FILE}" "${LOCAL_STATE_FILE}" "${RESET_STARTPAGE}" <<'PY' || true
 import json, sys
 from pathlib import Path
 
 prefs_path = Path(sys.argv[1])
 state_path = Path(sys.argv[2])
+reset_startpage = sys.argv[3] == "1"
 
 def load_json(p: Path) -> dict:
     if p.is_file():
@@ -154,6 +164,29 @@ if "default_search_provider_data" not in prefs:
         }
     }
 
+# Ensure built-in Aegis Shield & Neon Theme stay enabled (e.g. if Chromium showed a New Tab override prompt)
+ext_settings = prefs.get("extensions", {}).get("settings")
+if isinstance(ext_settings, dict):
+    for ext_id, ext_cfg in ext_settings.items():
+        if not isinstance(ext_cfg, dict):
+            continue
+        ext_path = str(ext_cfg.get("path", ""))
+        ext_name = str(ext_cfg.get("manifest", {}).get("name", ""))
+        if (
+            "aegis-shield" in ext_path
+            or "aegis-neon-theme" in ext_path
+            or ext_name in ("Aegis Shield", "Aegis Neon Obsidian")
+        ):
+            ext_cfg["state"] = 1
+            ext_cfg.pop("disable_reasons", None)
+            ext_cfg["was_installed_by_default"] = True
+
+if reset_startpage:
+    deep_set(prefs, ["session", "restore_on_startup"], 5)  # Open the New Tab page (Aegis Start Page)
+    deep_set(prefs, ["session", "startup_urls"], [])
+    deep_set(prefs, ["homepage_is_newtabpage"], True)
+    prefs.pop("homepage", None)
+
 prefs_path.write_text(json.dumps(prefs, indent=2), encoding="utf-8")
 
 state = load_json(state_path)
@@ -195,15 +228,28 @@ if [[ "${#EXT_LIST[@]}" -gt 0 ]]; then
   LOAD_EXT_ARG="--load-extension=$(IFS=,; echo "${EXT_LIST[*]}")"
 fi
 
-# Map --private alias cleanly to Chromium --incognito
+# Map --private alias cleanly to Chromium --incognito (strip launcher-only --reset-startpage)
 USER_ARGS=()
 for arg in "$@"; do
   if [[ "${arg}" == "--private" ]]; then
     USER_ARGS+=("--incognito")
+  elif [[ "${arg}" == "--reset-startpage" ]]; then
+    continue
   else
     USER_ARGS+=("${arg}")
   fi
 done
+
+# Pick the Ozone backend that guarantees single-icon taskbar grouping on each desktop:
+# - Native Wayland on GNOME/COSMIC/Sway/Hyprland (or pure Wayland without DISPLAY): Chromium sets
+#   xdg_toplevel.app_id=aegis-browser directly from CHROME_DESKTOP=aegis-browser.desktop.
+# - X11 / XWayland on X11 sessions and KDE Plasma (where KWin + --class=aegis-browser group cleanly).
+OZONE_PLATFORM="x11"
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+  if [[ -z "${DISPLAY:-}" ]] || [[ "${XDG_CURRENT_DESKTOP:-}" != *KDE* ]]; then
+    OZONE_PLATFORM="wayland"
+  fi
+fi
 
 # Zero-telemetry + crisp GPU-accelerated Chromium flags
 FLAGS=(
@@ -211,7 +257,7 @@ FLAGS=(
   "--disk-cache-dir=${CACHE_DIR}"
   "--class=aegis-browser"
   "--name=aegis-browser"
-  "--ozone-platform=x11"
+  "--ozone-platform=${OZONE_PLATFORM}"
   "--no-first-run"
   "--no-default-browser-check"
   "--no-pings"
@@ -227,16 +273,16 @@ FLAGS=(
   "--metrics-recording-only"
   "--force-dark-mode"
   "--enable-features=StrictOriginIsolation,VaapiVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxGL"
-  "--disable-features=InterestFeedContentSuggestions,OptimizationHints,OptimizationGuideModelDownloading,MediaRouter,PrivacySandboxSettings4,TopicsAPI,Fledge,BrowsingTopics,AttributionReportingCrossAppWeb,Translate,LensOverlay"
+  "--disable-features=InterestFeedContentSuggestions,OptimizationHints,OptimizationGuideModelDownloading,MediaRouter,PrivacySandboxSettings4,TopicsAPI,Fledge,BrowsingTopics,AttributionReportingCrossAppWeb,Translate,LensOverlay,DisableLoadExtensionCommandLineSwitch"
 )
 
 if [[ -n "${LOAD_EXT_ARG}" ]]; then
   FLAGS+=("${LOAD_EXT_ARG}")
 fi
 
-# Self-heal KDE Plasma 6 Wayland dock grouping rule so Chromium's hardcoded Wayland app_id ('chromium')
-# always groups cleanly under the pinned aegis-browser.desktop icon instead of spawning a second Chromium icon.
-if [[ -n "${WAYLAND_DISPLAY:-}" ]] && ! grep -q "aegis-browser-wayland-icon-rule" "${HOME}/.config/kwinrulesrc" 2>/dev/null; then
+# Self-heal KDE Plasma dock grouping rule (Wayland & X11) so Chromium windows always group
+# cleanly under the pinned aegis-browser.desktop icon instead of spawning a second taskbar icon.
+if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]] && ! grep -q '\.\*(chromium|aegis-browser)\.\*' "${HOME}/.config/kwinrulesrc" 2>/dev/null; then
   if command -v python3 >/dev/null 2>&1; then
     python3 - "${HOME}/.config/kwinrulesrc" <<'PY' || true
 import configparser, sys
@@ -267,9 +313,9 @@ if not cp.has_section(rule_id):
 cp.set(rule_id, "Description", "Aegis Browser Dock & Task Manager Icon")
 cp.set(rule_id, "desktopfile", "aegis-browser")
 cp.set(rule_id, "desktopfilerule", "2")
-cp.set(rule_id, "wmclass", "chromium")
+cp.set(rule_id, "wmclass", ".*(chromium|aegis-browser).*")
 cp.set(rule_id, "wmclasscomplete", "false")
-cp.set(rule_id, "wmclassmatch", "2")
+cp.set(rule_id, "wmclassmatch", "3")
 cfg_path.parent.mkdir(parents=True, exist_ok=True)
 with cfg_path.open("w", encoding="utf-8") as fh:
     cp.write(fh, space_around_delimiters=False)
@@ -284,12 +330,14 @@ PY
   fi
 fi
 
-# Strip Google API keys and bind Wayland/X11 desktop identity to aegis-browser.desktop
+# Strip Google API keys and bind Wayland/X11/BAMF/GNOME/KDE desktop identity to aegis-browser.desktop
 exec env \
   -u GOOGLE_API_KEY \
   -u GOOGLE_DEFAULT_CLIENT_ID \
   -u GOOGLE_DEFAULT_CLIENT_SECRET \
   CHROME_DESKTOP="aegis-browser.desktop" \
+  BAMF_DESKTOP_FILE_HINT="/usr/share/applications/aegis-browser.desktop" \
+  GIO_LAUNCHED_DESKTOP_FILE="/usr/share/applications/aegis-browser.desktop" \
   CHROME_WRAPPER="/usr/local/bin/aegis" \
   CHROME_VERSION_EXTRA="Aegis Browser ${AEGIS_VERSION}" \
   RESOURCE_NAME="aegis-browser" \

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 28" width="224" height="28">
+  <g id="active-center">
+    <rect x="0" y="0" width="28" height="28" fill="none"/>
+    <rect x="4" y="4" width="20" height="20" rx="2.5" fill="#554726" fill-opacity="0.96" stroke="#B59449" stroke-width="1.15"/>
+    <path d="M 9.5 12 L 15.5 12 L 15.5 18 L 9.5 18 Z M 12 9.5 L 18 9.5 L 18 15.5" fill="none" stroke="#F2D98D" stroke-width="1.5"/>
+  </g>
+  <g id="hover-center">
+    <rect x="32" y="0" width="28" height="28" fill="none"/>
+    <rect x="36" y="4" width="20" height="20" rx="2.5" fill="#6E5B2D" fill-opacity="1" stroke="#D4AE54" stroke-width="1.15"/>
+    <path d="M 41.5 12 L 47.5 12 L 47.5 18 L 41.5 18 Z M 44 9.5 L 50 9.5 L 50 15.5" fill="none" stroke="#FCF8E8" stroke-width="1.5"/>
+  </g>
+  <g id="pressed-center">
+    <rect x="64" y="0" width="28" height="28" fill="none"/>
+    <rect x="68" y="4" width="20" height="20" rx="2.5" fill="#D4AE54" fill-opacity="1" stroke="#EFEAD6" stroke-width="1.15"/>
+    <path d="M 73.5 12 L 79.5 12 L 79.5 18 L 73.5 18 Z M 76 9.5 L 82 9.5 L 82 15.5" fill="none" stroke="#182014" stroke-width="1.5"/>
+  </g>
+  <g id="inactive-center">
+    <rect x="96" y="0" width="28" height="28" fill="none"/>
+    <rect x="100" y="4" width="20" height="20" rx="2.5" fill="#2C3825" fill-opacity="0.72" stroke="#4C5B40" stroke-width="1.15"/>
+    <path d="M 105.5 12 L 111.5 12 L 111.5 18 L 105.5 18 Z M 108 9.5 L 114 9.5 L 114 15.5" fill="none" stroke="#9CA68A" stroke-width="1.5"/>
+  </g>
+  <g id="hover-inactive-center">
+    <rect x="128" y="0" width="28" height="28" fill="none"/>
+    <rect x="132" y="4" width="20" height="20" rx="2.5" fill="#6E5B2D" fill-opacity="0.85" stroke="#D4AE54" stroke-width="1.15"/>
+    <path d="M 137.5 12 L 143.5 12 L 143.5 18 L 137.5 18 Z M 140 9.5 L 146 9.5 L 146 15.5" fill="none" stroke="#FCF8E8" stroke-width="1.5"/>
+  </g>
+  <g id="pressed-inactive-center">
+    <rect x="160" y="0" width="28" height="28" fill="none"/>
+    <rect x="164" y="4" width="20" height="20" rx="2.5" fill="#D4AE54" fill-opacity="0.95" stroke="#EFEAD6" stroke-width="1.15"/>
+    <path d="M 169.5 12 L 175.5 12 L 175.5 18 L 169.5 18 Z M 172 9.5 L 178 9.5 L 178 15.5" fill="none" stroke="#182014" stroke-width="1.5"/>
+  </g>
+  <g id="deactivated-center">
+    <rect x="192" y="0" width="28" height="28" fill="none"/>
+    <rect x="196" y="4" width="20" height="20" rx="2.5" fill="#253020" fill-opacity="0.45" stroke="#3E4B35" stroke-width="1.15"/>
+    <path d="M 201.5 12 L 207.5 12 L 207.5 18 L 201.5 18 Z M 204 9.5 L 210 9.5 L 210 15.5" fill="none" stroke="#6A745D" stroke-width="1.5"/>
+  </g>
+</svg>

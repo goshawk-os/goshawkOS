@@ -8,18 +8,14 @@ export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-kde}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 USER_APP="${HOME}/.local/lib/mockingbird/mockingbird_app.py"
 SYS_APP="/usr/local/lib/mockingbird/mockingbird_app.py"
-if [[ -f "${USER_APP}" && -f "${SYS_APP}" ]]; then
-  if [[ "${SYS_APP}" -nt "${USER_APP}" ]]; then
-    APP_SCRIPT="${SYS_APP}"
-  else
-    APP_SCRIPT="${USER_APP}"
-  fi
+if [[ -f "${USER_APP}" && ( ! -f "${SYS_APP}" || "${USER_APP}" -nt "${SYS_APP}" ) ]]; then
+  APP_SCRIPT="${USER_APP}"
+elif [[ -f "${SCRIPT_DIR}/../lib/mockingbird/mockingbird_app.py" ]]; then
+  APP_SCRIPT="${SCRIPT_DIR}/../lib/mockingbird/mockingbird_app.py"
 elif [[ -f "${SYS_APP}" ]]; then
   APP_SCRIPT="${SYS_APP}"
-elif [[ -f "${USER_APP}" ]]; then
-  APP_SCRIPT="${USER_APP}"
 else
-  APP_SCRIPT="${SCRIPT_DIR}/../lib/mockingbird/mockingbird_app.py"
+  APP_SCRIPT="${USER_APP}"
 fi
 
 LOG_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}"

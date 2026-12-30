@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="calcBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#EDF5FC"/>
+      <stop offset="100%" stop-color="#B6CBE0"/>
+    </linearGradient>
+    <linearGradient id="calcScrn" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#D9F4FF"/>
+      <stop offset="100%" stop-color="#B0E0F7"/>
+    </linearGradient>
+    <filter id="sh" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.34"/>
+    </filter>
+  </defs>
+  <g filter="url(#sh)">
+    <rect x="12" y="7" width="40" height="50" rx="5" fill="url(#calcBody)" stroke="#5C7998" stroke-width="1.4"/>
+    <rect x="17" y="13" width="30" height="11" rx="2" fill="url(#calcScrn)" stroke="#6B98BE" stroke-width="1.1"/>
+    <g fill="#FFFFFF" stroke="#7A97B5" stroke-width="0.9">
+      <rect x="17" y="28" width="8" height="6" rx="1.2"/><rect x="28" y="28" width="8" height="6" rx="1.2"/><rect x="39" y="28" width="8" height="6" rx="1.2"/>
+      <rect x="17" y="37" width="8" height="6" rx="1.2"/><rect x="28" y="37" width="8" height="6" rx="1.2"/><rect x="39" y="37" width="8" height="6" rx="1.2"/>
+      <rect x="17" y="46" width="8" height="6" rx="1.2"/><rect x="28" y="46" width="8" height="6" rx="1.2"/>
+    </g>
+    <rect x="39" y="46" width="8" height="6" rx="1.2" fill="#2A95E5" stroke="#1860A0" stroke-width="0.9"/>
+  </g>
+</svg>

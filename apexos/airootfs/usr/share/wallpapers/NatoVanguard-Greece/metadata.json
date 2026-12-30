@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Greece",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Greece (Greek Lizard Woodland)"
+  }
+}

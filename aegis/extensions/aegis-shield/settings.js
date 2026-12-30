@@ -34,14 +34,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const initialHash = window.location.hash.replace(/^#/, '');
   activateSection(initialHash || 'privacy');
 
-  // Populate dynamic Chromium engine & OS metadata on About Aegis
+  // Populate dynamic Aegis engine & OS metadata on About Aegis
   const ua = navigator.userAgent || '';
-  const chromeMatch = ua.match(/Chrom(?:e|ium)\/([\d.]+)/);
+  const engineMatch = ua.match(/Chrom(?:e|ium)\/([\d.]+)/);
   const engineEl = document.getElementById('about-engine');
   if (engineEl) {
-    engineEl.textContent = chromeMatch
-      ? `Chromium ${chromeMatch[1]} (Zero-Telemetry Hardened)`
-      : 'Chromium (Zero-Telemetry Hardened)';
+    engineEl.textContent = engineMatch
+      ? `Aegis Core ${engineMatch[1]} (Zero-Telemetry Hardened)`
+      : 'Aegis Core (Zero-Telemetry Hardened)';
   }
   const platEl = document.getElementById('about-platform');
   if (platEl) {

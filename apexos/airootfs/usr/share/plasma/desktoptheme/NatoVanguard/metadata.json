@@ -1,0 +1,17 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Email": "hello@goshawk-os.com",
+        "Name": "NATO Vanguard"
+      }
+    ],
+    "Category": "Plasma Theme",
+    "Description": "NATO Vanguard — Woodland camo olive drab, field moss, coyote tan & tactical brass KDE Plasma 6 desktop theme",
+    "Id": "NatoVanguard",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard",
+    "Version": "2.0"
+  },
+  "X-Plasma-API": "5.0"
+}

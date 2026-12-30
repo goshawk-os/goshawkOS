@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Goshawk Recovery
+GenericName=Offline Boot Repair
+Comment=Diagnose and fix Emergency Mode, kernel mismatches, and stale bootloader entries completely offline (no AI or internet required)
+Exec=/usr/local/bin/goshawk-recovery
+Icon=apexos-logo
+Terminal=false
+StartupNotify=true
+Categories=System;Settings;
+Keywords=recovery;boot;repair;emergency;kernel;efi;systemd-boot;offline;rescue;goshawk;

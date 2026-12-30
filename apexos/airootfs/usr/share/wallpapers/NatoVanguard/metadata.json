@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Alliance Camouflage (4K)"
+  }
+}

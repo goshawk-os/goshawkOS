@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""
+Goshawk OS — Unified Windows Compatibility Health Check (goshawk-wincheck)
+Checks Wine/Proton runners, Wayland driver, hybrid GPU setup, 32-bit lib32
+graphics/CUPS libraries, kernel acceleration (NTSYNC, KVM, io_uring), Btrfs
+reflink layers, and Mockingbird VM host + guest driver readiness in one report.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import resource
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, Dict, List
+
+for _mod_dir in ("/usr/local/lib/goshawk-winexec", "/usr/local/lib/mockingbird"):
+    if _mod_dir not in sys.path and os.path.isdir(_mod_dir):
+        sys.path.insert(0, _mod_dir)
+_script_dir = Path(__file__).resolve().parent
+for _rel in ("../lib/goshawk-winexec", "../lib/mockingbird"):
+    _cand = (_script_dir / _rel).resolve()
+    if _cand.is_dir() and str(_cand) not in sys.path:
+        sys.path.insert(0, str(_cand))
+
+
+def _pacman_has(pkg: str) -> bool:
+    if not shutil.which("pacman"):
+        return False
+    res = subprocess.run(
+        ["pacman", "-Q", pkg],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    return res.returncode == 0
+
+
+def _check_memlock() -> Dict[str, Any]:
+    try:
+        soft, hard = resource.getrlimit(resource.RLIMIT_MEMLOCK)
+        ok = hard == resource.RLIM_INFINITY or hard >= 512 * 1024 * 1024
+        label = "unlimited" if hard == resource.RLIM_INFINITY else f"{hard // (1024 * 1024)} MB"
+        return {"ok": ok, "detail": f"soft={soft}, hard={label}"}
+    except Exception as exc:
+        return {"ok": False, "detail": str(exc)}
+
+
+def collect_report() -> Dict[str, Any]:
+    missing_pkgs: List[str] = []
+    report: Dict[str, Any] = {
+        "wine_runners": [],
+        "display": {},
+        "gpus": [],
+        "kernel": {},
+        "packages": {},
+        "btrfs": {},
+        "mockingbird": {},
+        "recommended_install_cmd": "",
+    }
+
+    # 1. goshawk-winexec probes
+    try:
+        import winexec  # type: ignore
+
+        runners = winexec.list_available_runners()
+        report["wine_runners"] = [
+            {"kind": r.get("kind"), "label": r.get("label"), "wine": r.get("wine")}
+            for r in runners
+        ]
+        active_runner = winexec.detect_runner()
+        settings = winexec.load_settings()
+        dpi = winexec.detect_desktop_dpi()
+        theme = winexec.detect_desktop_theme_mode()
+        report["display"] = {
+            "dpi": dpi,
+            "scale_pct": int(round(dpi / 96.0 * 100)),
+            "theme": theme,
+            "win_version": settings.get("win_version", "win11"),
+            "wayland_supported": winexec.runner_supports_wayland(active_runner),
+            "wayland_active": winexec.should_use_wayland_driver(active_runner),
+            "wayland_mode": settings.get("wayland_mode", "auto"),
+            "gpu_mode": settings.get("gpu_mode", "auto"),
+        }
+        report["gpus"] = winexec.detect_host_gpus()
+        report["btrfs"] = {
+            "reflinks_available": winexec._is_btrfs_path(winexec.BASE_DIR),
+            "layers": len(winexec.list_runtime_layers()),
+            "snapshots": len(winexec.list_prefix_snapshots(winexec.PREFIX_DIR)),
+            "dxvk_cache": str(winexec.DXVK_CACHE_DIR),
+            "vkd3d_cache": str(winexec.VKD3D_CACHE_DIR),
+        }
+    except Exception as exc:
+        report["winexec_error"] = str(exc)
+
+    # 2. Kernel & low-level device acceleration
+    kvm_exists = os.path.exists("/dev/kvm")
+    kvm_rw = kvm_exists and os.access("/dev/kvm", os.R_OK | os.W_OK)
+    report["kernel"] = {
+        "ntsync": os.path.exists("/dev/ntsync"),
+        "kvm_present": kvm_exists,
+        "kvm_accessible": kvm_rw,
+        "memlock": _check_memlock(),
+        "gamemode": bool(shutil.which("gamemoderun")),
+        "cups_spooler": bool(shutil.which("lpstat") or shutil.which("lpadmin")),
+    }
+
+    # 3. Important 64-bit & 32-bit compatibility packages (Arch / CachyOS)
+    if shutil.which("pacman"):
+        required_pkgs = [
+            "wine",
+            "wine-mono",
+            "wine-gecko",
+            "winetricks",
+            "cabextract",
+            "icoutils",
+            "vkd3d",
+            "lib32-vkd3d",
+            "lib32-vulkan-icd-loader",
+            "lib32-libcups",
+            "virtiofsd",
+        ]
+        optional_pkgs = ["gamemode", "lib32-gamemode", "swtpm", "freerdp"]
+        for pkg in required_pkgs:
+            ok = _pacman_has(pkg)
+            report["packages"][pkg] = {"ok": ok, "required": True}
+            if not ok:
+                missing_pkgs.append(pkg)
+        for pkg in optional_pkgs:
+            report["packages"][pkg] = {"ok": _pacman_has(pkg), "required": False}
+    else:
+        for tool in ("wine", "winetricks", "cabextract", "wrestool", "virtiofsd"):
+            report["packages"][tool] = {"ok": bool(shutil.which(tool)), "required": True}
+
+    # 4. Mockingbird host capabilities & Windows VM guest driver status
+    try:
+        import vm_engine  # type: ignore
+
+        caps = vm_engine.check_host_capabilities()
+        report["mockingbird"]["capabilities"] = {
+            k: {"ok": bool(v.get("ok")), "detail": v.get("detail", "")}
+            for k, v in caps.items()
+            if k in ("kvm", "qemu", "ovmf", "swtpm", "freerdp", "spice", "virtiofsd", "pipewire_audio", "io_uring")
+        }
+        vms = []
+        for vm in vm_engine.get_windows_vms():
+            disk_ok = vm.disk_path.is_file() and vm.disk_path.stat().st_size >= 1_000_000_000
+            virtio_ok = (vm.vm_dir / ".virtio_verified").is_file()
+            vfs_marker = vm.vm_dir / ".virtiofs_verified"
+            vfs_state = None
+            if vfs_marker.is_file():
+                try:
+                    vfs_state = json.loads(vfs_marker.read_text(encoding="utf-8"))
+                except Exception:
+                    vfs_state = None
+            vms.append({
+                "id": vm.id,
+                "name": vm.name,
+                "disk_ready": disk_ok,
+                "virtio_verified": virtio_ok,
+                "virtiofs_guest": vfs_state,
+            })
+        report["mockingbird"]["windows_vms"] = vms
+    except Exception as exc:
+        report["mockingbird"]["error"] = str(exc)
+
+    if missing_pkgs:
+        report["recommended_install_cmd"] = f"sudo pacman -S --needed {' '.join(missing_pkgs)}"
+    return report
+
+
+def _badge(ok: bool) -> str:
+    return "[OK]  " if ok else "[MISS]"
+
+
+def print_report(rep: Dict[str, Any]) -> None:
+    print("Goshawk OS — Windows Compatibility Check")
+    print("=" * 42)
+
+    runners = rep.get("wine_runners") or []
+    print(f"\nRunners ({len(runners)}):")
+    if runners:
+        for r in runners:
+            print(f"  [OK]   {r['kind']:10s} {r['label']} -> {r['wine']}")
+    else:
+        print("  [MISS] No Wine or Proton runner found")
+
+    disp = rep.get("display") or {}
+    if disp:
+        print("\nDisplay & Profile:")
+        print(f"  Profile: {disp.get('win_version')} | Theme: {disp.get('theme')} | DPI: {disp.get('dpi')} ({disp.get('scale_pct')}%)")
+        print(f"  Wayland: {'active' if disp.get('wayland_active') else 'inactive'} (supported: {disp.get('wayland_supported')}, mode: {disp.get('wayland_mode')})")
+        print(f"  GPU mode: {disp.get('gpu_mode')}")
+
+    gpus = rep.get("gpus") or []
+    print(f"\nGPUs ({len(gpus)}):")
+    for g in gpus:
+        role = "dGPU" if g.get("discrete") else "iGPU/primary"
+        print(f"  [OK]   {g['card']} ({g['vendor']} {g['device_id']}) [{role}]")
+
+    kern = rep.get("kernel") or {}
+    print("\nKernel & Host:")
+    print(f"  {_badge(bool(kern.get('ntsync')))} /dev/ntsync")
+    print(f"  {_badge(bool(kern.get('kvm_accessible')))} /dev/kvm read/write (present: {kern.get('kvm_present')})")
+    ml = kern.get("memlock") or {}
+    print(f"  {_badge(bool(ml.get('ok')))} RLIMIT_MEMLOCK ({ml.get('detail', '')})")
+    print(f"  {_badge(bool(kern.get('gamemode')))} gamemoderun")
+    print(f"  {_badge(bool(kern.get('cups_spooler')))} CUPS printer spooler")
+
+    btrfs = rep.get("btrfs") or {}
+    if btrfs:
+        print("\nBtrfs & Caches:")
+        print(f"  {_badge(bool(btrfs.get('reflinks_available')))} Btrfs reflinks (layers: {btrfs.get('layers', 0)}, snapshots: {btrfs.get('snapshots', 0)})")
+        print(f"  DXVK cache:  {btrfs.get('dxvk_cache')}")
+        print(f"  VKD3D cache: {btrfs.get('vkd3d_cache')}")
+
+    pkgs = rep.get("packages") or {}
+    if pkgs:
+        missing_req = [p for p, info in pkgs.items() if info.get("required") and not info.get("ok")]
+        missing_opt = [p for p, info in pkgs.items() if not info.get("required") and not info.get("ok")]
+        print("\nCompatibility Packages:")
+        if not missing_req:
+            print("  [OK]   All required Wine/lib32/virtiofsd packages installed")
+        else:
+            print(f"  [MISS] Required: {', '.join(missing_req)}")
+        if missing_opt:
+            print(f"  [OPT]  Optional: {', '.join(missing_opt)}")
+
+    mb = rep.get("mockingbird") or {}
+    caps = mb.get("capabilities") or {}
+    if caps:
+        print("\nMockingbird VM Engine:")
+        for key, info in caps.items():
+            print(f"  {_badge(bool(info.get('ok')))} {key:15s} {info.get('detail', '')}")
+    vms = mb.get("windows_vms") or []
+    if vms:
+        print("\nMockingbird Windows VMs:")
+        for vm in vms:
+            vfs = vm.get("virtiofs_guest") or {}
+            vfs_txt = (
+                "active" if vfs.get("active")
+                else ("installed (stopped)" if vfs.get("installed") else "not detected (using RDPDR fallback)")
+            )
+            print(f"  VM '{vm['name']}': disk_ready={vm['disk_ready']} | virtio_disk={vm['virtio_verified']} | virtiofs_guest={vfs_txt}")
+
+    if rep.get("recommended_install_cmd"):
+        print("\nQuick Fix:")
+        print(f"  {rep['recommended_install_cmd']}")
+    print("")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="goshawk-wincheck", description="Unified Goshawk OS Windows compatibility check")
+    parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+    args = parser.parse_args()
+    rep = collect_report()
+    if args.json:
+        print(json.dumps(rep, indent=2))
+    else:
+        print_report(rep)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

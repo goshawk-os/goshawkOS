@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Iceland",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Iceland (North Atlantic Maritime Slate)"
+  }
+}

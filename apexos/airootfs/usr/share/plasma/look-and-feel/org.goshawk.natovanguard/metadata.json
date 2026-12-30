@@ -1,0 +1,20 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Email": "hello@goshawk-os.com",
+        "Name": "NATO Vanguard"
+      }
+    ],
+    "Category": "Global Themes (Plasma)",
+    "Description": "NATO Vanguard tactical KDE Plasma 6 Global Theme — Flagship 4K camo wallpaper, 32 NATO member camouflage wallpapers, woodland olive drab, coyote tan & tactical brass borders, Kvantum style, SDDM login, Konsole profile, NATO App Launcher emblem & recognizable Nato-Vanguard icon pack.",
+    "EnabledByDefault": true,
+    "Id": "org.goshawk.natovanguard",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard",
+    "Version": "2.0",
+    "Website": "https://goshawk-os.com"
+  },
+  "X-Plasma-MainScript": "defaults"
+}

@@ -45,7 +45,6 @@ systemctl enable systemd-oomd.service || true
 systemctl enable thermald.service || true
 systemctl enable fstrim.timer || true
 systemctl enable cups.socket || true
-systemctl enable cups.service || true
 systemctl enable cups-browsed.service || true
 systemctl enable avahi-daemon.service || true
 systemctl enable cronie.service || true
@@ -257,45 +256,18 @@ PY
   fi
 fi
 
-# Install upstream WhiteSur icon pack into the ISO so Goshawk Coast themes work offline out of the box
-if [[ ! -f /usr/share/icons/WhiteSur/index.theme ]] && command -v git >/dev/null 2>&1; then
-  WS_TMP="$(mktemp -d /tmp/goshawk-whitesur.XXXXXX)"
-  if git clone --depth=1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "${WS_TMP}/WhiteSur-icon-theme" >/dev/null 2>&1; then
-    (cd "${WS_TMP}/WhiteSur-icon-theme" && bash ./install.sh -d /usr/share/icons -t default >/dev/null 2>&1) || true
-  fi
-  rm -rf "${WS_TMP}"
-fi
-WS_SETTINGS_SRC=""
-for cand in \
-  /usr/share/icons/WhiteSur/apps/scalable/preferences-system.svg \
-  /usr/share/icons/WhiteSur/apps/scalable/systemsettings.svg \
-  /usr/share/icons/WhiteSur/apps/scalable/org.kde.systemsettings.svg; do
-  if [[ -f "${cand}" ]]; then
-    WS_SETTINGS_SRC="${cand}"
-    break
-  fi
-done
-for ws_theme in GoshawkCoast-WhiteSur GoshawkCoast-WhiteSur-dark; do
-  ws_apps="/usr/share/icons/${ws_theme}/scalable/apps"
-  if [[ -d "${ws_apps}" ]]; then
-    if [[ -n "${WS_SETTINGS_SRC}" ]]; then
-      cp -Lf "${WS_SETTINGS_SRC}" "${ws_apps}/goshawk-settings.svg"
-      cp -Lf "${WS_SETTINGS_SRC}" "${ws_apps}/systemsettings.svg"
-      cp -Lf "${WS_SETTINGS_SRC}" "${ws_apps}/preferences-system.svg"
-    fi
-  fi
-done
-
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  for ic in Goshawk Goshawk-Prism hicolor WhiteSur WhiteSur-dark GoshawkCoast-WhiteSur GoshawkCoast-WhiteSur-dark; do
+  for ic in Goshawk Goshawk-Prism Alpine-Sur hicolor; do
     [[ -d "/usr/share/icons/${ic}" ]] && gtk-update-icon-cache -f -t "/usr/share/icons/${ic}" >/dev/null 2>&1 || true
   done
 fi
 if command -v python3 >/dev/null 2>&1; then
   for pydir in \
     /usr/local/lib/vulture \
+    /usr/local/lib/raven \
     /usr/local/lib/goshawk-settings \
     /usr/local/lib/mockingbird \
+    /usr/local/lib/goshawk-winexec \
     /usr/local/share/condor/backend \
     /usr/local/share/merlin-assistant/backend \
     /usr/local/share/lyrebird/backend; do
@@ -334,7 +306,7 @@ Theme=Goshawk
 AnimationDurationFactor=0.65
 LookAndFeelPackage=org.apexos.dark
 SingleClick=false
-widgetStyle=kvantum
+widgetStyle=Breeze
 EOF
 
 cat > /etc/skel/.config/Kvantum/kvantum.kvconfig <<'EOF'

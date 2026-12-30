@@ -1238,6 +1238,9 @@ export const GoshawkOSLivePreview: React.FC<GoshawkOSLivePreviewProps> = ({
             backgroundImage: `url(${activeWallpaperUrl})`,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
+            ...(isSimPrism
+              ? { cursor: 'url("/goshawk-prism-cursors-preview/live-default.svg?v=3") 5 3, auto' }
+              : {}),
           }}
         >
           {/* Night Light Warm Tint Overlay */}

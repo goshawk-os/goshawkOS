@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="kcm72-bg" x1="16%" y1="4%" x2="84%" y2="96%">
+    <stop offset="0%" stop-color="#495264"/>
+    <stop offset="52%" stop-color="#262C38"/>
+    <stop offset="100%" stop-color="#12151C"/>
+  </linearGradient>
+  <linearGradient id="kcm72-gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+    <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+  <ellipse cx="64" cy="119" rx="44" ry="5" fill="#000000" fill-opacity="0.26"/>
+  <rect x="10" y="10" width="108" height="108" rx="26" ry="26" fill="url(#kcm72-bg)"/>
+  <path d="M 36 11 L 92 11 C 106 11 117 22 117 36 L 117 53 C 92 62 36 62 11 53 L 11 36 C 11 22 22 11 36 11 Z" fill="url(#kcm72-gloss)"/>
+  <rect x="11" y="11" width="106" height="106" rx="25" ry="25" fill="none" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1.5"/>
+  <path d="M 28 48 C 28 43 32 40 37 40 L 47 40 L 53 32 L 75 32 L 81 40 L 91 40 C 96 40 100 43 100 48 L 100 86 C 100 91 96 95 91 95 L 37 95 C 32 95 28 91 28 86 Z" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="5.2"/><circle cx="64" cy="67" r="15" fill="none" stroke="#FFFFFF" stroke-width="5.5"/>
+</svg>

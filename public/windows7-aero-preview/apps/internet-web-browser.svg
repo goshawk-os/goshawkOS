@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="ieGlobe" cx="38%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#A6F0FF"/>
+      <stop offset="45%" stop-color="#1E9CE6"/>
+      <stop offset="100%" stop-color="#0B4794"/>
+    </radialGradient>
+    <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF49E"/>
+      <stop offset="50%" stop-color="#F7B718"/>
+      <stop offset="100%" stop-color="#B86B00"/>
+    </linearGradient>
+    <filter id="sh" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#08244A" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <g filter="url(#sh)">
+    <circle cx="32" cy="32" r="24" fill="url(#ieGlobe)" stroke="#083A7A" stroke-width="1.5"/>
+    <ellipse cx="32" cy="21" rx="17" ry="9" fill="#FFFFFF" fill-opacity="0.34"/>
+    <!-- Latitude/longitude glass grid -->
+    <ellipse cx="32" cy="32" rx="12" ry="23" fill="none" stroke="#BDF3FF" stroke-opacity="0.48" stroke-width="1.2"/>
+    <line x1="9" y1="32" x2="55" y2="32" stroke="#BDF3FF" stroke-opacity="0.52" stroke-width="1.3"/>
+    <path d="M 13 21 Q 32 25 51 21" fill="none" stroke="#BDF3FF" stroke-opacity="0.42" stroke-width="1.1"/>
+    <path d="M 13 43 Q 32 39 51 43" fill="none" stroke="#BDF3FF" stroke-opacity="0.42" stroke-width="1.1"/>
+    <!-- Signature golden Aero orbital swoosh -->
+    <path d="M 10 44 C 8 36 18 22 35 16 C 48 11.5 57 14 55 21 C 53.5 26 44 36 29 44 C 19 49 11.5 49 10 44 Z" fill="none" stroke="url(#goldRing)" stroke-width="4.2" stroke-linecap="round"/>
+  </g>
+</svg>

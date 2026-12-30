@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="scrn" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#84ECFF"/>
+      <stop offset="52%" stop-color="#1D94E8"/>
+      <stop offset="100%" stop-color="#0C4594"/>
+    </linearGradient>
+    <linearGradient id="stand" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E8EFF5"/>
+      <stop offset="100%" stop-color="#8A9DB0"/>
+    </linearGradient>
+    <filter id="sh" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+  <g filter="url(#sh)">
+    <rect x="7" y="10" width="50" height="34" rx="3.5" fill="#1F2937" stroke="#5D748C" stroke-width="1.5"/>
+    <rect x="10.5" y="13.5" width="43" height="27" rx="1.5" fill="url(#scrn)"/>
+    <path d="M 10.5 13.5 L 53.5 13.5 L 53.5 23 C 40 27 24 27 10.5 23 Z" fill="#FFFFFF" fill-opacity="0.28"/>
+    <rect x="27" y="44" width="10" height="6" fill="url(#stand)" stroke="#657A8F" stroke-width="1"/>
+    <path d="M 20 50 L 44 50 L 47 54 L 17 54 Z" fill="url(#stand)" stroke="#5A7085" stroke-width="1.2"/>
+  </g>
+</svg>

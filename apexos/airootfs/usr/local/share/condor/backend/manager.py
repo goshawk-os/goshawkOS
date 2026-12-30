@@ -2891,7 +2891,7 @@ class CondorManager:
     def _is_goshawk_component_present(component_id: str) -> bool:
         checks = {
             "goshawk-os": [Path("/usr/local/bin/goshawk-update"), Path("/usr/local/share/condor")],
-            "mockingbird": [Path("/usr/local/lib/mockingbird/vm_engine.py"), Path.home() / ".local/lib/mockingbird/vm_engine.py"],
+            "mockingbird": [Path("/usr/local/lib/mockingbird/mockingbird_app.py"), Path.home() / ".local/lib/mockingbird/mockingbird_app.py"],
             "condor": [Path("/usr/local/share/condor/backend/manager.py")],
             "raven": [Path("/usr/local/bin/raven"), Path("/usr/local/lib/raven")],
             "goshawk-winexec": [Path("/usr/local/bin/goshawk-winexec"), Path("/usr/local/lib/goshawk-winexec/winexec.py")],
@@ -2915,7 +2915,7 @@ class CondorManager:
             joined = "\n".join(names)
             if "update-goshawk.sh" in joined or any(n.startswith("goshawk-update-pack/") for n in names):
                 return ("goshawk-os", "Goshawk OS Desktop & Apps Pack")
-            if "install-mockingbird.sh" in joined or "mockingbird/vm_engine.py" in joined:
+            if "install-mockingbird.sh" in joined or "mockingbird/lib/mockingbird_app.py" in joined:
                 return ("mockingbird", "Mockingbird VM Studio")
             if "condor/backend/manager.py" in joined or "bin/condor-helper" in joined:
                 return ("condor", "Condor Software Center")

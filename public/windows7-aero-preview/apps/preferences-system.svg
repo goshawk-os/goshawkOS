@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="cpFrame" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E5F3FF"/>
+      <stop offset="50%" stop-color="#9ACDF4"/>
+      <stop offset="100%" stop-color="#3C8CD2"/>
+    </linearGradient>
+    <linearGradient id="cpGear" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#C8D7E5"/>
+      <stop offset="100%" stop-color="#6F869E"/>
+    </linearGradient>
+    <filter id="sh" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+  <g filter="url(#sh)">
+    <rect x="6" y="10" width="46" height="36" rx="5" fill="url(#cpFrame)" stroke="#1D5C96" stroke-width="1.5"/>
+    <rect x="10" y="18" width="38" height="24" rx="2" fill="#FFFFFF" stroke="#6FA5D6" stroke-width="1"/>
+    <!-- Mini slider bars inside Control Panel window -->
+    <rect x="14" y="23" width="20" height="3.5" rx="1.7" fill="#D5E7F7"/>
+    <circle cx="24" cy="24.8" r="3" fill="#2185D5" stroke="#FFFFFF" stroke-width="1"/>
+    <rect x="14" y="32" width="20" height="3.5" rx="1.7" fill="#D5E7F7"/>
+    <circle cx="19" cy="33.8" r="3" fill="#32B24A" stroke="#FFFFFF" stroke-width="1"/>
+    <!-- Glossy steel gear overlapping bottom-right -->
+    <g transform="translate(44,44)">
+      <circle cx="0" cy="0" r="11" fill="url(#cpGear)" stroke="#486078" stroke-width="1.4"/>
+      <circle cx="0" cy="0" r="4.5" fill="#2282D2" stroke="#FFFFFF" stroke-width="1.2"/>
+      <path d="M -2 -14 L 2 -14 L 3 -10 L -3 -10 Z M -2 14 L 2 14 L 3 10 L -3 10 Z M -14 -2 L -14 2 L -10 3 L -10 -3 Z M 14 -2 L 14 2 L 10 3 L 10 -3 Z" fill="url(#cpGear)" stroke="#486078" stroke-width="0.9"/>
+    </g>
+  </g>
+</svg>

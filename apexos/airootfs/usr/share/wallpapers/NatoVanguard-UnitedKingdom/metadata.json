@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-UnitedKingdom",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — United Kingdom (British MTP Multi-Terrain)"
+  }
+}

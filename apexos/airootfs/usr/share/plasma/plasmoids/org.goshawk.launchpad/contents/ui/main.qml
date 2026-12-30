@@ -120,10 +120,21 @@ PlasmoidItem {
             var desc = String(modelObj.data(idx, Qt.UserRole + 1) || "");
             var rawFavId = String(modelObj.data(idx, Qt.UserRole + 3) || "");
             var desktopId = rawFavId.split("/").pop().split(":").pop();
-            var dedupKey = (desktopId || name).toLowerCase();
+            var lowerId = desktopId.toLowerCase();
+            var canonicalId = lowerId;
+            if (lowerId === "dolphin.desktop" || lowerId === "org.kde.dolphin.desktop") {
+                canonicalId = "org.kde.dolphin.desktop";
+            } else if (lowerId === "systemsettings.desktop" || lowerId === "kdesystemsettings.desktop" || lowerId === "org.kde.systemsettings.desktop") {
+                canonicalId = "systemsettings.desktop";
+            } else if (lowerId === "discover.desktop" || lowerId === "plasmadiscover.desktop" || lowerId.indexOf("org.kde.discover") === 0) {
+                canonicalId = "org.kde.discover.desktop";
+            }
+            var idKey = canonicalId ? ("id:" + canonicalId) : "";
+            var nameKey = "name:" + name.toLowerCase();
 
-            if (!seenIds[dedupKey]) {
-                seenIds[dedupKey] = true;
+            if ((!idKey || !seenIds[idKey]) && !seenIds[nameKey]) {
+                if (idKey) seenIds[idKey] = true;
+                seenIds[nameKey] = true;
                 collected.push({
                     appName: name,
                     appIcon: icon,

@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Slovakia",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Slovakia (vz. 2007 Digital Forest)"
+  }
+}

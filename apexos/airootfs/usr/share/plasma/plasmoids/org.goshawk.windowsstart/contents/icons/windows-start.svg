@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="winBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141C2F"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="winRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF6336"/>
+      <stop offset="100%" stop-color="#E53E16"/>
+    </linearGradient>
+    <linearGradient id="winGreen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#96D600"/>
+      <stop offset="100%" stop-color="#6AA800"/>
+    </linearGradient>
+    <linearGradient id="winBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1AB8FF"/>
+      <stop offset="100%" stop-color="#0086D4"/>
+    </linearGradient>
+    <linearGradient id="winYellow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFCC1A"/>
+      <stop offset="100%" stop-color="#F29F00"/>
+    </linearGradient>
+    <linearGradient id="winRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.24"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="5.5" width="56" height="56" rx="13" ry="13" fill="#000000" fill-opacity="0.24"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" ry="13" fill="url(#winBg)"/>
+  <rect x="14" y="14" width="16.5" height="16.5" rx="2.6" fill="url(#winRed)"/>
+  <rect x="33.5" y="14" width="16.5" height="16.5" rx="2.6" fill="url(#winGreen)"/>
+  <rect x="14" y="33.5" width="16.5" height="16.5" rx="2.6" fill="url(#winBlue)"/>
+  <rect x="33.5" y="33.5" width="16.5" height="16.5" rx="2.6" fill="url(#winYellow)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" ry="12.5" fill="none" stroke="url(#winRim)" stroke-width="1"/>
+</svg>

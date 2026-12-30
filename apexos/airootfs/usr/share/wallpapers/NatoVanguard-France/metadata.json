@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-France",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — France (French CCE Woodland)"
+  }
+}

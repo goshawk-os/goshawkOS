@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="natoBlueBg" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#0B5CA8"/>
+      <stop offset="52%" stop-color="#004990"/>
+      <stop offset="100%" stop-color="#002D5E"/>
+    </linearGradient>
+    <linearGradient id="natoRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6E098"/>
+      <stop offset="50%" stop-color="#D4A843"/>
+      <stop offset="100%" stop-color="#8B6A1F"/>
+    </linearGradient>
+  </defs>
+  <!-- Tactical NATO Blue Disc with Brass Border -->
+  <circle cx="32" cy="32" r="29.5" fill="url(#natoBlueBg)" stroke="url(#natoRim)" stroke-width="2.2"/>
+  <circle cx="32" cy="32" r="26.2" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="0.9"/>
+
+  <!-- Official-style NATO / OTAN Compass Rose -->
+  <circle cx="32" cy="32" r="14.5" fill="none" stroke="#FFFFFF" stroke-width="2.0"/>
+
+  <!-- Four cardinal coordinate rays -->
+  <line x1="32" y1="6.5" x2="32" y2="12.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="square"/>
+  <line x1="32" y1="51.5" x2="32" y2="57.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="square"/>
+  <line x1="6.5" y1="32" x2="12.5" y2="32" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="square"/>
+  <line x1="51.5" y1="32" x2="57.5" y2="32" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="square"/>
+
+  <!-- 4-pointed faceted compass star -->
+  <polygon points="32,12 36.6,27.4 32,32" fill="#FFFFFF"/>
+  <polygon points="32,12 27.4,27.4 32,32" fill="#BFD9F5"/>
+  <polygon points="32,52 27.4,36.6 32,32" fill="#FFFFFF"/>
+  <polygon points="32,52 36.6,36.6 32,32" fill="#BFD9F5"/>
+  <polygon points="52,32 36.6,36.6 32,32" fill="#FFFFFF"/>
+  <polygon points="52,32 36.6,27.4 32,32" fill="#BFD9F5"/>
+  <polygon points="12,32 27.4,27.4 32,32" fill="#FFFFFF"/>
+  <polygon points="12,32 27.4,36.6 32,32" fill="#BFD9F5"/>
+  <polygon points="32,12 36.6,27.4 52,32 36.6,36.6 32,52 27.4,36.6 12,32 27.4,27.4" fill="none" stroke="#FFFFFF" stroke-width="0.9" stroke-linejoin="miter"/>
+</svg>

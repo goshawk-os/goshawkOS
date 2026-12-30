@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Sweden",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Sweden (Swedish M90 Splinter Camo)"
+  }
+}

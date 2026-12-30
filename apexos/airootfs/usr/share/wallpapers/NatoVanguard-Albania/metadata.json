@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Albania",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Albania (Albanian Woodland Digital)"
+  }
+}

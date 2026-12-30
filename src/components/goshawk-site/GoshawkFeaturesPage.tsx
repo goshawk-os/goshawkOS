@@ -31,10 +31,10 @@ const SUITE_APPS = [
     icon: Globe,
     accent: 'text-sky-300 bg-sky-500/15 border-sky-500/25',
     summary:
-      'Hardened, zero-telemetry Chromium browser with built-in native C++ tracker blocking, URL tracking stripper, and clean single-icon dock grouping.',
+      'Hardened, zero-telemetry web browser with built-in native C++ tracker blocking, URL tracking stripper, and clean single-icon dock grouping.',
     highlights: [
       '166 native tracker rules & 35 URL tracking parameters stripped',
-      'Underlying Chromium hidden cleanly so every web launch opens Aegis',
+      'Full Aegis UI branding & single-icon dock grouping across desktops',
       'Theme-matched icons across Goshawk, Coast & Prism',
     ],
   },
@@ -79,15 +79,15 @@ const SUITE_APPS = [
   },
   {
     name: 'Mockingbird VM Studio',
-    tag: 'Windows 11 Coherence',
+    tag: 'KVM/QEMU & Coherence',
     icon: Monitor,
     accent: 'text-blue-300 bg-blue-500/15 border-blue-500/25',
     summary:
-      'For Adobe Creative Cloud, Microsoft 365 desktop, or strict Windows-only drivers, run real Windows 11 inside hardware-accelerated KVM/QEMU with FreeRDP Coherence mode.',
+      'Hardware-accelerated KVM/QEMU virtual machine studio for Windows 11 & Linux guests with TPM 2.0, SPICE display, Coherence mode, qcow2 snapshots, and a native Windows Start widget.',
     highlights: [
-      'Native Windows Start Menu widget on your Goshawk dock',
-      'One-click Full Desktop ↔ Coherence swapping on the same session',
-      'Shared folders, clipboard sync & right-click "Open in Mockingbird"',
+      'One-click Windows 11 UEFI + TPM 2.0 & Linux VM setup wizard',
+      'Fast SPICE remote-viewer display, Coherence mode & clipboard sync',
+      'Instant qcow2 snapshots and native KDE Plasma Windows Start Menu widget',
     ],
   },
   {
@@ -249,11 +249,11 @@ export const GoshawkFeaturesPage: React.FC<GoshawkFeaturesPageProps> = ({ onNavi
             </p>
           </div>
           <div className="space-y-2.5 pt-4">
-            <h3 className="text-base font-bold text-white">03. Mockingbird Windows 11 VM</h3>
+            <h3 className="text-base font-bold text-white">03. Mockingbird VM Studio</h3>
             <p className="text-sm text-slate-400 leading-relaxed">
-              For Adobe Creative Cloud, Microsoft 365 desktop, or hardware-locked tools that cannot
-              run in Wine, launch real Windows 11 windows right on your Linux desktop via KVM +
-              FreeRDP Coherence and the native Windows Start Menu dock widget.
+              For Adobe Creative Cloud, Microsoft 365 desktop, or hardware-locked tools, Mockingbird
+              runs full Windows 11 or Linux KVM virtual machines with TPM 2.0, SPICE display,
+              Coherence mode, instant snapshots, and a native KDE Plasma Windows Start Menu widget.
             </p>
           </div>
         </div>

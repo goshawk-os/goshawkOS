@@ -5,6 +5,7 @@ import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 import { generateAndPackPrismIcons } from './generate-prism-icons.ts';
+import { CURSOR_THEME_NAME, generateAndPackPrismCursors } from './generate-prism-cursors.ts';
 import {
   buildGtkPrismCss,
   buildKonsoleColorScheme,
@@ -1876,7 +1877,8 @@ blurEnabled=true
 contrastEnabled=true
 
 [kcminputrc][Mouse]
-cursorTheme=breeze_cursors
+cursorTheme=${CURSOR_THEME_NAME}
+cursorSize=24
 
 [ksplashrc][KSplash]
 Theme=${THEME_ID}
@@ -2571,6 +2573,24 @@ apply_user_settings() {
     fi
   done
   [[ -n "\${KWRITE}" ]] && "\${run_as[@]}" "\${KWRITE}" --file kdeglobals --group Icons --key Theme "${ICON_THEME_NAME}" || true
+  local eff_cursor_home="\${target_home:-\$HOME}"
+  for def_dir in "\${eff_cursor_home}/.icons/default" "\${eff_cursor_home}/.local/share/icons/default"; do
+    if [[ -f "\${def_dir}/index.theme" ]] && grep -q "${CURSOR_THEME_NAME}" "\${def_dir}/index.theme" 2>/dev/null; then
+      rm -rf "\${def_dir}"
+    fi
+  done
+  if [[ "\${SYSTEM_MODE}" -eq 1 || "\${EUID}" -eq 0 ]]; then
+    rm -rf "\${eff_cursor_home}/.icons/${CURSOR_THEME_NAME}" "\${eff_cursor_home}/.local/share/icons/${CURSOR_THEME_NAME}"
+  fi
+  if command -v plasma-apply-cursortheme >/dev/null 2>&1; then
+    "\${run_as[@]}" plasma-apply-cursortheme breeze_cursors >/dev/null 2>&1 || true
+    "\${run_as[@]}" plasma-apply-cursortheme "${CURSOR_THEME_NAME}" --size 24 >/dev/null 2>&1 || \
+      "\${run_as[@]}" plasma-apply-cursortheme "${CURSOR_THEME_NAME}" >/dev/null 2>&1 || true
+  fi
+  if [[ -n "\${KWRITE}" ]]; then
+    "\${run_as[@]}" "\${KWRITE}" --file kcminputrc --group Mouse --key cursorTheme "${CURSOR_THEME_NAME}" || true
+    "\${run_as[@]}" "\${KWRITE}" --file kcminputrc --group Mouse --key cursorSize 24 || true
+  fi
   if [[ -n "\${wp_path}" ]] && command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
     "\${run_as[@]}" plasma-apply-wallpaperimage "\${wp_path}" >/dev/null 2>&1 || true
   fi
@@ -2665,10 +2685,14 @@ if [[ "\${SYSTEM_MODE}" -eq 1 || "\${EUID}" -eq 0 ]]; then
   \${SUDO} mkdir -p /usr/share/icons /usr/share/color-schemes /usr/share/Kvantum /usr/share/aurorae/themes \
     /usr/share/plasma/desktoptheme /usr/share/plasma/look-and-feel /usr/share/plasma/plasmoids /usr/share/wallpapers /usr/share/sddm/themes /usr/local/bin /etc/sddm.conf.d
 
-  \${SUDO} rm -rf "/usr/share/icons/${ICON_THEME_NAME}" "/usr/share/Kvantum/${THEME_NAME}" "/usr/share/aurorae/themes/${THEME_NAME}" \
+  \${SUDO} rm -rf "/usr/share/icons/${ICON_THEME_NAME}" "/usr/share/icons/${CURSOR_THEME_NAME}" "/usr/share/Kvantum/${THEME_NAME}" "/usr/share/aurorae/themes/${THEME_NAME}" \
     "/usr/share/plasma/desktoptheme/${THEME_NAME}" "/usr/share/plasma/look-and-feel/${THEME_ID}" "/usr/share/wallpapers/${THEME_NAME}" "/usr/share/sddm/themes/${THEME_NAME}"
 
   \${SUDO} cp -a "\${SCRIPT_DIR}/icons/${ICON_THEME_NAME}" "/usr/share/icons/${ICON_THEME_NAME}"
+  if [[ -d "\${SCRIPT_DIR}/icons/${CURSOR_THEME_NAME}" ]]; then
+    \${SUDO} cp -a "\${SCRIPT_DIR}/icons/${CURSOR_THEME_NAME}" "/usr/share/icons/${CURSOR_THEME_NAME}"
+    printf '[Theme]\nCursorTheme=${CURSOR_THEME_NAME}\nCursorSize=24\n' | \${SUDO} tee /etc/sddm.conf.d/20-goshawk-prism-cursor.conf >/dev/null
+  fi
   \${SUDO} cp -a "\${SCRIPT_DIR}/color-schemes/${THEME_NAME}.colors" "/usr/share/color-schemes/${THEME_NAME}.colors"
   \${SUDO} cp -a "\${SCRIPT_DIR}/Kvantum/${THEME_NAME}" "/usr/share/Kvantum/${THEME_NAME}"
   \${SUDO} cp -a "\${SCRIPT_DIR}/aurorae/themes/${THEME_NAME}" "/usr/share/aurorae/themes/${THEME_NAME}"
@@ -2753,10 +2777,16 @@ echo "==> Installing Goshawk Prism Global Theme into \${DATA_DIR}..."
 mkdir -p "\${DATA_DIR}/icons" "\${DATA_DIR}/color-schemes" "\${CFG_DIR}/Kvantum" "\${DATA_DIR}/aurorae/themes" \
   "\${DATA_DIR}/plasma/desktoptheme" "\${DATA_DIR}/plasma/look-and-feel" "\${DATA_DIR}/plasma/plasmoids" "\${DATA_DIR}/wallpapers" "\${BIN_DIR}"
 
-rm -rf "\${DATA_DIR}/icons/${ICON_THEME_NAME}" "\${CFG_DIR}/Kvantum/${THEME_NAME}" "\${DATA_DIR}/aurorae/themes/${THEME_NAME}" \
+rm -rf "\${DATA_DIR}/icons/${ICON_THEME_NAME}" "\${DATA_DIR}/icons/${CURSOR_THEME_NAME}" "\${CFG_DIR}/Kvantum/${THEME_NAME}" "\${DATA_DIR}/aurorae/themes/${THEME_NAME}" \
   "\${DATA_DIR}/plasma/desktoptheme/${THEME_NAME}" "\${DATA_DIR}/plasma/look-and-feel/${THEME_ID}" "\${DATA_DIR}/wallpapers/${THEME_NAME}"
 
 cp -a "\${SCRIPT_DIR}/icons/${ICON_THEME_NAME}" "\${DATA_DIR}/icons/${ICON_THEME_NAME}"
+if [[ -d "\${SCRIPT_DIR}/icons/${CURSOR_THEME_NAME}" ]]; then
+  cp -a "\${SCRIPT_DIR}/icons/${CURSOR_THEME_NAME}" "\${DATA_DIR}/icons/${CURSOR_THEME_NAME}"
+  mkdir -p "\${HOME}/.icons"
+  rm -rf "\${HOME}/.icons/${CURSOR_THEME_NAME}"
+  ln -s "\${DATA_DIR}/icons/${CURSOR_THEME_NAME}" "\${HOME}/.icons/${CURSOR_THEME_NAME}"
+fi
 cp -a "\${SCRIPT_DIR}/color-schemes/${THEME_NAME}.colors" "\${DATA_DIR}/color-schemes/${THEME_NAME}.colors"
 cp -a "\${SCRIPT_DIR}/Kvantum/${THEME_NAME}" "\${CFG_DIR}/Kvantum/${THEME_NAME}"
 cp -a "\${SCRIPT_DIR}/aurorae/themes/${THEME_NAME}" "\${DATA_DIR}/aurorae/themes/${THEME_NAME}"
@@ -2787,8 +2817,9 @@ echo "Tip: Run 'kquitapp6 plasmashell && kstart plasmashell' (or log out & back 
 }
 
 export async function generateAndPackPrismTheme(rootDir = process.cwd()): Promise<void> {
-  // First generate/update the full Goshawk-Prism icon theme (apps, folders, devices, mimetypes, system tray)
+  // First generate/update the full Goshawk-Prism icon theme & neon pointers cursor theme
   const iconRes = generateAndPackPrismIcons(rootDir);
+  const cursorRes = await generateAndPackPrismCursors(rootDir);
   const usrShare = path.resolve(rootDir, 'apexos', 'airootfs', 'usr', 'share');
 
   // 1. Color Scheme
@@ -3134,6 +3165,7 @@ type=image
       fs.mkdirSync(path.join(pkgRoot, sub), { recursive: true });
     }
     execFileSync('cp', ['-a', iconRes.themeDir, path.join(pkgRoot, 'icons', ICON_THEME_NAME)], { stdio: 'pipe' });
+    execFileSync('cp', ['-a', cursorRes.themeDir, path.join(pkgRoot, 'icons', CURSOR_THEME_NAME)], { stdio: 'pipe' });
     fs.copyFileSync(path.join(colorDir, `${THEME_NAME}.colors`), path.join(pkgRoot, 'color-schemes', `${THEME_NAME}.colors`));
     execFileSync('cp', ['-a', kvDir, path.join(pkgRoot, 'Kvantum', THEME_NAME)], { stdio: 'pipe' });
     execFileSync('cp', ['-a', auDir, path.join(pkgRoot, 'aurorae', 'themes', THEME_NAME)], { stdio: 'pipe' });

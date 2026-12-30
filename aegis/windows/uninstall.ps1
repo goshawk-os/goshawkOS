@@ -67,7 +67,7 @@ if (Test-Path -LiteralPath $regPolicy) {
         }
     } catch {}
 }
-Write-Host "  [OK] Cleaned Aegis Chromium policies" -ForegroundColor Green
+Write-Host "  [OK] Cleaned Aegis zero-telemetry policies" -ForegroundColor Green
 
 # 5. Remove bin directory from User PATH
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')

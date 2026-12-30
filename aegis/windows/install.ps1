@@ -1,6 +1,6 @@
 # ==============================================================================
 # Aegis Browser for Windows 10 / 11 (x64) - Automated Installer
-# Zero-Telemetry, Hardened Chromium with Native MV3 Shield & Neon Obsidian Theme
+# Zero-Telemetry Private Web Browser with Native MV3 Shield & Neon Obsidian Theme
 # ==============================================================================
 param(
     [switch]$NoLaunch,
@@ -8,7 +8,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$AegisVersion = '2.1.1'
+$AegisVersion = '2.2.0'
 $SourceDir    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $InstallDir   = Join-Path $env:LOCALAPPDATA 'AegisBrowser'
 $BinDir       = Join-Path $InstallDir 'bin'
@@ -69,8 +69,8 @@ function Find-AnyChromiumFallback {
 }
 
 function Install-UngoogledChromium {
-    # Method 1 (Preferred): Self-contained portable Ungoogled Chromium x64 in %LOCALAPPDATA%\AegisBrowser\engine\
-    Write-Host "    Downloading dedicated Ungoogled Chromium (Windows x64)..." -ForegroundColor Gray
+    # Method 1 (Preferred): Self-contained portable Aegis Web Engine x64 in %LOCALAPPDATA%\AegisBrowser\engine\
+    Write-Host "    Downloading dedicated Aegis Web Engine (Windows x64)..." -ForegroundColor Gray
     try {
         $apiUrl = 'https://api.github.com/repos/ungoogled-software/ungoogled-chromium-windows/releases/latest'
         $headers = @{ 'User-Agent' = "AegisBrowser-Installer/$AegisVersion" }
@@ -80,13 +80,13 @@ function Install-UngoogledChromium {
         } | Select-Object -First 1
 
         if ($asset) {
-            $tmpZip = Join-Path $env:TEMP ("aegis-ungoogled-chromium-" + [guid]::NewGuid().ToString('N') + ".zip")
-            $tmpExtract = Join-Path $env:TEMP ("aegis-ungoogled-extract-" + [guid]::NewGuid().ToString('N'))
+            $tmpZip = Join-Path $env:TEMP ("aegis-engine-" + [guid]::NewGuid().ToString('N') + ".zip")
+            $tmpExtract = Join-Path $env:TEMP ("aegis-engine-extract-" + [guid]::NewGuid().ToString('N'))
             try {
-                Write-Host "    Fetching $($asset.name) ($([math]::Round($asset.size / 1MB, 1)) MB)..." -ForegroundColor Gray
+                Write-Host "    Fetching engine archive ($([math]::Round($asset.size / 1MB, 1)) MB)..." -ForegroundColor Gray
                 Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $tmpZip -Headers $headers -UseBasicParsing
 
-                Write-Host "    Extracting engine into $EngineDir..." -ForegroundColor Gray
+                Write-Host "    Extracting Aegis engine into $EngineDir..." -ForegroundColor Gray
                 Expand-Archive -Path $tmpZip -DestinationPath $tmpExtract -Force
 
                 $chromeExe = Get-ChildItem -Path $tmpExtract -Filter 'chrome.exe' -Recurse | Select-Object -First 1
@@ -98,7 +98,7 @@ function Install-UngoogledChromium {
                     Copy-Item -Path (Join-Path $chromeExe.DirectoryName '*') -Destination $EngineDir -Recurse -Force
 
                     $installedExe = Join-Path $EngineDir 'chrome.exe'
-                    Write-Ok "Dedicated Ungoogled Chromium installed to $installedExe"
+                    Write-Ok "Dedicated Aegis Web Engine installed to $installedExe"
                     return $installedExe
                 }
             } finally {
@@ -107,26 +107,26 @@ function Install-UngoogledChromium {
             }
         }
     } catch {
-        Write-Warn "Direct GitHub download skipped ($($_.Exception.Message)); trying winget..."
+        Write-Warn "Direct engine download skipped ($($_.Exception.Message)); trying winget..."
     }
 
     # Method 2: Windows Package Manager (winget)
     $winget = Get-Command winget -ErrorAction SilentlyContinue
     if ($winget) {
-        Write-Host "    Installing Ungoogled Chromium via winget..." -ForegroundColor Gray
+        Write-Host "    Installing Aegis Web Engine via winget..." -ForegroundColor Gray
         $proc = Start-Process -FilePath $winget.Source `
             -ArgumentList 'install', '--id', 'eloston.ungoogled-chromium', '--exact', '--source', 'winget', '--accept-package-agreements', '--accept-source-agreements', '--silent' `
             -Wait -PassThru -NoNewWindow
         if ($proc.ExitCode -eq 0 -or $proc.ExitCode -eq -1978335189) {
             $found = Find-PreferredChromium
             if ($found) {
-                Write-Ok "Ungoogled Chromium installed via winget ($found)"
+                Write-Ok "Aegis Web Engine installed via winget ($found)"
                 return $found
             }
         }
     }
 
-    throw "Could not download Ungoogled Chromium via GitHub Releases or winget."
+    throw "Could not download Aegis Web Engine via GitHub Releases or winget."
 }
 
 function Apply-ChromiumPolicyRegistry {
@@ -162,7 +162,7 @@ Write-Step "Installing Aegis Browser runtime to $InstallDir"
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 New-Item -ItemType Directory -Path $BinDir -Force | Out-Null
 
-foreach ($file in @('aegis-launcher.ps1', 'aegis-taskbar.ps1', 'Aegis.vbs', 'uninstall.ps1', 'Uninstall-Aegis.bat', 'README-Windows.txt')) {
+foreach ($file in @('aegis-launcher.ps1', 'aegis-taskbar.ps1', 'aegis-rebrand-locales.ps1', 'Aegis.vbs', 'uninstall.ps1', 'Uninstall-Aegis.bat', 'README-Windows.txt')) {
     $src = Join-Path $SourceDir $file
     if (Test-Path -LiteralPath $src) {
         Copy-Item -LiteralPath $src -Destination (Join-Path $InstallDir $file) -Force
@@ -186,35 +186,58 @@ foreach ($dir in @('assets', 'extensions', 'policies')) {
 }
 Write-Ok "Aegis launcher, MV3 Shield, Neon Obsidian theme, and icon installed"
 
-# 2. Ensure Chromium engine is present
-Write-Step "Checking Chromium engine (Ungoogled Chromium preferred)"
+# 2. Ensure Aegis web engine is present
+Write-Step "Checking Aegis Web Engine"
 $engineBin = Find-PreferredChromium
 if ($engineBin) {
-    Write-Ok "Using existing Chromium engine: $engineBin"
+    Write-Ok "Using existing Aegis Web Engine: $engineBin"
 } elseif (-not $SkipEngineInstall) {
     try {
         $engineBin = Install-UngoogledChromium
     } catch {
-        Write-Warn "Automatic Ungoogled Chromium download failed: $($_.Exception.Message)"
+        Write-Warn "Automatic Aegis Web Engine download failed: $($_.Exception.Message)"
         $fallback = Find-AnyChromiumFallback
         if ($fallback) {
             $engineBin = $fallback
-            Write-Warn "Falling back to installed Chrome engine with Aegis zero-telemetry isolation: $engineBin"
+            Write-Warn "Falling back to system web engine with Aegis zero-telemetry isolation: $engineBin"
         } else {
             Write-Host ""
-            Write-Host "ERROR: No Chromium engine could be installed automatically." -ForegroundColor Red
-            Write-Host "Please connect to the internet and re-run Install-Aegis.bat, or install Ungoogled Chromium manually." -ForegroundColor Yellow
+            Write-Host "ERROR: No Aegis Web Engine could be installed automatically." -ForegroundColor Red
+            Write-Host "Please connect to the internet and re-run Install-Aegis.bat." -ForegroundColor Yellow
             exit 1
         }
     }
 } else {
     $engineBin = Find-AnyChromiumFallback
     if ($engineBin) {
-        Write-Ok "Using existing Chromium engine: $engineBin"
+        Write-Ok "Using existing Aegis Web Engine: $engineBin"
     }
 }
 
-# 3. Apply Zero-Telemetry Chromium Policies & Aegis Home/New-Tab Page in HKCU (no Admin UAC required)
+# 2b. Rebrand in-browser UI locale packs so window titles, menus, Settings, and prompts show Aegis
+if ($engineBin) {
+    $rebrandScript = Join-Path $InstallDir 'aegis-rebrand-locales.ps1'
+    $engineRoot = Split-Path -Parent $engineBin
+    $localeCandidates = @(
+        (Join-Path $engineRoot 'locales')
+    )
+    Get-ChildItem -LiteralPath $engineRoot -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+        $subLoc = Join-Path $_.FullName 'locales'
+        if (Test-Path -LiteralPath $subLoc) { $localeCandidates += $subLoc }
+    }
+    if (Test-Path -LiteralPath $rebrandScript) {
+        Write-Step "Applying Aegis Browser UI branding to engine locales"
+        foreach ($locDir in ($localeCandidates | Select-Object -Unique)) {
+            if (Test-Path -LiteralPath $locDir) {
+                try {
+                    & $rebrandScript -LocalesDir $locDir
+                } catch {}
+            }
+        }
+    }
+}
+
+# 3. Apply Zero-Telemetry Policies & Aegis Home/New-Tab Page in HKCU (no Admin UAC required)
 Write-Step "Enforcing Zero-Telemetry Policies & Aegis Neon Home Page"
 $policyJson = Join-Path $InstallDir 'policies\aegis-zero-telemetry.json'
 $homeHtmlPath = Join-Path $InstallDir 'extensions\aegis-shield\newtab.html'
@@ -236,7 +259,7 @@ function Apply-AegisHomePagePolicies {
 
 Apply-ChromiumPolicyRegistry -PolicyFile $policyJson -RegRoot 'HKCU:\Software\Policies\Chromium'
 Apply-AegisHomePagePolicies -RegRoot 'HKCU:\Software\Policies\Chromium' -Url $homeUrl
-Write-Ok "Applied zero-telemetry policies & Aegis Home/New-Tab page to HKCU\Software\Policies\Chromium"
+Write-Ok "Applied Aegis zero-telemetry policies & Neon Home/New-Tab page"
 
 # Mirror to HKLM only if already running elevated
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
@@ -246,7 +269,7 @@ if ($isAdmin) {
     try {
         Apply-ChromiumPolicyRegistry -PolicyFile $policyJson -RegRoot 'HKLM:\Software\Policies\Chromium'
         Apply-AegisHomePagePolicies -RegRoot 'HKLM:\Software\Policies\Chromium' -Url $homeUrl
-        Write-Ok "Also mirrored zero-telemetry policies to HKLM\Software\Policies\Chromium"
+        Write-Ok "Also mirrored Aegis zero-telemetry policies machine-wide"
     } catch {}
 }
 
@@ -281,7 +304,7 @@ New-Item -Path "$smiRoot\shell\open\command" -Force | Out-Null
 
 Set-ItemProperty -Path $smiRoot -Name '(default)' -Value 'Aegis Browser'
 Set-ItemProperty -Path "$smiRoot\Capabilities" -Name 'ApplicationName' -Value 'Aegis Browser'
-Set-ItemProperty -Path "$smiRoot\Capabilities" -Name 'ApplicationDescription' -Value 'Zero-Telemetry, Privacy-Hardened Chromium Browser with Native MV3 Shield'
+Set-ItemProperty -Path "$smiRoot\Capabilities" -Name 'ApplicationDescription' -Value 'Zero-Telemetry, Privacy-Hardened Web Browser with Native MV3 Shield'
 Set-ItemProperty -Path "$smiRoot\Capabilities" -Name 'ApplicationIcon' -Value "$iconPath,0"
 Set-ItemProperty -Path "$smiRoot\Capabilities\Startmenu" -Name 'StartMenuInternet' -Value 'AegisBrowser'
 
@@ -343,7 +366,7 @@ function New-AegisShortcut {
 New-AegisShortcut `
     -ShortcutPath (Join-Path $startMenuDir 'Aegis Browser.lnk') `
     -Arguments "//B //NoLogo `"$vbsPath`"" `
-    -Description 'Aegis Browser — Zero-Telemetry Hardened Chromium'
+    -Description 'Aegis Browser — Zero-Telemetry Private Web Browser'
 
 New-AegisShortcut `
     -ShortcutPath (Join-Path $startMenuDir 'Aegis Browser (Private).lnk') `
@@ -354,7 +377,7 @@ if (Test-Path -LiteralPath $desktopDir) {
     New-AegisShortcut `
         -ShortcutPath (Join-Path $desktopDir 'Aegis Browser.lnk') `
         -Arguments "//B //NoLogo `"$vbsPath`"" `
-        -Description 'Aegis Browser — Zero-Telemetry Hardened Chromium'
+        -Description 'Aegis Browser — Zero-Telemetry Private Web Browser'
 }
 Write-Ok "Created Desktop and Start Menu shortcuts with native Aegis icon & Taskbar AppUserModelID"
 

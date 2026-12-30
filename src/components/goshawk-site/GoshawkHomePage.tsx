@@ -72,7 +72,7 @@ export const GoshawkHomePage: React.FC<GoshawkHomePageProps> = ({ releaseInfo, o
                 <code className="font-mono text-sky-300">.exe</code> and{' '}
                 <code className="font-mono text-sky-300">.msi</code> installers directly into All
                 Apps, or run full Windows 11 apps seamlessly beside Linux windows with Mockingbird
-                Coherence.
+                VM Studio.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -170,7 +170,7 @@ export const GoshawkHomePage: React.FC<GoshawkHomePageProps> = ({ releaseInfo, o
                 3 Layers
               </div>
               <div className="text-[13px] text-slate-400 mt-0.5">
-                Condor Windows Store, Seamless .exe Runner &amp; Mockingbird VM
+                Condor Windows Store, Double-Click .exe &amp; Mockingbird VM Studio
               </div>
             </div>
             <div>
@@ -196,7 +196,7 @@ export const GoshawkHomePage: React.FC<GoshawkHomePageProps> = ({ releaseInfo, o
             {[
               { id: 'store' as WinCompatLayerId, label: '01. Condor Windows App Store' },
               { id: 'runner' as WinCompatLayerId, label: '02. Double-Click .exe & .msi' },
-              { id: 'mockingbird' as WinCompatLayerId, label: '03. Mockingbird Windows 11 VM' },
+              { id: 'mockingbird' as WinCompatLayerId, label: '03. Mockingbird VM Studio' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -397,35 +397,34 @@ export const GoshawkHomePage: React.FC<GoshawkHomePageProps> = ({ releaseInfo, o
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
               <div className="lg:col-span-7 rounded-2xl border border-white/[0.09] bg-[#0F141E] p-7 space-y-5">
                 <p className="text-[12px] font-medium text-sky-400">
-                  Layer 03 · Hardware-Accelerated KVM/QEMU + FreeRDP Coherence
+                  Layer 03 · Hardware-Accelerated KVM/QEMU + SPICE &amp; Coherence Mode
                 </p>
                 <h3 className="text-[22px] font-bold text-white tracking-tight [text-wrap:balance]">
-                  When an app truly needs real Windows 11, Mockingbird runs it seamlessly on your Linux desktop
+                  Mockingbird VM Studio — full Windows 11 &amp; Linux VMs with Coherence Mode
                 </h3>
                 <p className="text-[14px] text-slate-300 leading-relaxed">
-                  Some heavy proprietary suites—like Adobe Creative Cloud, Microsoft 365 desktop, or
-                  specialized tax and hardware utilities—refuse to run under Wine on any Linux
-                  distro. Mockingbird bridges that final gap with a hardware-accelerated Windows 11
-                  VM whose individual app windows float directly on your KDE Plasma 6 desktop via
-                  Coherence mode.
+                  For heavy proprietary suites like Adobe Creative Cloud, Microsoft 365 desktop, or
+                  Windows-only utilities, Mockingbird runs a hardware-accelerated KVM/QEMU virtual
+                  machine with TPM 2.0, UEFI Secure Boot, fast SPICE display, Coherence mode for
+                  individual Windows apps, and a native KDE Plasma Windows Start Menu widget.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                   {[
                     {
+                      title: 'One-Click Windows 11 & Linux Presets',
+                      desc: 'Creates ready-to-boot UEFI + TPM 2.0 virtual machines with VirtIO graphics, clipboard sync, and audio in seconds.',
+                    },
+                    {
                       title: 'Native Windows Start Menu Widget',
-                      desc: 'Launch and pin synced Windows 11 apps straight from a native Plasma 6 widget on your Goshawk dock.',
+                      desc: 'Pin the Mockingbird Windows Start widget to your Plasma panel to launch your VM display or Windows apps directly.',
                     },
                     {
-                      title: 'Instant Full Desktop ↔ Coherence Swap',
-                      desc: 'Switch between seamless floating Windows app windows and the full Windows 11 desktop on the same live session.',
+                      title: 'SPICE Display & Coherence Mode',
+                      desc: 'Use a smooth full-screen SPICE desktop or pop individual Windows apps out alongside your Linux windows.',
                     },
                     {
-                      title: 'Right-Click "Open in Mockingbird"',
-                      desc: 'Send any .exe or .msi straight from Dolphin into your Windows 11 VM with shared folders and clipboard sync.',
-                    },
-                    {
-                      title: 'Zero Dual-Boot Reboots',
-                      desc: 'Keep your Linux browsers, terminals, and workspaces running while opening Windows-only software side by side.',
+                      title: 'Instant qcow2 Snapshots',
+                      desc: 'Take, restore, and delete point-in-time VM snapshots before testing software or Windows updates.',
                     },
                   ].map((feat) => (
                     <div key={feat.title} className="space-y-1">
@@ -444,12 +443,11 @@ export const GoshawkHomePage: React.FC<GoshawkHomePageProps> = ({ releaseInfo, o
                   <div className="space-y-4 text-[13.5px]">
                     <div className="pb-3.5 border-b border-white/[0.08]">
                       <div className="font-semibold text-emerald-400">
-                        Condor Windows Store &amp; Seamless Runner
+                        Condor Windows Store &amp; .exe Runner
                       </div>
                       <p className="text-slate-400 mt-1 leading-relaxed">
-                        Best for everyday Win32/.NET desktop apps, audio/photo utilities, dev tools,
-                        and game mod managers. Native speed, tiny RAM footprint, zero Windows
-                        license needed.
+                        Best for everyday desktop apps—runs natively via Wine + DXVK with zero VM
+                        overhead and automatic All Apps shortcuts.
                       </p>
                     </div>
                     <div className="pb-3.5 border-b border-white/[0.08]">
@@ -463,7 +461,7 @@ export const GoshawkHomePage: React.FC<GoshawkHomePageProps> = ({ releaseInfo, o
                     </div>
                     <div>
                       <div className="font-semibold text-blue-300">
-                        Mockingbird Windows 11 Coherence VM
+                        Mockingbird VM Studio (Windows 11 KVM)
                       </div>
                       <p className="text-slate-400 mt-1 leading-relaxed">
                         Best for Adobe Creative Cloud, Microsoft 365 desktop, and strict
@@ -525,8 +523,8 @@ export const GoshawkHomePage: React.FC<GoshawkHomePageProps> = ({ releaseInfo, o
               },
               {
                 icon: <Layers className="w-5 h-5 text-[#38BDF8]" />,
-                title: 'Double-Click .exe & Coherence VMs',
-                desc: 'Run supported Windows .exe and .msi apps natively via Seamless Runner with isolated sandboxes, or launch full Windows 11 apps side-by-side in Mockingbird Coherence.',
+                title: 'Seamless .exe Runner & Mockingbird VM',
+                desc: 'Double-click .exe or .msi installers directly via Wine + DXVK, or launch full Windows 11 virtual machines with SPICE display, Coherence mode & snapshots in Mockingbird.',
               },
               {
                 icon: <Gamepad2 className="w-5 h-5 text-[#38BDF8]" />,

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 20" width="60" height="20">
+  <rect id="bar-inactive-center" x="2" y="2" width="24" height="6" fill="#35452D"/>
+  <rect id="bar-active-center" x="2" y="12" width="24" height="6" fill="#D4AE54"/>
+</svg>

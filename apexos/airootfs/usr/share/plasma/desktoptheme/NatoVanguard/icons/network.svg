@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 22" width="48" height="22">
+  <g id="network-wireless-connected-100" transform="translate(0,0)">
+    <rect x="0" y="0" width="22" height="22" fill="none"/>
+    <path d="M3 8c4-4 12-4 16 0" fill="none" stroke="#EFEAD6" stroke-width="1.6"/><path d="M6 12c3-3 7-3 10 0" fill="none" stroke="#A8C977" stroke-width="1.6"/><circle cx="11" cy="17" r="2" fill="#D4AE54"/>
+  </g>
+  <g id="network-wired-activated" transform="translate(24,0)">
+    <rect x="0" y="0" width="22" height="22" fill="none"/>
+    <path d="M4 5h14v10h-4v3H8v-3H4z" fill="none" stroke="#EFEAD6" stroke-width="1.6"/><path d="M8 8v4M11 8v4M14 8v4" stroke="#A8C977" stroke-width="1.5"/>
+  </g>
+</svg>

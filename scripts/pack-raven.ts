@@ -9,7 +9,7 @@ export function packRaven(rootDir: string): void {
   const desktopPath = path.resolve(airootfs, 'usr/share/applications/raven.desktop');
   const iconPath = path.resolve(airootfs, 'usr/share/pixmaps/raven.svg');
   const goshawkIconPath = path.resolve(airootfs, 'usr/share/icons/Goshawk/scalable/apps/raven.svg');
-  const coastIconPath = path.resolve(airootfs, 'usr/share/icons/GoshawkCoast-WhiteSur/scalable/apps/raven.svg');
+  const alpineIconPath = path.resolve(airootfs, 'usr/share/icons/Alpine-Sur/scalable/apps/raven.svg');
   const prismIconPath = path.resolve(rootDir, 'public/goshawk-prism-preview/apps/raven.svg');
   const hyperionIconPath = path.resolve(rootDir, 'public/goshawk-hyperion-preview/apps/raven.svg');
 
@@ -55,10 +55,15 @@ if [[ -d /usr/share/icons/Goshawk/scalable/apps && -f "\${SCRIPT_DIR}/share/icon
   command -v gtk-update-icon-cache >/dev/null 2>&1 && sudo gtk-update-icon-cache -f -t /usr/share/icons/Goshawk >/dev/null 2>&1 || true
 fi
 
-for coast_dir in /usr/share/icons/GoshawkCoast-WhiteSur /usr/share/icons/GoshawkCoast-WhiteSur-dark; do
-  if [[ -d "\${coast_dir}/scalable/apps" && -f "\${SCRIPT_DIR}/share/icons/raven-coast.svg" ]]; then
-    sudo install -Dm644 "\${SCRIPT_DIR}/share/icons/raven-coast.svg" "\${coast_dir}/scalable/apps/raven.svg"
-    command -v gtk-update-icon-cache >/dev/null 2>&1 && sudo gtk-update-icon-cache -f -t "\${coast_dir}" >/dev/null 2>&1 || true
+for alpine_dir in /usr/share/icons/Alpine-Sur "\${HOME}/.local/share/icons/Alpine-Sur"; do
+  if [[ -d "\${alpine_dir}/scalable/apps" && -f "\${SCRIPT_DIR}/share/icons/raven-alpine.svg" ]]; then
+    if [[ "\${alpine_dir}" == /usr/* ]]; then
+      sudo install -Dm644 "\${SCRIPT_DIR}/share/icons/raven-alpine.svg" "\${alpine_dir}/scalable/apps/raven.svg"
+      command -v gtk-update-icon-cache >/dev/null 2>&1 && sudo gtk-update-icon-cache -f -t "\${alpine_dir}" >/dev/null 2>&1 || true
+    else
+      install -Dm644 "\${SCRIPT_DIR}/share/icons/raven-alpine.svg" "\${alpine_dir}/scalable/apps/raven.svg"
+      command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "\${alpine_dir}" >/dev/null 2>&1 || true
+    fi
   fi
 done
 
@@ -152,8 +157,8 @@ echo ""
     if (fs.existsSync(goshawkIconPath)) {
       fs.copyFileSync(goshawkIconPath, path.resolve(stagePkg, 'share', 'icons', 'raven-goshawk.svg'));
     }
-    if (fs.existsSync(coastIconPath)) {
-      fs.copyFileSync(coastIconPath, path.resolve(stagePkg, 'share', 'icons', 'raven-coast.svg'));
+    if (fs.existsSync(alpineIconPath)) {
+      fs.copyFileSync(alpineIconPath, path.resolve(stagePkg, 'share', 'icons', 'raven-alpine.svg'));
     }
     if (fs.existsSync(prismIconPath)) {
       fs.copyFileSync(prismIconPath, path.resolve(stagePkg, 'share', 'icons', 'raven-prism.svg'));

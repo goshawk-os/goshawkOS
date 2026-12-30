@@ -346,6 +346,7 @@ set -euo pipefail
 GOSHAWK_ORIGIN="\${GOSHAWK_ORIGIN:-${siteOrigin}}"
 OVERLAY_URL="\${GOSHAWK_OVERLAY_URL:-\${GOSHAWK_ORIGIN}/download/goshawk-overlay.tar.gz}"
 PRISM_ICONS_URL="\${GOSHAWK_PRISM_ICONS_URL:-\${GOSHAWK_ORIGIN}/download/goshawk-prism-icons.tar.gz}"
+PRISM_CURSORS_URL="\${GOSHAWK_PRISM_CURSORS_URL:-\${GOSHAWK_ORIGIN}/download/goshawk-prism-cursors.tar.gz}"
 
 SKIP_BACKUP=0
 SKIP_PACMAN=0
@@ -485,7 +486,15 @@ if curl -fSL --progress-bar "\${PRISM_ICONS_URL}" -o "\${TMP_DIR}/goshawk-prism-
   fi
 fi
 
-echo -e "\${BLUE}==> 4/6 Updating Goshawk OS apps, Aegis Browser, themes & icons in place...\${RESET}"
+HAS_PRISM_CURSORS=0
+if curl -fSL --progress-bar "\${PRISM_CURSORS_URL}" -o "\${TMP_DIR}/goshawk-prism-cursors.tar.gz" 2>/dev/null; then
+  mkdir -p "\${TMP_DIR}/prism-cursors"
+  if tar -xzf "\${TMP_DIR}/goshawk-prism-cursors.tar.gz" -C "\${TMP_DIR}/prism-cursors" 2>/dev/null; then
+    HAS_PRISM_CURSORS=1
+  fi
+fi
+
+echo -e "\${BLUE}==> 4/6 Updating Goshawk OS apps, Aegis Browser, themes, icons & pointers in place...\${RESET}"
 if [[ -f "\${TMP_DIR}/apexos/install-control-centre.sh" ]]; then
   GOSHAWK_UPDATE_MODE=1 GOSHAWK_SKIP_THEME_APPLY=1 bash "\${TMP_DIR}/apexos/install-control-centre.sh"
 else
@@ -507,9 +516,28 @@ if [[ "\${HAS_PRISM_PACK}" == "1" && -d "\${TMP_DIR}/prism-icons/goshawk-prism-i
   echo "    Updating /usr/share/icons/Goshawk-Prism icon pack..."
   sudo rm -rf /usr/share/icons/Goshawk-Prism
   sudo cp -a "\${TMP_DIR}/prism-icons/goshawk-prism-icons/Goshawk-Prism" /usr/share/icons/Goshawk-Prism
+  sudo chmod -R a+rX /usr/share/icons/Goshawk-Prism
   if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     sudo gtk-update-icon-cache -f -t /usr/share/icons/Goshawk-Prism >/dev/null 2>&1 || true
   fi
+fi
+
+# Install/update Goshawk-Prism-Cursors system pointer theme without changing active user theme
+if [[ "\${HAS_PRISM_CURSORS}" == "1" && -d "\${TMP_DIR}/prism-cursors/Goshawk-Prism-Cursors/cursors" ]]; then
+  echo "    Updating /usr/share/icons/Goshawk-Prism-Cursors pointer theme..."
+  sudo rm -rf /usr/share/icons/Goshawk-Prism-Cursors
+  sudo mkdir -p /usr/share/icons/Goshawk-Prism-Cursors
+  sudo cp -a "\${TMP_DIR}/prism-cursors/Goshawk-Prism-Cursors/index.theme" "\${TMP_DIR}/prism-cursors/Goshawk-Prism-Cursors/cursors" /usr/share/icons/Goshawk-Prism-Cursors/
+  if [[ -d "\${TMP_DIR}/prism-cursors/Goshawk-Prism-Cursors/cursors_scalable" ]]; then
+    sudo cp -a "\${TMP_DIR}/prism-cursors/Goshawk-Prism-Cursors/cursors_scalable" /usr/share/icons/Goshawk-Prism-Cursors/
+  fi
+  sudo chmod -R a+rX /usr/share/icons/Goshawk-Prism-Cursors
+  for _pdef in "\${HOME}/.icons/default" "\${HOME}/.local/share/icons/default"; do
+    if [[ -f "\${_pdef}/index.theme" ]] && grep -q "Goshawk-Prism-Cursors" "\${_pdef}/index.theme" 2>/dev/null; then
+      rm -rf "\${_pdef}"
+    fi
+  done
+  rm -rf "\${HOME}/.icons/Goshawk-Prism-Cursors" "\${HOME}/.local/share/icons/Goshawk-Prism-Cursors"
 fi
 
 echo -e "\${BLUE}==> 5/6 Refreshing KDE Plasma & icon caches (preserving your active layout)...\${RESET}"
@@ -521,15 +549,28 @@ fi
 if command -v kbuildsycoca6 >/dev/null 2>&1; then
   kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
 fi
-# If the user already has Goshawk-Prism active, sync any newly installed app icons cleanly
-if [[ -x /usr/local/bin/goshawk-prism-sync ]] && command -v kreadconfig6 >/dev/null 2>&1; then
+# If the user already has Goshawk-Prism active, sync any newly installed app icons & reload pointers cleanly
+if command -v kreadconfig6 >/dev/null 2>&1; then
   ACTIVE_ICON_THEME="\$(kreadconfig6 --file kdeglobals --group Icons --key Theme --default '' 2>/dev/null || true)"
-  if [[ "\${ACTIVE_ICON_THEME}" == "Goshawk-Prism" ]]; then
+  if [[ -x /usr/local/bin/goshawk-prism-sync && "\${ACTIVE_ICON_THEME}" == "Goshawk-Prism" ]]; then
     /usr/local/bin/goshawk-prism-sync --quiet >/dev/null 2>&1 || true
+  fi
+  ACTIVE_CURSOR_THEME="\$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme --default '' 2>/dev/null || true)"
+  ACTIVE_LAF="\$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage --default '' 2>/dev/null || true)"
+  if [[ "\${ACTIVE_CURSOR_THEME}" == "Goshawk-Prism-Cursors" || "\${ACTIVE_LAF}" == "org.goshawk.prism" ]]; then
+    CUR_SZ="\$(kreadconfig6 --file kcminputrc --group Mouse --key cursorSize --default '24' 2>/dev/null || echo 24)"
+    if command -v plasma-apply-cursortheme >/dev/null 2>&1; then
+      plasma-apply-cursortheme breeze_cursors >/dev/null 2>&1 || true
+      plasma-apply-cursortheme Goshawk-Prism-Cursors --size "\${CUR_SZ}" >/dev/null 2>&1 || \
+        plasma-apply-cursortheme Goshawk-Prism-Cursors >/dev/null 2>&1 || true
+    fi
   fi
 fi
 
-echo -e "\${BLUE}==> 6/6 Verifying update...\${RESET}"
+echo -e "\${BLUE}==> 6/6 Verifying update & systemd-boot kernel sync...\${RESET}"
+if [[ -x /usr/local/bin/goshawk-recovery ]]; then
+  sudo /usr/local/bin/goshawk-recovery --sync-boot-only >/dev/null 2>&1 || true
+fi
 REBOOT_NEEDED=0
 if [[ "\${KERNEL_BEFORE}" != "\${KERNEL_AFTER}" || "\${NVIDIA_BEFORE}" != "\${NVIDIA_AFTER}" ]]; then
   REBOOT_NEEDED=1
@@ -539,7 +580,8 @@ echo ""
 echo -e "\${GREEN}✓ Goshawk OS is now updated to the latest build!\${RESET}"
 echo "  • Preserved:   All your personal files, installed apps, desktop layout, theme & settings."
 echo "  • Updated:     System & Flatpak packages, Aegis Browser, Raven Media Player, Condor, Vulture, Merlin, Lyrebird,"
-echo "                 Mockingbird, all 5 Global Themes (incl. Coast thumbnails & Prism), and Goshawk-Prism icons."
+echo "                 Mockingbird, Goshawk Recovery, all 5 Global Themes (incl. Coast thumbnails & Prism), Goshawk-Prism icons & pointers."
+echo "  • Boot Guard:  systemd-boot kernel entries verified & kept in sync."
 echo "  • Next time:   You can update anytime by running 'goshawk-update' in Konsole."
 if [[ "\${REBOOT_NEEDED}" == "1" ]]; then
   echo -e "  • \${YELLOW}Reboot recommended:\${RESET} A newer Linux kernel or GPU driver was installed."
@@ -1481,7 +1523,7 @@ export function registerGoshawkWebInstallerRoutes(
     }
   );
 
-  // 4b-4. Mockingbird — Native PyQt6 Parallels-inspired Virtualization & Windows Coherence Studio
+  // 4b-4. Mockingbird VM Studio — KVM/QEMU Virtual Machines & Native Windows Start Menu Widget
   app.get(
     ['/download/mockingbird.tar.gz', '/download/mockingbird'],
     (_req: Request, res: Response) => {
@@ -1525,11 +1567,13 @@ bash "$TMPDIR/install-coast.sh" "${variant}"
     return res.send(script);
   });
 
-  // 4d. 1-command live installer for Mockingbird VM Studio + native Windows Start Menu Plasma 6 widget
-  app.get(['/install-mockingbird', '/install-mockingbird.sh'], (req: Request, res: Response) => {
-    if (rejectIfPaused(res)) return;
-    const origin = resolvePublicOrigin(req);
-    const script = `#!/usr/bin/env bash
+  // 4d. 1-command live installer for Mockingbird VM Studio & Windows Start Menu Plasma Widget
+  app.get(
+    ['/install-mockingbird', '/install-mockingbird.sh'],
+    (req: Request, res: Response) => {
+      if (rejectIfPaused(res)) return;
+      const origin = resolvePublicOrigin(req);
+      const script = `#!/usr/bin/env bash
 set -euo pipefail
 TMPDIR="$(mktemp -d /tmp/mockingbird-install.XXXXXX)"
 trap 'rm -rf "$TMPDIR"' EXIT
@@ -1542,12 +1586,13 @@ else
   bash "$TMPDIR/mockingbird/install-mockingbird.sh"
 fi
 `;
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    return res.send(script);
-  });
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      return res.send(script);
+    }
+  );
 
   // 4e. Raven Media Player standalone Linux archive + 1-command installer
   app.get(['/download/raven.tar.gz', '/download/raven'], (_req: Request, res: Response) => {
@@ -1697,9 +1742,9 @@ bash "$TMPDIR/goshawk-winexec/install-winexec.sh"
         },
         {
           id: 'mockingbird',
-          name: 'Mockingbird VM & Coherence Studio',
+          name: 'Mockingbird VM Studio',
           summary:
-            'QEMU/KVM virtualization, Windows Coherence desktop mode, GPU passthrough & all-in-one guest tools.',
+            'Fast KVM/QEMU virtual machine studio for Windows 11 & Linux guests with SPICE display, Coherence seamless mode, snapshots & native KDE Windows Start Menu widget.',
           filename: 'mockingbird.tar.gz',
           downloadPath: '/download/mockingbird.tar.gz',
           kind: 'app',

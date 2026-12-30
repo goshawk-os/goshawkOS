@@ -11,7 +11,6 @@ from __future__ import annotations
 import base64
 import json
 import os
-import shutil
 import socket
 import subprocess
 import sys
@@ -61,6 +60,7 @@ def _launch_mockingbird_bg(*args: str) -> None:
 def cmd_status() -> int:
     settings = engine.load_settings()
     vm = engine.get_default_windows_vm(settings)
+    pinned_desktop = engine.get_pinned_windows_apps_state()
     if vm is None:
         out = {
             "has_vm": False,
@@ -69,8 +69,10 @@ def cmd_status() -> int:
             "running": False,
             "paused": False,
             "rdp_ready": False,
-            "coherence_active": False,
+            "bridge_live": False,
+            "coherence_only": False,
             "apps": [],
+            "pinned_desktop": pinned_desktop,
         }
         print(json.dumps(out))
         return 0
@@ -78,7 +80,7 @@ def cmd_status() -> int:
     running = engine.is_vm_running(vm)
     paused = running and engine.is_vm_paused(vm)
     rdp_ready = running and not paused and engine.is_rdp_port_open(vm, timeout=0.18)
-    coherence_active = bool(rdp_ready and engine.is_coherence_host_alive(vm))
+    bridge_live = rdp_ready and engine.is_coherence_host_alive(vm)
     apps = engine.load_cached_windows_apps(vm)
     out = {
         "has_vm": True,
@@ -87,8 +89,12 @@ def cmd_status() -> int:
         "running": running,
         "paused": paused,
         "rdp_ready": rdp_ready,
-        "coherence_active": coherence_active,
+        "bridge_live": bridge_live,
+        "coherence_only": bool(
+            getattr(vm, "coherence_only", False) or getattr(vm, "stripped_app_engine", False)
+        ),
         "apps": apps,
+        "pinned_desktop": pinned_desktop,
     }
     print(json.dumps(out))
     return 0
@@ -144,6 +150,72 @@ def cmd_launch_app(b64_payload: str) -> int:
     return 0
 
 
+def cmd_launch_pinned(slug: str) -> int:
+    """Launch a persistently pinned Windows app (works even when Mockingbird is closed and VM is stopped)."""
+    entry = engine.load_pinned_winapp_entry(slug)
+    if not entry:
+        _launch_mockingbird_bg()
+        return 1
+    kind = str(entry.get("kind") or "app")
+    payload = entry.get("payload")
+    if not isinstance(payload, dict):
+        return 1
+    b64 = base64.b64encode(json.dumps(payload).encode("utf-8")).decode("ascii")
+    if kind == "quick":
+        return cmd_launch_quick(b64)
+    return cmd_launch_app(b64)
+
+
+def cmd_pin_desktop(target: str, pin: bool, b64_payload: str) -> int:
+    """Pin or unpin a Windows app on Goshawk's Dock Task Manager and/or App Launcher."""
+    try:
+        req = json.loads(base64.b64decode(b64_payload).decode("utf-8"))
+    except Exception:
+        return 1
+    name = str(req.get("name") or "").strip()
+    kind = str(req.get("kind") or "app").strip()
+    payload = req.get("payload")
+    if isinstance(payload, str):
+        try:
+            payload = json.loads(payload)
+        except Exception:
+            payload = {}
+    if not name or not isinstance(payload, dict):
+        return 1
+    settings = engine.load_settings()
+    vm = engine.get_default_windows_vm(settings)
+    res = engine.pin_windows_app_to_desktop(
+        vm=vm,
+        name=name,
+        kind=kind,
+        payload=payload,
+        target=target,
+        pin=pin,
+    )
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_pin_running_dock(b64_payload: str) -> int:
+    """Identify a currently running Coherence Windows app from Goshawk Dock and pin a permanent shortcut (never xfreerdp3)."""
+    window_title = ""
+    child_titles: list[str] = []
+    try:
+        req = json.loads(base64.b64decode(b64_payload).decode("utf-8"))
+        if isinstance(req, dict):
+            window_title = str(req.get("title") or "").strip()
+            raw_children = req.get("children")
+            if isinstance(raw_children, list):
+                child_titles = [str(x).strip() for x in raw_children if str(x).strip()]
+    except Exception:
+        window_title = ""
+    settings = engine.load_settings()
+    vm = engine.get_default_windows_vm(settings)
+    res = engine.pin_running_windows_app_to_dock(vm, window_title=window_title, child_titles=child_titles)
+    print(json.dumps(res))
+    return 0 if res.get("ok") else 1
+
+
 def cmd_action(action: str) -> int:
     if action == "open-mockingbird":
         if not _send_ipc({"action": "raise"}):
@@ -174,38 +246,7 @@ def cmd_action(action: str) -> int:
         if vm is None:
             _launch_mockingbird_bg()
             return 0
-        try:
-            engine.open_desktop_window(vm, fullscreen=True)
-        except Exception as exc:
-            err_msg = str(exc)
-            if shutil.which("kdialog"):
-                subprocess.Popen(["kdialog", "--title", "Mockingbird", "--error", err_msg], start_new_session=True)
-            elif shutil.which("notify-send"):
-                subprocess.Popen(["notify-send", "-u", "critical", "Mockingbird", err_msg], start_new_session=True)
-            return 1
-        return 0
-
-    if action == "enter-coherence":
-        if _send_ipc({"action": "enter_coherence"}):
-            return 0
-        settings = engine.load_settings()
-        vm = engine.get_default_windows_vm(settings)
-        if vm is None:
-            _launch_mockingbird_bg()
-            return 0
-        if engine.is_vm_running(vm) and engine.is_rdp_port_open(vm, timeout=0.25):
-            engine.launch_windows_program_coherence(
-                vm, program="C:\\Windows\\explorer.exe", args="", title="Windows Explorer"
-            )
-            return 0
-        payload = base64.b64encode(
-            json.dumps({
-                "program": "C:\\Windows\\explorer.exe",
-                "args": "",
-                "title": "Windows Explorer",
-            }).encode("utf-8")
-        ).decode("ascii")
-        _launch_mockingbird_bg("--minimized", "--launch-quick", payload)
+        engine.open_desktop_window(vm, fullscreen=True)
         return 0
 
     if action == "exit-coherence":
@@ -223,7 +264,10 @@ def cmd_action(action: str) -> int:
         settings = engine.load_settings()
         vm = engine.get_default_windows_vm(settings)
         if vm is not None and not engine.is_vm_running(vm):
-            engine.start_vm(vm, headless=True)
+            if getattr(vm, "coherence_only", False):
+                _launch_mockingbird_bg("--minimized", "--warm-coherence")
+            else:
+                engine.start_vm(vm, headless=True)
         return 0
 
     if action == "pause-vm":
@@ -266,6 +310,21 @@ def main() -> int:
         return cmd_launch_quick(sys.argv[2])
     if sub == "launch-app" and len(sys.argv) >= 3:
         return cmd_launch_app(sys.argv[2])
+    if sub == "launch-pinned" and len(sys.argv) >= 3:
+        return cmd_launch_pinned(sys.argv[2])
+    if sub == "pin-dock" and len(sys.argv) >= 3:
+        return cmd_pin_desktop("dock", True, sys.argv[2])
+    if sub == "unpin-dock" and len(sys.argv) >= 3:
+        return cmd_pin_desktop("dock", False, sys.argv[2])
+    if sub == "pin-launcher" and len(sys.argv) >= 3:
+        return cmd_pin_desktop("launcher", True, sys.argv[2])
+    if sub == "unpin-launcher" and len(sys.argv) >= 3:
+        return cmd_pin_desktop("launcher", False, sys.argv[2])
+    if sub == "pin-running-dock" and len(sys.argv) >= 3:
+        return cmd_pin_running_dock(sys.argv[2])
+    if sub == "cleanup-freerdp-pins":
+        engine.cleanup_broken_freerdp_dock_launchers()
+        return 0
     return cmd_action(sub)
 
 

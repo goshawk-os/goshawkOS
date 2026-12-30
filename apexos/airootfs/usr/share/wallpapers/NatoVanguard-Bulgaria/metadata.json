@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Bulgaria",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Bulgaria (M18 Bulgarian Splinter)"
+  }
+}

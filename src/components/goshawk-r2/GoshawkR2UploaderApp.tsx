@@ -38,7 +38,7 @@ export const GoshawkR2UploaderApp: React.FC = () => {
 
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [bucket, setBucket] = useState<string | null>(null);
-  const [publicBaseUrl, setPublicBaseUrl] = useState<string>('https://downloads.goshawk-os.com');
+  const [publicBaseUrl, setPublicBaseUrl] = useState<string>('https://pub-6df4f2807a8a40499f47ad853a2a5565.r2.dev');
   const [objects, setObjects] = useState<R2ObjectItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

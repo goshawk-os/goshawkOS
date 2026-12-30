@@ -23,6 +23,29 @@ const RavenPlayerShowcase = lazy(() =>
     default: m.RavenPlayerShowcase,
   }))
 );
+const VanguardIconMakerApp = lazy(() =>
+  import('./components/vanguard-icon-maker/VanguardIconMakerApp').then((m) => ({
+    default: m.VanguardIconMakerApp,
+  }))
+);
+
+function isVanguardIconMakerRequested(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  const appParam = (params.get('app') || '').toLowerCase();
+  return (
+    path === '/nato-vanguard-icons' ||
+    path.startsWith('/nato-vanguard-icons/') ||
+    path === '/vanguard-icons' ||
+    path.startsWith('/vanguard-icons/') ||
+    path === '/british-vanguard-icons' ||
+    path.startsWith('/british-vanguard-icons/') ||
+    appParam === 'nato-vanguard-icons' ||
+    appParam === 'vanguard-icons' ||
+    appParam === 'vanguard'
+  );
+}
 
 function isAegisRequested(): boolean {
   if (typeof window === 'undefined') return false;
@@ -100,6 +123,22 @@ function isGoshawkR2Requested(): boolean {
 }
 
 export const App: React.FC = () => {
+  if (isVanguardIconMakerRequested()) {
+    return (
+      <ErrorBoundary>
+        <Suspense
+          fallback={
+            <div className="h-screen w-screen flex items-center justify-center bg-[#0B121D] text-[#EAF1FA] text-sm font-medium">
+              Loading NATO Vanguard Icon Studio…
+            </div>
+          }
+        >
+          <VanguardIconMakerApp />
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
+
   if (isAegisRequested()) {
     return (
       <ErrorBoundary>

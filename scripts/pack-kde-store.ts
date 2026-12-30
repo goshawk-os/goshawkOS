@@ -168,6 +168,7 @@ const PLASMOID_SPECS: PlasmoidSpec[] = [
       'start-button-emblem.png',
       'start-button-grid.svg',
       'start-button-mono.svg',
+      'start-button-nato.svg',
       'start-button.svg',
     ],
     previewSource: 'org.apexos.dark',
@@ -660,7 +661,8 @@ function patchStandalonePlasmoid(stagedDir: string, iconsSrcDir: string, spec: P
         .replace(/"\/usr\/share\/icons\/Goshawk\/start-button\.png"/g, 'Qt.resolvedUrl("../images/start-button.png").toString()')
         .replace(/"\/usr\/share\/icons\/Goshawk\/start-button-emblem\.png"/g, 'Qt.resolvedUrl("../images/start-button-emblem.png").toString()')
         .replace(/"\/usr\/share\/icons\/Goshawk\/start-button-grid\.svg"/g, 'Qt.resolvedUrl("../images/start-button-grid.svg").toString()')
-        .replace(/"\/usr\/share\/icons\/Goshawk\/start-button-mono\.svg"/g, 'Qt.resolvedUrl("../images/start-button-mono.svg").toString()');
+        .replace(/"\/usr\/share\/icons\/Goshawk\/start-button-mono\.svg"/g, 'Qt.resolvedUrl("../images/start-button-mono.svg").toString()')
+        .replace(/"\/usr\/share\/icons\/Goshawk\/start-button-nato\.svg"/g, 'Qt.resolvedUrl("../images/start-button-nato.svg").toString()');
       fs.writeFileSync(configQmlPath, qml, 'utf8');
     }
   } else if (spec.dstId === 'org.goshawk.launchpad') {

@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=NATO Vanguard
+Description=NATO Vanguard Woodland Camo Olive, Coyote Tan & Brass SDDM Login Screen
+Author=NATO Vanguard
+License=GPL-3.0-or-later
+Type=sddm-theme
+Version=2.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=NatoVanguard
+Theme-API=2.0
+QtVersion=6

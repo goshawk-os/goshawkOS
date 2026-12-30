@@ -21,6 +21,8 @@ PlasmoidItem {
     property string appMenuKind: ""
     property string appMenuPayload: ""
     property bool appMenuIsPinned: false
+    property bool appMenuInDock: false
+    property bool appMenuInLauncher: false
     property string searchQuery: ""
 
     property bool hasVm: false
@@ -29,10 +31,12 @@ PlasmoidItem {
     property bool vmRunning: false
     property bool vmPaused: false
     property bool rdpReady: false
-    property bool coherenceActive: false
+    property bool bridgeLive: false
+    property bool coherenceOnly: false
     property bool syncingApps: false
     property int syncPollRemaining: 0
     property var syncedApps: []
+    property var pinnedDesktopState: ({})
     property int lastAppCount: 0
 
     // Match Goshawk / Kestrel App Launcher palette identically
@@ -189,6 +193,9 @@ PlasmoidItem {
 
         for (var t = 0; t < builtInTools.length; ++t) {
             var tool = builtInTools[t];
+            if (root.coherenceOnly && tool.name !== "File Explorer" && tool.kind !== "action") {
+                continue;
+            }
             var toolPayload = tool.kind === "action"
                 ? tool.payload
                 : JSON.stringify({
@@ -247,6 +254,9 @@ PlasmoidItem {
         // Default first-run layout: built-in Windows tools + top synced apps (up to 18 tiles = 3 rows of 6)
         var defaults = [];
         for (var t = 0; t < builtInTools.length; ++t) {
+            if (root.coherenceOnly && builtInTools[t].name !== "File Explorer") {
+                continue;
+            }
             if (builtInTools[t].kind !== "action") {
                 defaults.push(builtInTools[t].name);
             }
@@ -303,13 +313,34 @@ PlasmoidItem {
         root.appMenuKind = kind;
         root.appMenuPayload = payloadJson;
         root.appMenuIsPinned = isPinned;
+        var st = (root.pinnedDesktopState && root.pinnedDesktopState[name]) ? root.pinnedDesktopState[name] : null;
+        root.appMenuInDock = !!(st && st.in_dock);
+        root.appMenuInLauncher = !!(st && st.in_launcher);
 
         var pt = anchorItem.mapToItem(containerItem, localX, localY);
-        var menuW = 200;
-        var menuH = 122;
+        var menuW = 248;
+        var menuH = 220;
         root.appMenuX = Math.max(12, Math.min(pt.x, containerItem.width - menuW - 12));
         root.appMenuY = Math.max(12, Math.min(pt.y, containerItem.height - menuH - 64));
         root.appMenuOpen = true;
+    }
+
+    function toggleDesktopPin(target, currentlyPinned) {
+        if (!root.appMenuName || root.appMenuKind === "action") return;
+        var req = {
+            name: root.appMenuName,
+            kind: root.appMenuKind,
+            payload: root.appMenuPayload
+        };
+        var verb = (currentlyPinned ? "unpin-" : "pin-") + target;
+        // Optimistically update local menu state before helper finishes
+        var nextState = Object.assign({}, root.pinnedDesktopState || {});
+        var cur = Object.assign({ in_dock: false, in_launcher: false }, nextState[root.appMenuName] || {});
+        if (target === "dock") cur.in_dock = !currentlyPinned;
+        if (target === "launcher") cur.in_launcher = !currentlyPinned;
+        nextState[root.appMenuName] = cur;
+        root.pinnedDesktopState = nextState;
+        execSource.run(helperPrefix + verb + " " + utf8ToBase64(JSON.stringify(req)));
     }
 
     function rebuildModels() {
@@ -415,6 +446,9 @@ PlasmoidItem {
         connectedSources: []
         onNewData: function(sourceName, data) {
             disconnectSource(sourceName);
+            if (sourceName && (sourceName.indexOf("pin-dock") !== -1 || sourceName.indexOf("unpin-dock") !== -1 || sourceName.indexOf("pin-launcher") !== -1 || sourceName.indexOf("unpin-launcher") !== -1)) {
+                statusSource.refresh();
+            }
         }
         function run(cmd) {
             if (cmd && cmd.length > 0) {
@@ -434,15 +468,20 @@ PlasmoidItem {
             if (!stdout) return;
             try {
                 var parsed = JSON.parse(stdout);
+                var prevCohOnly = root.coherenceOnly;
                 root.hasVm = !!parsed.has_vm;
                 root.vmId = String(parsed.vm_id || "");
                 root.vmName = String(parsed.vm_name || "Windows");
                 root.vmRunning = !!parsed.running;
                 root.vmPaused = !!parsed.paused;
                 root.rdpReady = !!parsed.rdp_ready;
-                root.coherenceActive = !!parsed.coherence_active;
+                root.bridgeLive = !!parsed.bridge_live;
+                root.coherenceOnly = !!parsed.coherence_only;
+                if (parsed.pinned_desktop && typeof parsed.pinned_desktop === "object") {
+                    root.pinnedDesktopState = parsed.pinned_desktop;
+                }
                 var newApps = Array.isArray(parsed.apps) ? parsed.apps : [];
-                var changed = (newApps.length !== root.syncedApps.length);
+                var changed = (newApps.length !== root.syncedApps.length) || (prevCohOnly !== root.coherenceOnly);
                 if (!changed && newApps.length > 0) {
                     changed = (JSON.stringify(newApps) !== JSON.stringify(root.syncedApps));
                 }
@@ -550,8 +589,8 @@ PlasmoidItem {
                     : Math.max(24, Math.min(parent.width, parent.height) - 6)
                 height: width
                 roundToIconSize: false
-                source: "mockingbird-windows-start"
-                fallback: Plasmoid.configuration.icon || "/usr/share/icons/Goshawk/scalable/apps/mockingbird-windows-start.svg"
+                source: Qt.resolvedUrl("../icons/windows-start.svg")
+                fallback: "mockingbird-windows-start"
                 smooth: true
             }
 
@@ -1413,8 +1452,8 @@ PlasmoidItem {
                                 spacing: 10
 
                                 Kirigami.Icon {
-                                    source: "mockingbird-windows-start"
-                                    fallback: "/usr/share/icons/Goshawk/scalable/apps/mockingbird-windows-start.svg"
+                                    source: Qt.resolvedUrl("../icons/windows-start.svg")
+                                    fallback: "mockingbird-windows-start"
                                     Layout.preferredWidth: 22
                                     Layout.preferredHeight: 22
                                 }
@@ -1445,8 +1484,10 @@ PlasmoidItem {
                                                 : (root.vmPaused
                                                     ? "VM Paused (0% CPU)"
                                                     : (root.rdpReady
-                                                        ? "Coherence Ready"
-                                                        : (root.vmRunning ? "VM Running" : "VM Stopped")))
+                                                        ? (root.coherenceOnly
+                                                            ? (root.bridgeLive ? "Unseen App Engine · Hot" : "Unseen App Engine · Ready")
+                                                            : "Coherence Ready")
+                                                        : (root.vmRunning ? "Starting App Engine…" : (root.coherenceOnly ? "App Engine Stopped" : "VM Stopped"))))
                                             color: root.textSecondary
                                             font.pixelSize: 10
                                         }
@@ -1465,64 +1506,9 @@ PlasmoidItem {
 
                         Item { Layout.fillWidth: true }
 
-                        // Coherence On/Off Switch
+                        // Quick footer buttons: Full Desktop (hidden in Coherence-Only), Mockingbird, Power flyout
                         Rectangle {
-                            visible: root.hasVm
-                            height: 36
-                            width: cohRow.implicitWidth + 18
-                            radius: 8
-                            color: cohMouse.containsMouse ? root.hoverBg : "transparent"
-
-                            RowLayout {
-                                id: cohRow
-                                anchors.centerIn: parent
-                                spacing: 8
-
-                                QQC2.Label {
-                                    text: "Coherence"
-                                    color: root.textPrimary
-                                    font.pixelSize: 12
-                                    font.weight: Font.Medium
-                                }
-
-                                Rectangle {
-                                    Layout.preferredWidth: 36
-                                    Layout.preferredHeight: 20
-                                    radius: 10
-                                    color: root.coherenceActive
-                                        ? root.statusGreen
-                                        : (root.isDark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0.09, 0.10, 0.12, 0.24))
-
-                                    Behavior on color { ColorAnimation { duration: 140 } }
-
-                                    Rectangle {
-                                        width: 14
-                                        height: 14
-                                        radius: 7
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        x: root.coherenceActive ? parent.width - width - 3 : 3
-                                        color: "#FFFFFF"
-
-                                        Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: cohMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    var targetAction = root.coherenceActive ? "exit-coherence" : "enter-coherence";
-                                    root.coherenceActive = !root.coherenceActive;
-                                    root.runHelperAction(targetAction, true);
-                                }
-                            }
-                        }
-
-                        // Quick footer buttons: Full Desktop, Mockingbird, Power flyout
-                        Rectangle {
+                            visible: !root.coherenceOnly
                             height: 36
                             width: deskLbl.implicitWidth + 18
                             radius: 8
@@ -1615,7 +1601,7 @@ PlasmoidItem {
                 z: 25
                 x: root.appMenuX
                 y: root.appMenuY
-                width: 200
+                width: 248
                 height: appMenuCol.implicitHeight + 14
                 radius: 10
                 color: root.flyoutBg
@@ -1678,7 +1664,7 @@ PlasmoidItem {
                                 Layout.preferredHeight: 15
                             }
                             QQC2.Label {
-                                text: root.appMenuIsPinned ? "Unpin from Start" : "Pin to Start"
+                                text: root.appMenuIsPinned ? "Unpin from Windows Start" : "Pin to Windows Start"
                                 color: root.textPrimary
                                 font.pixelSize: 12
                                 Layout.fillWidth: true
@@ -1693,6 +1679,87 @@ PlasmoidItem {
                             onClicked: {
                                 root.appMenuOpen = false;
                                 root.togglePinApp(root.appMenuName);
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        visible: root.appMenuKind !== "action"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: root.borderSubtle
+                    }
+
+                    Rectangle {
+                        visible: root.appMenuKind !== "action"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 32
+                        radius: 6
+                        color: ctxDockPinMouse.containsMouse ? root.hoverBg : "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 9
+                            Kirigami.Icon {
+                                source: root.appMenuInDock ? "window-unpin" : "pin"
+                                Layout.preferredWidth: 15
+                                Layout.preferredHeight: 15
+                            }
+                            QQC2.Label {
+                                text: root.appMenuInDock ? "Unpin from Goshawk Dock" : "Pin to Goshawk Dock"
+                                color: root.textPrimary
+                                font.pixelSize: 12
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        MouseArea {
+                            id: ctxDockPinMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.appMenuOpen = false;
+                                root.toggleDesktopPin("dock", root.appMenuInDock);
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        visible: root.appMenuKind !== "action"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 32
+                        radius: 6
+                        color: ctxLauncherPinMouse.containsMouse ? root.hoverBg : "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 9
+                            Kirigami.Icon {
+                                source: root.appMenuInLauncher ? "list-remove" : "favorites"
+                                Layout.preferredWidth: 15
+                                Layout.preferredHeight: 15
+                            }
+                            QQC2.Label {
+                                text: root.appMenuInLauncher ? "Remove from App Launcher" : "Pin to App Launcher"
+                                color: root.textPrimary
+                                font.pixelSize: 12
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        MouseArea {
+                            id: ctxLauncherPinMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.appMenuOpen = false;
+                                root.toggleDesktopPin("launcher", root.appMenuInLauncher);
                             }
                         }
                     }
@@ -1774,11 +1841,11 @@ PlasmoidItem {
 
                     Repeater {
                         model: [
-                            { label: "Start Windows VM", icon: "media-playback-start", act: "start-vm", show: !root.vmRunning },
+                            { label: root.coherenceOnly ? "Start Unseen App Engine" : "Start Windows VM", icon: "media-playback-start", act: "start-vm", show: !root.vmRunning },
                             { label: root.vmPaused ? "Resume Windows VM" : "Pause Windows VM (0% CPU)", icon: root.vmPaused ? "media-playback-start" : "media-playback-pause", act: root.vmPaused ? "resume-vm" : "pause-vm", show: root.vmRunning },
-                            { label: "Open Full Screen Desktop", icon: "video-display", act: "desktop", show: true },
+                            { label: "Open Full Screen Desktop", icon: "video-display", act: "desktop", show: !root.coherenceOnly },
                             { label: "Sync Start Menu Apps", icon: "view-refresh", act: "sync", show: true },
-                            { label: root.coherenceActive ? "Turn Coherence Off" : "Turn Coherence On", icon: root.coherenceActive ? "window-close" : "view-grid", act: root.coherenceActive ? "exit-coherence" : "enter-coherence", show: root.hasVm },
+                            { label: "Exit Coherence Mode", icon: "window-close", act: "exit-coherence", show: root.vmRunning && !root.coherenceOnly },
                             { label: "Shut Down Windows", icon: "system-shutdown", act: "shutdown-vm", show: root.vmRunning }
                         ]
 

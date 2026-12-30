@@ -9,26 +9,64 @@ the best Linux alternative, or runs the Windows file cleanly via Bottles.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any, Optional
 
-from PyQt6.QtCore import QProcess, Qt
-from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import (
-    QApplication,
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QMainWindow,
-    QProgressBar,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+WINEXEC_LIB = "/usr/local/lib/goshawk-winexec"
+if WINEXEC_LIB not in sys.path and os.path.isdir(WINEXEC_LIB):
+    sys.path.insert(0, WINEXEC_LIB)
+_LOCAL_WINEXEC_LIB = str(Path(__file__).resolve().parent.parent / "lib" / "goshawk-winexec")
+if _LOCAL_WINEXEC_LIB not in sys.path and os.path.isdir(_LOCAL_WINEXEC_LIB):
+    sys.path.insert(0, _LOCAL_WINEXEC_LIB)
+
+try:
+    import winexec as _winexec_mod  # type: ignore
+except Exception:
+    _winexec_mod = None
+
+# Lazy Qt imports so --route works headlessly without X11/Wayland
+Qt = None
+QProcess = None
+QIcon = None
+QApplication = None
+QFrame = None
+QHBoxLayout = None
+QLabel = None
+QMainWindow = None
+QProgressBar = None
+QPushButton = None
+QVBoxLayout = None
+QWidget = None
+
+
+def _ensure_qt() -> None:
+    global Qt, QProcess, QIcon, QApplication, QFrame, QHBoxLayout, QLabel
+    global QMainWindow, QProgressBar, QPushButton, QVBoxLayout, QWidget
+    if QApplication is not None:
+        return
+    from PyQt6.QtCore import QProcess as _QProcess, Qt as _Qt
+    from PyQt6.QtGui import QIcon as _QIcon
+    from PyQt6.QtWidgets import (
+        QApplication as _QApplication,
+        QFrame as _QFrame,
+        QHBoxLayout as _QHBoxLayout,
+        QLabel as _QLabel,
+        QMainWindow as _QMainWindow,
+        QProgressBar as _QProgressBar,
+        QPushButton as _QPushButton,
+        QVBoxLayout as _QVBoxLayout,
+        QWidget as _QWidget,
+    )
+    Qt, QProcess, QIcon = _Qt, _QProcess, _QIcon
+    QApplication, QFrame, QHBoxLayout, QLabel = _QApplication, _QFrame, _QHBoxLayout, _QLabel
+    QMainWindow, QProgressBar, QPushButton = _QMainWindow, _QProgressBar, _QPushButton
+    QVBoxLayout, QWidget = _QVBoxLayout, _QWidget
 
 # Direct native Linux matches:
 # (filename_substrings, App Name, Note, Kind: "preinstalled"|"flatpak", Target, Search Term, Alt Chips)
@@ -248,303 +286,444 @@ def launch_detached(cmd: list[str]) -> bool:
     return True
 
 
-class ExeHelperWindow(QMainWindow):
-    def __init__(self, target_file: str) -> None:
-        super().__init__()
-        self.target_file = target_file
-        self.file_path = Path(target_file) if target_file else None
-        self.file_name = self.file_path.name if self.file_path else "Windows Program (.exe)"
-        self.match = detect_native_match(self.file_name)
-        if self.match:
-            self.search_query = self.match[4]
-            self.alt_suggestions = list(self.match[5])
-        else:
-            self.search_query = extract_clean_search_term(self.file_name)
-            self.alt_suggestions = []
+def _find_ready_mockingbird_vm() -> Optional[dict[str, Any]]:
+    if _winexec_mod is not None and hasattr(_winexec_mod, "find_ready_mockingbird_vm"):
+        try:
+            return _winexec_mod.find_ready_mockingbird_vm()
+        except Exception:
+            pass
+    xdg_data = Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
+    vms_dir = xdg_data / "mockingbird" / "vms"
+    if not vms_dir.is_dir():
+        return None
+    for entry in sorted(vms_dir.iterdir()):
+        meta = entry / "vm.json"
+        disk = entry / "disk.qcow2"
+        if not entry.is_dir() or not meta.is_file() or not disk.is_file():
+            continue
+        try:
+            data = json.loads(meta.read_text(encoding="utf-8"))
+            if str(data.get("os_type", "")).lower() == "windows" and disk.stat().st_size >= 1024 * 1024 * 1024:
+                return data
+        except Exception:
+            continue
+    return None
 
-        self.setWindowTitle("Goshawk OS Windows App Helper")
-        self.setMinimumSize(620, 410)
-        icon = QIcon.fromTheme("apexos-exe-helper")
-        if icon.isNull():
-            for p in ("/usr/share/pixmaps/apexos-logo.svg", "/usr/share/pixmaps/apexos-welcome-icon.svg"):
-                if os.path.exists(p):
-                    icon = QIcon(p)
-                    break
-        if not icon.isNull():
-            self.setWindowIcon(icon)
 
-        self.proc = QProcess(self)
-        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        self.proc.finished.connect(self._on_install_finished)
-        self.pending_launch_app = ""
+def _find_winexec_bin() -> str:
+    return shutil.which("goshawk-winexec") or (
+        "/usr/local/bin/goshawk-winexec"
+        if os.path.isfile("/usr/local/bin/goshawk-winexec")
+        else ""
+    )
 
-        self._build_ui()
-        self.setStyleSheet(STYLE)
 
-    def _build_ui(self) -> None:
-        root = QWidget()
-        lay = QVBoxLayout(root)
-        lay.setContentsMargins(24, 22, 24, 22)
-        lay.setSpacing(14)
+def _find_mockingbird_bin() -> str:
+    return shutil.which("mockingbird") or (
+        "/usr/local/bin/mockingbird"
+        if os.path.isfile("/usr/local/bin/mockingbird")
+        else ""
+    )
 
-        sec = QLabel("WINDOWS INSTALLER DETECTED")
-        sec.setObjectName("Section")
-        title = QLabel(f'"{self.file_name}" is built for Windows')
-        title.setObjectName("Title")
-        title.setWordWrap(True)
-        sub = QLabel(
-            "Goshawk OS can install a faster native Linux version, search Discover Software Center for the best Linux alternative, or run this Windows file safely inside Bottles."
-        )
-        sub.setObjectName("Muted")
-        sub.setWordWrap(True)
 
-        lay.addWidget(sec)
-        lay.addWidget(title)
-        lay.addWidget(sub)
+def compute_execution_route(target_file: str) -> dict[str, Any]:
+    """
+    Smart 3-Tier Execution Router combining:
+      1. Learned per-app recipe (app_recipes.json)
+      2. Real PE Import / Delay-Load / Manifest inspection (winexec.inspect_pe_requirements)
+      3. Native Linux match detection (KNOWN_WINDOWS_APPS)
+      4. Mockingbird Windows VM readiness
+    """
+    path = Path(target_file)
+    native_match = detect_native_match(path.name) if target_file else None
+    pe_info: dict[str, Any] = {}
+    recipe: dict[str, Any] = {}
+    if _winexec_mod is not None and target_file and path.is_file():
+        try:
+            recipe = _winexec_mod.get_app_recipe(path)
+        except Exception:
+            recipe = {}
+        if path.suffix.lower() in (".exe", ".msi"):
+            try:
+                pe_info = _winexec_mod.inspect_pe_requirements(path)
+            except Exception:
+                pe_info = {}
 
-        # Native Linux match / best alternative card (if recognized)
-        if self.match:
-            app_name, note, kind, target, _search_term, _alt_chips = self.match
-            mcard = QFrame()
-            mcard.setObjectName("HighlightCard")
-            ml = QVBoxLayout(mcard)
-            ml.setContentsMargins(18, 16, 18, 16)
-            ml.setSpacing(8)
+    vm = _find_ready_mockingbird_vm()
+    winexec_bin = _find_winexec_bin()
+    mb_bin = _find_mockingbird_bin()
 
-            ms = QLabel("RECOMMENDED — NATIVE LINUX VERSION / ALTERNATIVE")
-            ms.setObjectName("Section")
-            mt = QLabel(app_name)
-            mt.setObjectName("CardTitle")
-            md = QLabel(note)
-            md.setObjectName("Muted")
-            md.setWordWrap(True)
+    # Priority 1: Explicit learned recipe from prior run/escalation
+    recipe_route = str(recipe.get("route") or "").lower()
+    if recipe_route == "vm" and vm and mb_bin:
+        return {
+            "tier": "mockingbird",
+            "reason": str(recipe.get("vm_reason") or "Previously routed to Mockingbird Windows VM"),
+            "auto_exec": True,
+            "vm_name": vm.get("name", "Windows"),
+            "native_match": native_match[0] if native_match else None,
+            "pe": pe_info,
+        }
+    if recipe_route == "wine" and winexec_bin:
+        return {
+            "tier": "winexec",
+            "reason": "Previously configured for Goshawk Seamless Windows",
+            "auto_exec": True,
+            "native_match": native_match[0] if native_match else None,
+            "pe": pe_info,
+        }
 
-            if kind == "preinstalled":
-                btn_lbl = f"Launch {app_name}"
-                btn = QPushButton(btn_lbl)
-                btn.setObjectName("Primary")
-                btn.clicked.connect(lambda: self._launch_native(target))
+    # Priority 2: High-confidence VM-required app (kernel driver / anti-cheat / Office / Adobe / CAD)
+    if pe_info.get("require_vm"):
+        return {
+            "tier": "mockingbird" if (vm and mb_bin) else "prompt",
+            "reason": str(pe_info.get("vm_reason") or "Requires native Windows services"),
+            "auto_exec": False,
+            "vm_name": vm.get("name", "Windows") if vm else "",
+            "native_match": native_match[0] if native_match else None,
+            "pe": pe_info,
+        }
+
+    # Priority 3: Default seamless Wine/Proton execution (with self-healing & crash escalation)
+    return {
+        "tier": "winexec" if winexec_bin else "prompt",
+        "reason": "Compatible with Goshawk Seamless Windows layer",
+        "auto_exec": bool(winexec_bin),
+        "vm_name": vm.get("name", "Windows") if vm else "",
+        "native_match": native_match[0] if native_match else None,
+        "pe": pe_info,
+    }
+
+
+def _create_window_class():
+    _ensure_qt()
+
+    class ExeHelperWindow(QMainWindow):
+        def __init__(self, target_file: str, route_info: Optional[dict[str, Any]] = None) -> None:
+            super().__init__()
+            self.target_file = target_file
+            self.file_path = Path(target_file) if target_file else None
+            self.file_name = self.file_path.name if self.file_path else "Windows Program (.exe)"
+            self.route_info = route_info or compute_execution_route(target_file)
+            self.match = detect_native_match(self.file_name)
+            if self.match:
+                self.search_query = self.match[4]
+                self.alt_suggestions = list(self.match[5])
             else:
-                already = is_flatpak_installed(target)
-                btn_lbl = f"Launch {app_name}" if already else f"Install {app_name} (1-Click)"
-                btn = QPushButton(btn_lbl)
-                btn.setObjectName("Primary")
-                if already:
-                    btn.clicked.connect(lambda: self._run_flatpak_app(target))
-                else:
-                    btn.clicked.connect(lambda: self._install_flatpak(target, app_name))
+                self.search_query = extract_clean_search_term(self.file_name)
+                self.alt_suggestions = []
 
-            self.native_btn = btn
-            mrow = QHBoxLayout()
-            mrow.setSpacing(10)
-            mrow.addWidget(btn)
-            more_btn = QPushButton("Browse More Alternatives in Discover")
-            more_btn.clicked.connect(self._open_discover_apps)
-            mrow.addWidget(more_btn)
-            mrow.addStretch()
+            self.setWindowTitle("Goshawk OS Windows App Router")
+            self.setMinimumSize(640, 460)
+            icon = QIcon.fromTheme("apexos-exe-helper")
+            if icon.isNull():
+                for p in ("/usr/share/pixmaps/apexos-logo.svg", "/usr/share/pixmaps/apexos-welcome-icon.svg"):
+                    if os.path.exists(p):
+                        icon = QIcon(p)
+                        break
+            if not icon.isNull():
+                self.setWindowIcon(icon)
 
-            ml.addWidget(ms)
-            ml.addWidget(mt)
-            ml.addWidget(md)
-            ml.addLayout(mrow)
-            lay.addWidget(mcard)
-        else:
-            # No direct 1-click match — highlight Discover smart alternative search
-            scard = QFrame()
-            scard.setObjectName("HighlightCard")
-            sl = QVBoxLayout(scard)
-            sl.setContentsMargins(18, 16, 18, 16)
-            sl.setSpacing(8)
+            self.proc = QProcess(self)
+            self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+            self.proc.finished.connect(self._on_install_finished)
+            self.pending_launch_app = ""
 
-            ss = QLabel("RECOMMENDED — FIND A NATIVE LINUX ALTERNATIVE")
-            ss.setObjectName("Section")
-            st = QLabel("Search Discover Software Center")
-            st.setObjectName("CardTitle")
-            if self.search_query:
-                sd_txt = (
-                    f'Open Discover Software Center and automatically search Flathub & system '
-                    f'repositories for "{self.search_query}" to find a native Linux version or alternative.'
-                )
-            else:
-                sd_txt = (
-                    "Open Discover Software Center to search Flathub & system repositories "
-                    "for a native Linux alternative."
-                )
-            sd = QLabel(sd_txt)
-            sd.setObjectName("Muted")
-            sd.setWordWrap(True)
+            self._build_ui()
+            self.setStyleSheet(STYLE)
 
-            search_btn = QPushButton(
-                f'Search Discover for "{self.search_query}"'
-                if self.search_query
-                else "Search Apps in Discover"
+        def _build_ui(self) -> None:
+            root = QWidget()
+            lay = QVBoxLayout(root)
+            lay.setContentsMargins(24, 22, 24, 22)
+            lay.setSpacing(14)
+
+            sec = QLabel("GOSHAWK 3-TIER WINDOWS ROUTER")
+            sec.setObjectName("Section")
+            title = QLabel(f'Choose how to run "{self.file_name}"')
+            title.setObjectName("Title")
+            title.setWordWrap(True)
+            reason = str(self.route_info.get("reason") or "")
+            sub = QLabel(
+                reason
+                if reason and self.route_info.get("pe", {}).get("require_vm")
+                else "Goshawk OS routes Windows apps to the fastest reliable layer: Native Linux, Seamless Windows (Wine/Proton), or Mockingbird Windows VM."
             )
-            search_btn.setObjectName("Primary")
-            search_btn.clicked.connect(self._open_discover_apps)
+            sub.setObjectName("Muted")
+            sub.setWordWrap(True)
 
-            sl.addWidget(ss)
-            sl.addWidget(st)
-            sl.addWidget(sd)
-            sl.addWidget(search_btn, alignment=Qt.AlignmentFlag.AlignLeft)
-            lay.addWidget(scard)
+            lay.addWidget(sec)
+            lay.addWidget(title)
+            lay.addWidget(sub)
 
-        # Bottles card (run .exe / .msi directly)
-        bcard = QFrame()
-        bcard.setObjectName("Card")
-        bl = QVBoxLayout(bcard)
-        bl.setContentsMargins(18, 16, 18, 16)
-        bl.setSpacing(8)
+            # Tier 3: Mockingbird Windows VM Coherence (highlighted when require_vm=True)
+            vm_ready = bool(_find_ready_mockingbird_vm() and _find_mockingbird_bin())
+            vm_recommended = bool(self.route_info.get("pe", {}).get("require_vm"))
+            mb_card = QFrame()
+            mb_card.setObjectName("HighlightCard" if vm_recommended else "Card")
+            mbl = QVBoxLayout(mb_card)
+            mbl.setContentsMargins(18, 14, 18, 14)
+            mbl.setSpacing(6)
+            mbs = QLabel("RECOMMENDED — NATIVE WINDOWS VM (COHERENCE)" if vm_recommended else "TIER 3 — MOCKINGBIRD WINDOWS VM")
+            mbs.setObjectName("Section")
+            mbt = QLabel(
+                f"Open in Mockingbird ({self.route_info.get('vm_name') or 'Windows'})"
+                if vm_ready
+                else "Set Up Mockingbird Windows VM"
+            )
+            mbt.setObjectName("CardTitle")
+            mbd = QLabel(
+                "Runs the app directly inside real Windows in a seamless desktop window — ideal for Office, Adobe, CAD, anti-cheat, or driver-heavy software."
+            )
+            mbd.setObjectName("Muted")
+            mbd.setWordWrap(True)
+            self.mb_btn = QPushButton("Open in Mockingbird Coherence" if vm_ready else "Open Mockingbird")
+            if vm_recommended:
+                self.mb_btn.setObjectName("Primary")
+            self.mb_btn.clicked.connect(self._handle_mockingbird)
+            mbl.addWidget(mbs)
+            mbl.addWidget(mbt)
+            mbl.addWidget(mbd)
+            mbl.addWidget(self.mb_btn, alignment=Qt.AlignmentFlag.AlignLeft)
+            lay.addWidget(mb_card)
 
-        bt = QLabel("Run Windows .exe / .msi File (Bottles)")
-        bt.setObjectName("CardTitle")
-        bottles_ready = is_flatpak_installed("com.usebottles.bottles") or bool(shutil.which("bottles"))
-        bd = QLabel(
-            "Bottles creates an isolated Windows environment so you can run Windows installers and apps with a simple graphical wizard."
-            if bottles_ready
-            else "Install Bottles (free, 1-click from Flathub) to run Windows .exe and .msi installers graphically without using a terminal."
-        )
-        bd.setObjectName("Muted")
-        bd.setWordWrap(True)
+            # Tier 2: Goshawk Seamless Windows (goshawk-winexec)
+            wcard = QFrame()
+            wcard.setObjectName("Card")
+            wl = QVBoxLayout(wcard)
+            wl.setContentsMargins(18, 14, 18, 14)
+            wl.setSpacing(6)
+            ws = QLabel("TIER 2 — SEAMLESS WINDOWS (WINE / PROTON)")
+            ws.setObjectName("Section")
+            wt = QLabel("Run Directly on Goshawk OS")
+            wt.setObjectName("CardTitle")
+            wd = QLabel(
+                "Fastest launch with automatic runtime repair (.NET 4.8, VC++, WebView2), Btrfs safety snapshots, and All Apps integration."
+            )
+            wd.setObjectName("Muted")
+            wd.setWordWrap(True)
+            wrow = QHBoxLayout()
+            wrow.setSpacing(10)
+            self.winexec_btn = QPushButton("Run in Seamless Windows")
+            if not vm_recommended and not self.match:
+                self.winexec_btn.setObjectName("Primary")
+            self.winexec_btn.clicked.connect(self._handle_winexec)
+            iso_btn = QPushButton("Run in Isolated Sandbox")
+            iso_btn.clicked.connect(lambda: self._handle_winexec(isolated=True))
+            wrow.addWidget(self.winexec_btn)
+            wrow.addWidget(iso_btn)
+            wrow.addStretch()
+            wl.addWidget(ws)
+            wl.addWidget(wt)
+            wl.addWidget(wd)
+            wl.addLayout(wrow)
+            lay.addWidget(wcard)
 
-        brow = QHBoxLayout()
-        brow.setSpacing(10)
-        self.bottles_btn = QPushButton(
-            "Open with Bottles" if bottles_ready else "Install Bottles & Run"
-        )
-        self.bottles_btn.clicked.connect(self._handle_bottles)
+            # Tier 1: Native Linux match / Discover search
+            ncard = QFrame()
+            ncard.setObjectName("Card")
+            nl = QVBoxLayout(ncard)
+            nl.setContentsMargins(18, 14, 18, 14)
+            nl.setSpacing(6)
+            ns = QLabel("TIER 1 — NATIVE LINUX VERSION / ALTERNATIVE")
+            ns.setObjectName("Section")
+            nl.addWidget(ns)
 
-        cc_btn = QPushButton("Open Discover Apps")
-        cc_btn.clicked.connect(self._open_discover_apps)
+            if self.match:
+                app_name, note, kind, target, _search_term, _alt_chips = self.match
+                nt = QLabel(app_name)
+                nt.setObjectName("CardTitle")
+                nd = QLabel(note)
+                nd.setObjectName("Muted")
+                nd.setWordWrap(True)
+                if kind == "preinstalled":
+                    btn = QPushButton(f"Launch {app_name}")
+                    btn.clicked.connect(lambda: self._launch_native(target))
+                else:
+                    already = is_flatpak_installed(target)
+                    btn = QPushButton(f"Launch {app_name}" if already else f"Install {app_name} (1-Click)")
+                    if already:
+                        btn.clicked.connect(lambda: self._run_flatpak_app(target))
+                    else:
+                        btn.clicked.connect(lambda: self._install_flatpak(target, app_name))
+                self.native_btn = btn
+                nrow = QHBoxLayout()
+                nrow.setSpacing(10)
+                nrow.addWidget(btn)
+                more_btn = QPushButton("Search Discover")
+                more_btn.clicked.connect(self._open_discover_apps)
+                nrow.addWidget(more_btn)
+                nrow.addStretch()
+                cancel_btn = QPushButton("Cancel")
+                cancel_btn.clicked.connect(self.close)
+                nrow.addWidget(cancel_btn)
+                nl.addWidget(nt)
+                nl.addWidget(nd)
+                nl.addLayout(nrow)
+            else:
+                nrow = QHBoxLayout()
+                nrow.setSpacing(10)
+                search_btn = QPushButton(
+                    f'Search Discover for "{self.search_query}"'
+                    if self.search_query
+                    else "Search Apps in Discover"
+                )
+                search_btn.clicked.connect(self._open_discover_apps)
+                cancel_btn = QPushButton("Cancel")
+                cancel_btn.clicked.connect(self.close)
+                nrow.addWidget(search_btn)
+                nrow.addStretch()
+                nrow.addWidget(cancel_btn)
+                nl.addLayout(nrow)
+            lay.addWidget(ncard)
 
-        close_btn = QPushButton("Cancel")
-        close_btn.clicked.connect(self.close)
+            self.status_lbl = QLabel("")
+            self.status_lbl.setObjectName("Muted")
+            self.progress = QProgressBar()
+            self.progress.setVisible(False)
+            self.progress.setTextVisible(False)
+            lay.addWidget(self.status_lbl)
+            lay.addWidget(self.progress)
+            lay.addStretch()
+            self.setCentralWidget(root)
 
-        brow.addWidget(self.bottles_btn)
-        brow.addWidget(cc_btn)
-        brow.addStretch()
-        brow.addWidget(close_btn)
-
-        bl.addWidget(bt)
-        bl.addWidget(bd)
-        bl.addLayout(brow)
-        lay.addWidget(bcard)
-
-        self.status_lbl = QLabel("")
-        self.status_lbl.setObjectName("Muted")
-        self.progress = QProgressBar()
-        self.progress.setVisible(False)
-        self.progress.setTextVisible(False)
-
-        lay.addWidget(self.status_lbl)
-        lay.addWidget(self.progress)
-        lay.addStretch()
-
-        self.setCentralWidget(root)
-
-    def _launch_native(self, binary: str) -> None:
-        launch_detached([binary])
-        self.close()
-
-    def _run_flatpak_app(self, app_id: str) -> None:
-        launch_detached(["flatpak", "run", app_id])
-        self.close()
-
-    def _open_discover_apps(self) -> None:
-        discover = shutil.which("plasma-discover") or shutil.which("discover")
-        if discover:
-            cmd = [discover]
-            if self.search_query:
-                cmd.extend(["--search", self.search_query])
-            launch_detached(cmd)
+        def _launch_native(self, binary: str) -> None:
+            launch_detached([binary])
             self.close()
-            return
-        self.status_lbl.setText("Software Center (Discover) is not installed. Run: sudo pacman -S discover")
 
-    def _handle_bottles(self) -> None:
-        if shutil.which("bottles"):
-            args = ["bottles", self.target_file] if self.target_file else ["bottles"]
-            launch_detached(args)
+        def _run_flatpak_app(self, app_id: str) -> None:
+            launch_detached(["flatpak", "run", app_id])
             self.close()
-            return
-        if is_flatpak_installed("com.usebottles.bottles"):
-            args = ["flatpak", "run", "com.usebottles.bottles"]
+
+        def _handle_winexec(self, isolated: bool = False) -> None:
+            winexec_bin = _find_winexec_bin()
+            if not winexec_bin:
+                self.status_lbl.setText("goshawk-winexec is not installed.")
+                return
+            if _winexec_mod is not None and self.file_path and self.file_path.is_file():
+                try:
+                    _winexec_mod.update_app_recipe(self.file_path, {"route": "wine"})
+                except Exception:
+                    pass
+            cmd = [winexec_bin]
+            if isolated:
+                cmd.append("--isolated")
             if self.target_file:
-                args.append(self.target_file)
-            launch_detached(args)
-            self.close()
-            return
-        self._install_flatpak("com.usebottles.bottles", "Bottles", pass_file=True)
-
-    def _install_flatpak(self, app_id: str, label: str, pass_file: bool = False) -> None:
-        if self.proc.state() != QProcess.ProcessState.NotRunning:
-            return
-        if not shutil.which("flatpak"):
-            self.status_lbl.setText("Flatpak is not available on this system.")
-            return
-        self.pending_launch_app = f"{app_id}|{'file' if pass_file else ''}"
-        self.bottles_btn.setEnabled(False)
-        if hasattr(self, "native_btn"):
-            self.native_btn.setEnabled(False)
-        self.progress.setRange(0, 0)
-        self.progress.setVisible(True)
-        self.status_lbl.setText(f"Downloading & installing {label} via Flathub...")
-
-        subprocess.run(
-            [
-                "flatpak",
-                "remote-add",
-                "--user",
-                "--if-not-exists",
-                "flathub",
-                "https://dl.flathub.org/repo/flathub.flatpakrepo",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        self.proc.start(
-            "flatpak",
-            ["install", "--user", "-y", "--noninteractive", "flathub", app_id],
-        )
-
-    def _on_install_finished(self, exit_code: int, _status: QProcess.ExitStatus) -> None:
-        self.progress.setVisible(False)
-        self.bottles_btn.setEnabled(True)
-        if hasattr(self, "native_btn"):
-            self.native_btn.setEnabled(True)
-        if exit_code == 0 and self.pending_launch_app:
-            app_id, mode = self.pending_launch_app.split("|", 1)
-            cmd = ["flatpak", "run", app_id]
-            if mode == "file" and self.target_file:
                 cmd.append(self.target_file)
             launch_detached(cmd)
             self.close()
-        else:
-            self.status_lbl.setText(
-                "Installation paused — check your internet connection or install from Discover Software Center."
+
+        def _handle_mockingbird(self) -> None:
+            mb_bin = _find_mockingbird_bin()
+            if not mb_bin:
+                self.status_lbl.setText("Mockingbird is not installed.")
+                return
+            if _winexec_mod is not None and self.file_path and self.file_path.is_file() and _find_ready_mockingbird_vm():
+                try:
+                    _winexec_mod.update_app_recipe(self.file_path, {"route": "vm"})
+                except Exception:
+                    pass
+            cmd = [mb_bin, self.target_file] if self.target_file else [mb_bin]
+            launch_detached(cmd)
+            self.close()
+
+        def _open_discover_apps(self) -> None:
+            discover = shutil.which("plasma-discover") or shutil.which("discover")
+            if discover:
+                cmd = [discover]
+                if self.search_query:
+                    cmd.extend(["--search", self.search_query])
+                launch_detached(cmd)
+                self.close()
+                return
+            self.status_lbl.setText("Software Center (Discover) is not installed. Run: sudo pacman -S discover")
+
+        def _install_flatpak(self, app_id: str, label: str, pass_file: bool = False) -> None:
+            if self.proc.state() != QProcess.ProcessState.NotRunning:
+                return
+            if not shutil.which("flatpak"):
+                self.status_lbl.setText("Flatpak is not available on this system.")
+                return
+            self.pending_launch_app = f"{app_id}|{'file' if pass_file else ''}"
+            self.winexec_btn.setEnabled(False)
+            self.mb_btn.setEnabled(False)
+            if hasattr(self, "native_btn"):
+                self.native_btn.setEnabled(False)
+            self.progress.setRange(0, 0)
+            self.progress.setVisible(True)
+            self.status_lbl.setText(f"Downloading & installing {label} via Flathub...")
+
+            subprocess.run(
+                [
+                    "flatpak",
+                    "remote-add",
+                    "--user",
+                    "--if-not-exists",
+                    "flathub",
+                    "https://dl.flathub.org/repo/flathub.flatpakrepo",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
             )
+            self.proc.start(
+                "flatpak",
+                ["install", "--user", "-y", "--noninteractive", "flathub", app_id],
+            )
+
+        def _on_install_finished(self, exit_code: int, _status: Any) -> None:
+            self.progress.setVisible(False)
+            self.winexec_btn.setEnabled(True)
+            self.mb_btn.setEnabled(True)
+            if hasattr(self, "native_btn"):
+                self.native_btn.setEnabled(True)
+            if exit_code == 0 and self.pending_launch_app:
+                app_id, mode = self.pending_launch_app.split("|", 1)
+                cmd = ["flatpak", "run", app_id]
+                if mode == "file" and self.target_file:
+                    cmd.append(self.target_file)
+                launch_detached(cmd)
+                self.close()
+            else:
+                self.status_lbl.setText(
+                    "Installation paused — check your internet connection or install from Discover Software Center."
+                )
+
+    return ExeHelperWindow
 
 
 def main() -> int:
-    args = [a for a in sys.argv[1:] if a != "--force-helper"]
-    force_helper = "--force-helper" in sys.argv[1:]
+    raw_args = sys.argv[1:]
+    force_helper = "--force-helper" in raw_args
+    route_only = "--route" in raw_args
+    args = [a for a in raw_args if a not in ("--force-helper", "--route")]
     target = args[0] if args else ""
 
-    # Default seamless mode: silently launch .exe/.msi inside Goshawk's pre-warmed
-    # Wine/Proton compatibility layer with zero Bottles/Mockingbird/helper UI,
-    # automatically extracting the icon and adding the installed app to All Apps.
-    if not force_helper and target:
-        winexec_bin = shutil.which("goshawk-winexec") or (
-            "/usr/local/bin/goshawk-winexec"
-            if os.path.isfile("/usr/local/bin/goshawk-winexec")
-            else ""
-        )
-        if winexec_bin and os.path.isfile(target):
-            os.execvp(winexec_bin, [winexec_bin, target, *args[1:]])
+    if route_only:
+        print(json.dumps(compute_execution_route(target), indent=2))
+        return 0
 
+    route_info = compute_execution_route(target) if target else {"tier": "prompt", "auto_exec": False}
+
+    # Smart 3-Tier routing on normal double-click:
+    # - Learned recipe -> Mockingbird or winexec immediately
+    # - Kernel-driver / anti-cheat / Office / Adobe -> show sleek 3-tier router dialog
+    # - Standard Windows app -> seamless goshawk-winexec (with self-healing + crash escalation)
+    if not force_helper and target and os.path.isfile(target) and route_info.get("auto_exec"):
+        if route_info.get("tier") == "mockingbird":
+            mb_bin = _find_mockingbird_bin()
+            if mb_bin:
+                os.execvp(mb_bin, [mb_bin, target, *args[1:]])
+        elif route_info.get("tier") == "winexec":
+            winexec_bin = _find_winexec_bin()
+            if winexec_bin:
+                os.execvp(winexec_bin, [winexec_bin, target, *args[1:]])
+
+    _ensure_qt()
     app = QApplication(sys.argv)
-    app.setApplicationName("Goshawk OS Windows App Helper")
-    win = ExeHelperWindow(target)
+    app.setApplicationName("Goshawk OS Windows App Router")
+    ExeHelperWindow = _create_window_class()
+    win = ExeHelperWindow(target, route_info=route_info)
     win.show()
     return app.exec()
 

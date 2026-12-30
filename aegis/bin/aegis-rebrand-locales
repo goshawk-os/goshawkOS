@@ -1,0 +1,377 @@
+#!/usr/bin/env python3
+"""
+Aegis Browser — In-Browser UI Locale Rebrander (DataPack v4 / v5)
+Replaces user-visible "Chromium" UI strings inside locales/*.pak with "Aegis"
+(window titles, menus, tooltips, prompts, dialogs, and engine pages) while
+preserving URLs, protocol schemes, binary layout, aliases, and exact offsets.
+
+Safe & reversible:
+- Tracks patched file SHA-256 hashes in /var/lib/aegis/rebrand-state.json so
+  package upgrades automatically save the new stock .pak as .aegis-orig and
+  re-patch cleanly without ever risking a stale backup mismatch.
+- Writes atomically via temporary file + os.replace().
+- Supports `--restore` to cleanly restore stock .pak files on uninstall.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import sys
+import tempfile
+from pathlib import Path
+from typing import List, Tuple
+
+STATE_FILE = Path("/var/lib/aegis/rebrand-state.json")
+
+DEFAULT_LOCALE_DIRS = [
+    Path("/usr/lib/ungoogled-chromium/locales"),
+    Path("/usr/lib64/ungoogled-chromium/locales"),
+    Path("/usr/lib/chromium/locales"),
+    Path("/usr/lib64/chromium/locales"),
+    Path("/usr/lib/chromium-browser/locales"),
+    Path("/usr/lib64/chromium-browser/locales"),
+]
+
+# Protect URLs and technical domains/schemes from branding replacement
+URL_RE = re.compile(
+    r"(?:https?|chrome|chromium|about|devtools|file)://[^\s\"'<>()]+|"
+    r"[A-Za-z0-9._-]*chromium\.org(?:/[^\s\"'<>()]*)?",
+    re.IGNORECASE,
+)
+
+# Specific multi-word phrases first
+PHRASE_REPLACEMENTS = [
+    (re.compile(r"\bThe\s+Chromium\s+Authors\b"), "Aegis Browser Team"),
+    (re.compile(r"\bThe\s+Chromium\s+Project\b"), "The Aegis Browser Project"),
+    (re.compile(r"\bChromium\s+Web\s+Store\b"), "Aegis Extension Store"),
+    (re.compile(r"\bChromium\s+Password\s+Manager\b"), "Aegis Password Manager"),
+]
+
+# Standalone Chromium (including mnemonic accelerator '&' like &Chromium or Chro&mium)
+# Matches sentence-ending punctuation ('Restart Chromium.') while skipping dotted/path tokens ('chromium.desktop', '/chromium')
+WORD_UPPER_RE = re.compile(r"(?<![A-Za-z0-9_/-])(?<![A-Za-z0-9]\.)&?C&?H&?R&?O&?M&?I&?U&?M(?![A-Za-z0-9_-])(?!\.[A-Za-z0-9])")
+WORD_TITLE_RE = re.compile(r"(?<![A-Za-z0-9_/-])(?<![A-Za-z0-9]\.)&?C&?h&?r&?o&?m&?i&?u&?m(?![A-Za-z0-9_-])(?!\.[A-Za-z0-9])")
+
+
+def rebrand_text(text: str) -> str:
+    if "chromium" not in text.lower().replace("&", ""):
+        return text
+
+    # Mask URLs / chromium.org references so links remain valid
+    protected: List[str] = []
+
+    def _mask(match: re.Match[str]) -> str:
+        idx = len(protected)
+        protected.append(match.group(0))
+        return f"\x00AEGISURL{idx}\x00"
+
+    out = URL_RE.sub(_mask, text)
+
+    for pattern, repl in PHRASE_REPLACEMENTS:
+        out = pattern.sub(repl, out)
+
+    def _repl_upper(match: re.Match[str]) -> str:
+        return "&AEGIS" if "&" in match.group(0) else "AEGIS"
+
+    def _repl_title(match: re.Match[str]) -> str:
+        return "&Aegis" if "&" in match.group(0) else "Aegis"
+
+    out = WORD_UPPER_RE.sub(_repl_upper, out)
+    out = WORD_TITLE_RE.sub(_repl_title, out)
+
+    if protected:
+        for idx, original in enumerate(protected):
+            out = out.replace(f"\x00AEGISURL{idx}\x00", original)
+
+    return out
+
+
+def parse_datapack(data: bytes) -> Tuple[int, int, List[Tuple[int, bytes]], List[Tuple[int, int]]]:
+    if len(data) < 12:
+        raise ValueError("File too small to be a Chromium DataPack")
+
+    version = struct.unpack_from("<I", data, 0)[0]
+    if version == 4:
+        resource_count, encoding = struct.unpack_from("<IB", data, 4)
+        alias_count = 0
+        table_offset = 9
+    elif version == 5:
+        encoding = data[4]
+        resource_count, alias_count = struct.unpack_from("<HH", data, 8)
+        table_offset = 12
+    else:
+        raise ValueError(f"Unsupported DataPack version: {version}")
+
+    entry_size = 6  # <HI
+    alias_size = 4  # <HH
+    entries_end = table_offset + (resource_count + 1) * entry_size
+    aliases_end = entries_end + alias_count * alias_size
+    if aliases_end > len(data):
+        raise ValueError("DataPack header exceeds file length")
+
+    raw_entries: List[Tuple[int, int]] = []
+    pos = table_offset
+    for _ in range(resource_count + 1):
+        res_id, offset = struct.unpack_from("<HI", data, pos)
+        raw_entries.append((res_id, offset))
+        pos += entry_size
+
+    aliases: List[Tuple[int, int]] = []
+    for _ in range(alias_count):
+        alias_id, entry_idx = struct.unpack_from("<HH", data, pos)
+        if entry_idx >= resource_count:
+            raise ValueError(f"Invalid alias index {entry_idx} >= {resource_count}")
+        aliases.append((alias_id, entry_idx))
+        pos += alias_size
+
+    resources: List[Tuple[int, bytes]] = []
+    for i in range(resource_count):
+        res_id, start = raw_entries[i]
+        _, end = raw_entries[i + 1]
+        if start < aliases_end or end < start or end > len(data):
+            raise ValueError(f"Invalid resource bounds [{start}:{end}] for id {res_id}")
+        resources.append((res_id, data[start:end]))
+
+    return version, encoding, resources, aliases
+
+
+def serialize_datapack(
+    version: int,
+    encoding: int,
+    resources: List[Tuple[int, bytes]],
+    aliases: List[Tuple[int, int]],
+) -> bytes:
+    resource_count = len(resources)
+    alias_count = len(aliases)
+
+    if version == 4:
+        header = struct.pack("<IIB", 4, resource_count, encoding)
+        aliases = []
+        alias_count = 0
+    elif version == 5:
+        header = struct.pack("<IB3xHH", 5, encoding, resource_count, alias_count)
+    else:
+        raise ValueError(f"Unsupported DataPack version: {version}")
+
+    data_offset = len(header) + (resource_count + 1) * 6 + alias_count * 4
+    table_parts: List[bytes] = []
+    payload_parts: List[bytes] = []
+    cursor = data_offset
+
+    for res_id, blob in resources:
+        table_parts.append(struct.pack("<HI", res_id, cursor))
+        payload_parts.append(blob)
+        cursor += len(blob)
+
+    # Sentinel entry marks exact EOF
+    table_parts.append(struct.pack("<HI", 0, cursor))
+
+    alias_parts = [struct.pack("<HH", alias_id, entry_idx) for alias_id, entry_idx in aliases]
+
+    return b"".join([header, *table_parts, *alias_parts, *payload_parts])
+
+
+def sha256_bytes(blob: bytes) -> str:
+    return hashlib.sha256(blob).hexdigest()
+
+
+def load_state(state_path: Path) -> dict:
+    if state_path.is_file():
+        try:
+            data = json.loads(state_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    return {}
+
+
+def save_state(state_path: Path, state: dict) -> None:
+    try:
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = state_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        os.replace(tmp, state_path)
+    except Exception:
+        pass
+
+
+def atomic_write(target: Path, blob: bytes) -> None:
+    mode = target.stat().st_mode & 0o777 if target.exists() else 0o644
+    fd, tmp_name = tempfile.mkstemp(prefix=".aegis-pak-", dir=str(target.parent))
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(blob)
+        os.chmod(tmp_name, mode)
+        os.replace(tmp_name, target)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def patch_pak_file(pak_path: Path, state: dict, force: bool = False) -> Tuple[str, int]:
+    """Patch one locale .pak file. Returns (status, replaced_count)."""
+    key = str(pak_path.resolve())
+    orig_path = pak_path.with_name(pak_path.name + ".aegis-orig")
+    current_bytes = pak_path.read_bytes()
+    current_hash = sha256_bytes(current_bytes)
+    entry = state.get(key, {})
+
+    if not force and entry.get("patched_sha256") == current_hash:
+        return ("unchanged", 0)
+
+    # If the file on disk is already our previous patched version and --force was passed,
+    # re-read from the matching backup; otherwise this is a fresh/upgraded upstream .pak!
+    if entry.get("patched_sha256") == current_hash and orig_path.is_file():
+        source_bytes = orig_path.read_bytes()
+    else:
+        source_bytes = current_bytes
+
+    version, encoding, resources, aliases = parse_datapack(source_bytes)
+    if encoding == 1:
+        codec = "utf-8"
+    elif encoding == 2:
+        codec = "utf-16-le"
+    else:
+        # Binary pack (encoding == 0): never alter
+        return ("skipped-binary", 0)
+
+    changed_strings = 0
+    new_resources: List[Tuple[int, bytes]] = []
+    for res_id, blob in resources:
+        try:
+            decoded = blob.decode(codec)
+        except UnicodeDecodeError:
+            new_resources.append((res_id, blob))
+            continue
+
+        updated = rebrand_text(decoded)
+        if updated != decoded:
+            changed_strings += 1
+            new_resources.append((res_id, updated.encode(codec)))
+        else:
+            new_resources.append((res_id, blob))
+
+    if changed_strings == 0:
+        return ("no-matches", 0)
+
+    rebuilt = serialize_datapack(version, encoding, new_resources, aliases)
+    # Self-verify serialized structure before writing to disk
+    v2, enc2, res2, al2 = parse_datapack(rebuilt)
+    if v2 != version or enc2 != encoding or len(res2) != len(resources) or len(al2) != len(aliases):
+        raise RuntimeError(f"Round-trip verification failed for {pak_path}")
+
+    # Persist fresh backup of this exact upstream file
+    source_hash = sha256_bytes(source_bytes)
+    if not orig_path.is_file() or entry.get("orig_sha256") != source_hash:
+        atomic_write(orig_path, source_bytes)
+
+    atomic_write(pak_path, rebuilt)
+    state[key] = {
+        "orig_sha256": source_hash,
+        "patched_sha256": sha256_bytes(rebuilt),
+        "replaced_strings": changed_strings,
+    }
+    return ("patched", changed_strings)
+
+
+def restore_pak_file(pak_path: Path, state: dict) -> str:
+    key = str(pak_path.resolve())
+    orig_path = pak_path.with_name(pak_path.name + ".aegis-orig")
+    if not orig_path.is_file():
+        state.pop(key, None)
+        return "no-backup"
+
+    entry = state.get(key, {})
+    current_hash = sha256_bytes(pak_path.read_bytes()) if pak_path.is_file() else ""
+    if entry.get("patched_sha256") and current_hash == entry.get("patched_sha256"):
+        shutil.copy2(orig_path, pak_path)
+        orig_path.unlink(missing_ok=True)
+        state.pop(key, None)
+        return "restored"
+
+    # Upstream file changed since backup; drop stale backup without overwriting newer file
+    orig_path.unlink(missing_ok=True)
+    state.pop(key, None)
+    return "dropped-stale-backup"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Rebrand browser locale .pak UI strings to Aegis")
+    parser.add_argument(
+        "--dir",
+        action="append",
+        dest="dirs",
+        help="Specific locales directory to process (may be passed multiple times)",
+    )
+    parser.add_argument(
+        "--state-file",
+        default=str(STATE_FILE),
+        help="Path to state JSON tracking patched .pak hashes",
+    )
+    parser.add_argument("--force", action="store_true", help="Re-patch even if already patched")
+    parser.add_argument("--restore", action="store_true", help="Restore original stock .pak files")
+    parser.add_argument("--quiet", action="store_true", help="Suppress summary output")
+    args = parser.parse_args()
+
+    target_dirs = [Path(d) for d in args.dirs] if args.dirs else DEFAULT_LOCALE_DIRS
+    state_path = Path(args.state_file)
+    state = load_state(state_path)
+
+    patched_files = 0
+    total_strings = 0
+    restored_files = 0
+
+    for loc_dir in target_dirs:
+        if not loc_dir.is_dir():
+            continue
+        for pak_path in sorted(loc_dir.glob("*.pak")):
+            if not pak_path.is_file():
+                continue
+            try:
+                if args.restore:
+                    status = restore_pak_file(pak_path, state)
+                    if status == "restored":
+                        restored_files += 1
+                else:
+                    status, count = patch_pak_file(pak_path, state, force=args.force)
+                    if status == "patched":
+                        patched_files += 1
+                        total_strings += count
+            except PermissionError:
+                if not args.quiet:
+                    print(f"[aegis-rebrand] Skipping {pak_path} (permission denied)", file=sys.stderr)
+            except Exception as exc:
+                if not args.quiet:
+                    print(f"[aegis-rebrand] Warning on {pak_path}: {exc}", file=sys.stderr)
+
+    save_state(state_path, state)
+    if args.restore and not state:
+        try:
+            state_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    if not args.quiet:
+        if args.restore:
+            print(f"==> Restored {restored_files} original browser locale pack(s).")
+        elif patched_files > 0:
+            print(
+                f"==> Rebranded {patched_files} browser locale pack(s) to Aegis "
+                f"({total_strings} UI strings updated)."
+            )
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

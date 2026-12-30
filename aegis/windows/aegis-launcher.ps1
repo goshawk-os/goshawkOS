@@ -1,6 +1,6 @@
 # ==============================================================================
 # Aegis Browser for Windows 10 / 11 (x64)
-# Zero-Telemetry, Hardened Chromium Launcher
+# Zero-Telemetry Private Web Browser Launcher
 # ==============================================================================
 param(
     [Parameter(ValueFromRemainingArguments = $true)]
@@ -8,7 +8,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$AegisVersion = '2.1.1'
+$AegisVersion = '2.2.0'
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $BaseDir = $ScriptDir
@@ -90,11 +90,11 @@ if ($firstArg -eq '--diagnostics' -or $firstArg -eq '--privacy-check') {
     $policyKey = 'HKCU:\Software\Policies\Chromium'
     $policyActive = Test-Path $policyKey
     Write-Host "Aegis Browser v$AegisVersion (Windows) - Privacy & Zero-Telemetry Diagnostics" -ForegroundColor Cyan
-    Write-Host "  Chromium Engine:   $(if ($EngineBin) { $EngineBin } else { 'NOT FOUND (re-run Install-Aegis.bat)' })"
+    Write-Host "  Aegis Engine:      $(if ($EngineBin) { $EngineBin } else { 'NOT FOUND (re-run Install-Aegis.bat)' })"
     Write-Host "  Profile Isolation: $ProfileDir"
     Write-Host "  Aegis Shield MV3:  $(if (Test-Path (Join-Path $ShieldExt 'manifest.json')) { "Loaded ($ShieldExt)" } else { 'Missing' })"
     Write-Host "  Neon Theme Ext:    $(if (Test-Path (Join-Path $ThemeExt 'manifest.json')) { "Loaded ($ThemeExt)" } else { 'Missing' })"
-    Write-Host "  Registry Policy:   $(if ($policyActive) { 'Active (HKCU\Software\Policies\Chromium)' } else { 'Profile-level enforcement' })"
+    Write-Host "  Registry Policy:   $(if ($policyActive) { 'Active (Aegis Zero-Telemetry Policy)' } else { 'Profile-level enforcement' })"
     Write-Host "  Telemetry Pings:   DISABLED (--disable-background-networking, --disable-component-update, --disable-domain-reliability, --no-pings, --disable-breakpad)"
     Write-Host "  Privacy Sandbox:   DISABLED (TopicsAPI, Fledge, AttributionReporting, OptimizationHints)"
     Write-Host "  WebRTC Leak Guard: disable_non_proxied_udp (Meet/Discord/Zoom compatible)"
@@ -103,12 +103,12 @@ if ($firstArg -eq '--diagnostics' -or $firstArg -eq '--privacy-check') {
 }
 
 if ($firstArg -eq '--version') {
-    Write-Host "Aegis Browser $AegisVersion (Windows; Chromium Engine: $(if ($EngineBin) { $EngineBin } else { 'missing' }))"
+    Write-Host "Aegis Browser $AegisVersion (Windows; Engine: $(if ($EngineBin) { $EngineBin } else { 'missing' }))"
     exit 0
 }
 
 if (-not $EngineBin) {
-    $msg = "Aegis Browser could not find its Chromium engine.`n`nPlease run Install-Aegis.bat to install Ungoogled Chromium automatically."
+    $msg = "Aegis Browser could not find its web engine.`n`nPlease run Install-Aegis.bat to install Aegis Browser automatically."
     try {
         Add-Type -AssemblyName PresentationFramework -ErrorAction Stop
         [System.Windows.MessageBox]::Show($msg, 'Aegis Browser', 'OK', 'Error') | Out-Null

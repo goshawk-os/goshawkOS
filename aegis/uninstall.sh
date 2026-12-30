@@ -2,6 +2,10 @@
 set -euo pipefail
 
 echo "==> Removing Aegis Browser..."
+if [[ -x /usr/local/bin/aegis-rebrand-locales ]] && command -v python3 >/dev/null 2>&1; then
+  sudo /usr/local/bin/aegis-rebrand-locales --restore || true
+fi
+sudo rm -f /usr/local/bin/aegis-rebrand-locales /etc/pacman.d/hooks/99-aegis-rebrand-locales.hook
 sudo rm -rf /usr/local/share/aegis
 sudo rm -f /usr/local/bin/aegis
 sudo rm -f /usr/share/applications/aegis-browser.desktop

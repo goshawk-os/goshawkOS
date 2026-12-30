@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Norway",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Norway (Norwegian M/98 Woodland)"
+  }
+}

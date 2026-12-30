@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="fldtpl-bk" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#69C0FF"/>
+    <stop offset="100%" stop-color="#2E86F5"/>
+  </linearGradient>
+  <linearGradient id="fldtpl-fr" x1="10%" y1="0%" x2="90%" y2="100%">
+    <stop offset="0%" stop-color="#7FD1FF"/>
+    <stop offset="50%" stop-color="#43A3FF"/>
+    <stop offset="100%" stop-color="#1E73E8"/>
+  </linearGradient>
+  <linearGradient id="fldtpl-gl" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.38"/>
+    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+  <ellipse cx="64" cy="113" rx="48" ry="5" fill="#000000" fill-opacity="0.22"/>
+  <path d="M 14 34 C 14 25 20 20 29 20 L 49 20 C 55 20 59 24 63 29 L 67 33 L 101 33 C 109 33 114 39 114 47 L 114 96 C 114 104 108 109 100 109 L 28 109 C 20 109 14 104 14 96 Z" fill="url(#fldtpl-bk)"/>
+  <rect x="20" y="36" width="88" height="9" rx="4.5" fill="#FFFFFF" fill-opacity="0.58"/>
+  <path d="M 10 50 C 10 43 16 38 23 38 L 105 38 C 112 38 118 43 118 50 L 115 99 C 114 106 108 111 101 111 L 27 111 C 20 111 14 106 13 99 Z" fill="url(#fldtpl-fr)"/>
+  <path d="M 23 39 L 105 39 C 111 39 116 44 116 50 L 115 62 C 88 68 40 68 13 62 L 12 50 C 12 44 17 39 23 39 Z" fill="url(#fldtpl-gl)"/>
+  <line x1="20" y1="40" x2="108" y2="40" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
+  <g fill="#10499E" stroke="#10499E" fill-opacity="0.72" stroke-opacity="0.76">
+    <rect x="48" y="58" width="32" height="32" rx="4" fill="none" stroke-width="3.4" stroke-dasharray="6 4"/>
+  </g>
+</svg>

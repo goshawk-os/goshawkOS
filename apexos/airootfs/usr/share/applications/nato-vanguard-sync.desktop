@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sync NATO Vanguard Icons
+GenericName=NATO Vanguard Icon Synchroniser
+Comment=Scan installed apps, Flatpaks & KDE tray icons and generate matching NATO Vanguard tactical icons
+Exec=sh -c 'OUT="$((command -v nato-vanguard-sync || echo "$HOME/.local/bin/nato-vanguard-sync") 2>/dev/null)"; if [ -x "$OUT" ]; then MSG="$("$OUT" --quiet 2>&1)"; else MSG="nato-vanguard-sync not found"; fi; command -v notify-send >/dev/null 2>&1 && notify-send -i nato-vanguard-sync "NATO Vanguard Icon Sync" "$MSG" || echo "$MSG"'
+Icon=nato-vanguard-sync
+Terminal=false
+Categories=Settings;System;Utility;
+Keywords=icon;theme;nato;vanguard;sync;plasma;kde;

@@ -1,0 +1,1626 @@
+#!/usr/bin/env python3
+"""
+Goshawk Recovery — 100% Offline Boot Diagnostic & Repair System
+Works from the Goshawk Live USB, an installed OS, or the systemd Emergency Shell.
+Zero internet connection, zero AI API keys, zero risk to /home or Windows EFI.
+
+CLI Usage:
+  goshawk-recovery                    # Launch GUI (or interactive CLI if headless)
+  goshawk-recovery --scan             # Read-only boot health scan
+  goshawk-recovery --scan --json      # Machine-readable scan report (used by Merlin)
+  goshawk-recovery --repair --yes     # Run full safe boot repair (requires root)
+  goshawk-recovery --repair --dry-run # Preview exact repair actions without writing
+  goshawk-recovery --sync-boot-only   # Sync running OS /boot kernels & loader entries (pacman hook)
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as _dt
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import traceback
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+
+DEFAULT_KERNEL_PARAMS = (
+    "nvidia-drm.modeset=1 nvidia-drm.fbdev=1 zswap.enabled=0 "
+    "transparent_hugepage=madvise preempt=full nowatchdog nvme_load=YES "
+    "quiet splash"
+)
+
+PRIMARY_ENTRY_NAME = "goshawk-os.conf"
+FALLBACK_ENTRY_NAME = "goshawk-os-fallback.conf"
+
+
+@dataclass
+class Finding:
+    code: str
+    severity: str  # "ok", "warn", "error"
+    title: str
+    detail: str
+    fixable: bool = False
+
+
+@dataclass
+class LoaderEntryInfo:
+    filename: str
+    path: str
+    title: str = ""
+    version: str = ""
+    machine_id: str = ""
+    linux: str = ""
+    initrd: str = ""
+    options: str = ""
+    sort_key: str = ""
+    stale: bool = False
+    stale_reason: str = ""
+
+
+@dataclass
+class InstalledKernel:
+    module_ver: str
+    pkgbase: str
+    vmlinuz_src: str
+    has_vmlinuz_src: bool
+    boot_vmlinuz: str
+    boot_initrd: str
+    boot_fallback: str
+    has_boot_vmlinuz: bool = False
+    has_boot_initrd: bool = False
+    has_boot_fallback: bool = False
+    vmlinuz_matches: bool = False
+
+
+@dataclass
+class RecoveryTarget:
+    mode: str = "live"  # "live" (repairing another disk) or "installed" (self-check/sync)
+    root_device: str = ""
+    root_uuid: str = ""
+    root_fstype: str = ""
+    root_label: str = ""
+    is_btrfs_subvol: bool = False
+    boot_device: str = ""
+    boot_uuid: str = ""
+    machine_id: str = ""
+    os_name: str = "Goshawk OS"
+
+
+@dataclass
+class ScanReport:
+    timestamp: str
+    overall_status: str  # "healthy", "repairable", "critical", "not_found"
+    summary: str
+    is_live_session: bool
+    has_root: bool
+    target: RecoveryTarget = field(default_factory=RecoveryTarget)
+    kernels: List[InstalledKernel] = field(default_factory=list)
+    loader_default: str = ""
+    loader_entries: List[LoaderEntryInfo] = field(default_factory=list)
+    stray_boot_files: List[str] = field(default_factory=list)
+    fstab_missing_uuids: List[str] = field(default_factory=list)
+    journal_kernel: str = ""
+    journal_errors: List[str] = field(default_factory=list)
+    windows_efi_present: bool = False
+    boot_free_mb: Optional[int] = None
+    findings: List[Finding] = field(default_factory=list)
+    recommended_actions: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+def is_live_usb_session() -> bool:
+    if Path("/run/archiso/bootmnt").exists() or Path("/run/archiso/airootfs").exists():
+        return True
+    try:
+        out = subprocess.check_output(
+            ["findmnt", "-no", "FSTYPE", "/"], text=True, stderr=subprocess.DEVNULL
+        ).strip()
+        return out in ("overlay", "tmpfs", "squashfs")
+    except Exception:
+        return False
+
+
+def _run(
+    cmd: List[str],
+    *,
+    check: bool = False,
+    capture: bool = True,
+    timeout: int = 120,
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        cmd,
+        check=check,
+        capture_output=capture,
+        text=True,
+        timeout=timeout,
+    )
+
+
+def _flatten_lsblk(nodes: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
+    for n in nodes or []:
+        out.append(n)
+        out.extend(_flatten_lsblk(n.get("children") or []))
+    return out
+
+
+def _lsblk_devices() -> List[Dict[str, Any]]:
+    if not shutil.which("lsblk"):
+        return []
+    try:
+        proc = _run(
+            [
+                "lsblk",
+                "-J",
+                "-o",
+                "NAME,PATH,SIZE,FSTYPE,LABEL,UUID,PARTUUID,MOUNTPOINTS,TYPE",
+            ],
+            timeout=15,
+        )
+        data = json.loads(proc.stdout or "{}")
+        return _flatten_lsblk(data.get("blockdevices") or [])
+    except Exception:
+        return []
+
+
+def _parse_fstab(fstab_path: Path) -> List[Dict[str, str]]:
+    entries: List[Dict[str, str]] = []
+    if not fstab_path.is_file():
+        return entries
+    try:
+        for raw in fstab_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split()
+            if len(parts) < 3:
+                continue
+            entries.append(
+                {
+                    "spec": parts[0],
+                    "mountpoint": parts[1],
+                    "fstype": parts[2],
+                    "options": parts[3] if len(parts) > 3 else "",
+                }
+            )
+    except Exception:
+        pass
+    return entries
+
+
+def _parse_loader_conf(loader_conf: Path) -> Tuple[str, str]:
+    default_entry = ""
+    timeout_val = ""
+    if not loader_conf.is_file():
+        return default_entry, timeout_val
+    try:
+        for raw in loader_conf.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split(None, 1)
+            if len(parts) == 2:
+                k, v = parts[0].lower(), parts[1].strip()
+                if k == "default":
+                    default_entry = v
+                elif k == "timeout":
+                    timeout_val = v
+    except Exception:
+        pass
+    return default_entry, timeout_val
+
+
+def _parse_loader_entry(entry_path: Path) -> LoaderEntryInfo:
+    info = LoaderEntryInfo(filename=entry_path.name, path=str(entry_path))
+    try:
+        for raw in entry_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split(None, 1)
+            if len(parts) < 2:
+                continue
+            k, v = parts[0].lower(), parts[1].strip()
+            if k == "title":
+                info.title = v
+            elif k == "version":
+                info.version = v
+            elif k == "machine-id":
+                info.machine_id = v
+            elif k == "sort-key":
+                info.sort_key = v
+            elif k == "linux":
+                info.linux = v
+            elif k == "initrd":
+                info.initrd = (f"{info.initrd} {v}".strip()) if info.initrd else v
+            elif k == "options":
+                info.options = v
+    except Exception:
+        pass
+    return info
+
+
+def _read_os_name(root_dir: Path) -> str:
+    os_rel = root_dir / "etc" / "os-release"
+    if os_rel.is_file():
+        try:
+            text = os_rel.read_text(encoding="utf-8", errors="ignore")
+            for key in ("PRETTY_NAME", "NAME"):
+                m = re.search(rf'^{key}="?([^"\n]+)"?', text, re.MULTILINE)
+                if m:
+                    return m.group(1).strip()
+        except Exception:
+            pass
+    return "Goshawk OS"
+
+
+def _read_machine_id(root_dir: Path) -> str:
+    mid_file = root_dir / "etc" / "machine-id"
+    if mid_file.is_file():
+        try:
+            val = mid_file.read_text(encoding="utf-8", errors="ignore").strip()
+            if re.fullmatch(r"[0-9a-fA-F]{32}", val):
+                return val.lower()
+        except Exception:
+            pass
+    return ""
+
+
+def _resolve_uuid_device(uuid: str, devices: List[Dict[str, Any]]) -> str:
+    if not uuid:
+        return ""
+    by_uuid = Path("/dev/disk/by-uuid") / uuid
+    if by_uuid.exists():
+        return str(by_uuid)
+    for d in devices:
+        if str(d.get("uuid") or "").lower() == uuid.lower():
+            return str(d.get("path") or "")
+    return ""
+
+
+def _files_match(path_a: Path, path_b: Path) -> bool:
+    try:
+        if not (path_a.is_file() and path_b.is_file()):
+            return False
+        if path_a.stat().st_size != path_b.stat().st_size:
+            return False
+        with path_a.open("rb") as fa, path_b.open("rb") as fb:
+            while True:
+                ba = fa.read(1024 * 1024)
+                bb = fb.read(1024 * 1024)
+                if ba != bb:
+                    return False
+                if not ba:
+                    return True
+    except Exception:
+        return False
+
+
+def _discover_installed_target(
+    devices: List[Dict[str, Any]],
+    override_root_path: Optional[Path] = None,
+    override_boot_path: Optional[Path] = None,
+) -> Tuple[RecoveryTarget, List[Tuple[str, bool, str]]]:
+    """Return primary target and list of (dev_path, is_btrfs, label) candidates."""
+    target = RecoveryTarget()
+    if override_root_path is not None:
+        target.mode = "override"
+        target.os_name = _read_os_name(override_root_path)
+        target.machine_id = _read_machine_id(override_root_path)
+        return target, []
+
+    live = is_live_usb_session()
+    if not live:
+        target.mode = "installed"
+        target.os_name = _read_os_name(Path("/"))
+        target.machine_id = _read_machine_id(Path("/"))
+        try:
+            root_src = _run(["findmnt", "-no", "SOURCE", "/"]).stdout.strip()
+            target.root_device = root_src.split("[", 1)[0]
+            target.root_fstype = _run(["findmnt", "-no", "FSTYPE", "/"]).stdout.strip()
+            target.is_btrfs_subvol = target.root_fstype == "btrfs" and "[/@]" in root_src
+            target.root_uuid = _run(["findmnt", "-no", "UUID", "/"]).stdout.strip()
+        except Exception:
+            pass
+        for entry in _parse_fstab(Path("/etc/fstab")):
+            if entry["mountpoint"] in ("/boot", "/efi", "/boot/efi"):
+                spec = entry["spec"]
+                if spec.startswith("UUID="):
+                    target.boot_uuid = spec.split("=", 1)[1].strip()
+                    target.boot_device = _resolve_uuid_device(target.boot_uuid, devices)
+                else:
+                    target.boot_device = spec
+                break
+        return target, []
+
+    # Live USB mode: scan unmounted btrfs/ext4 partitions, skipping archiso / USB devices
+    candidates: List[Tuple[int, str, str, str, str]] = []
+    for d in devices:
+        if d.get("type") not in ("part", "lvm", "crypt"):
+            continue
+        fstype = str(d.get("fstype") or "").lower()
+        if fstype not in ("btrfs", "ext4"):
+            continue
+        mps = [str(m) for m in (d.get("mountpoints") or []) if m]
+        if any(m.startswith("/run/archiso") or m == "/" for m in mps):
+            continue
+        label = str(d.get("label") or "")
+        uuid = str(d.get("uuid") or "")
+        path = str(d.get("path") or "")
+        if not path:
+            continue
+        score = 0
+        if "goshawk" in label.lower() or "apexos" in label.lower():
+            score += 50
+        if fstype == "btrfs":
+            score += 20
+        candidates.append((score, path, fstype, uuid, label))
+
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    meta = [(p, f == "btrfs", lbl) for _, p, f, _, lbl in candidates]
+    if candidates:
+        _, p, f, u, lbl = candidates[0]
+        target.root_device = p
+        target.root_fstype = f
+        target.root_uuid = u
+        target.root_label = lbl
+    return target, meta
+
+
+def _mount_ro(src: str, dst: Path, opts: str = "ro") -> bool:
+    dst.mkdir(parents=True, exist_ok=True)
+    proc = _run(["mount", "-o", opts, src, str(dst)], timeout=20)
+    return proc.returncode == 0
+
+
+def _umount_safe(dst: Path) -> None:
+    if not dst.exists():
+        return
+    try:
+        _run(["umount", "-R", str(dst)], timeout=20)
+    except Exception:
+        pass
+
+
+def _collect_kernels(root_dir: Path, boot_dir: Optional[Path]) -> List[InstalledKernel]:
+    kernels: List[InstalledKernel] = []
+    mod_root = root_dir / "usr" / "lib" / "modules"
+    if not mod_root.is_dir():
+        return kernels
+    for entry in sorted(mod_root.iterdir()):
+        if not entry.is_dir():
+            continue
+        pkgbase_file = entry / "pkgbase"
+        pkgbase = ""
+        if pkgbase_file.is_file():
+            try:
+                pkgbase = pkgbase_file.read_text(encoding="utf-8", errors="ignore").strip()
+            except Exception:
+                pkgbase = ""
+        if not pkgbase:
+            continue
+        vmlinuz_src = entry / "vmlinuz"
+        k = InstalledKernel(
+            module_ver=entry.name,
+            pkgbase=pkgbase,
+            vmlinuz_src=str(vmlinuz_src),
+            has_vmlinuz_src=vmlinuz_src.is_file(),
+            boot_vmlinuz=f"/vmlinuz-{pkgbase}",
+            boot_initrd=f"/initramfs-{pkgbase}.img",
+            boot_fallback=f"/initramfs-{pkgbase}-fallback.img",
+        )
+        if boot_dir and boot_dir.is_dir():
+            bv = boot_dir / f"vmlinuz-{pkgbase}"
+            bi = boot_dir / f"initramfs-{pkgbase}.img"
+            bf = boot_dir / f"initramfs-{pkgbase}-fallback.img"
+            k.has_boot_vmlinuz = bv.is_file()
+            k.has_boot_initrd = bi.is_file()
+            k.has_boot_fallback = bf.is_file()
+            if k.has_vmlinuz_src and k.has_boot_vmlinuz:
+                k.vmlinuz_matches = _files_match(vmlinuz_src, bv)
+        kernels.append(k)
+    return kernels
+
+
+def _extract_journal_hints(journal_dir: Path) -> Tuple[str, List[str]]:
+    if not journal_dir.is_dir() or not shutil.which("journalctl"):
+        return "", []
+    kver = ""
+    errors: List[str] = []
+    try:
+        proc = _run(
+            ["journalctl", "-D", str(journal_dir), "-b", "-1", "--no-pager"],
+            timeout=20,
+        )
+        if proc.returncode != 0 or not proc.stdout.strip():
+            proc = _run(
+                ["journalctl", "-D", str(journal_dir), "-b", "0", "--no-pager"],
+                timeout=20,
+            )
+        text = proc.stdout or ""
+        m = re.search(r"Linux version ([^\s]+)", text)
+        if m:
+            kver = m.group(1)
+        patterns = (
+            "unknown filesystem type 'vfat'",
+            "Failed to mount /boot",
+            "Failed to mount /efi",
+            "Reached target Emergency Mode",
+            "Failed to find module",
+            "zram-generator",
+            "Dependency failed for Local File Systems",
+            "Failed to start CLI Netfilter Manager",
+            "BTRFS error",
+            "nvidia",
+        )
+        seen = set()
+        for line in text.splitlines():
+            if any(p.lower() in line.lower() for p in patterns):
+                trimmed = line.strip()
+                if len(trimmed) > 200:
+                    trimmed = trimmed[:197] + "..."
+                if trimmed not in seen:
+                    seen.add(trimmed)
+                    errors.append(trimmed)
+                if len(errors) >= 12:
+                    break
+    except Exception:
+        pass
+    return kver, errors
+
+
+def _analyze_mounted(
+    target: RecoveryTarget,
+    root_dir: Path,
+    boot_dir: Optional[Path],
+    journal_dir: Optional[Path],
+    devices: List[Dict[str, Any]],
+    override_mode: bool = False,
+) -> ScanReport:
+    live = False if override_mode else is_live_usb_session()
+    report = ScanReport(
+        timestamp=_dt.datetime.now().isoformat(timespec="seconds"),
+        overall_status="healthy",
+        summary="",
+        is_live_session=live,
+        has_root=(os.geteuid() == 0),
+        target=target,
+    )
+
+    if not target.os_name or target.os_name == "Goshawk OS":
+        target.os_name = _read_os_name(root_dir)
+    if not target.machine_id:
+        target.machine_id = _read_machine_id(root_dir)
+
+    # 1. Inspect fstab UUIDs
+    fstab_entries = _parse_fstab(root_dir / "etc" / "fstab")
+    known_uuids = {str(d.get("uuid") or "").lower() for d in devices if d.get("uuid")}
+    for fe in fstab_entries:
+        spec = fe["spec"]
+        if spec.startswith("UUID="):
+            u = spec.split("=", 1)[1].strip()
+            if fe["mountpoint"] in ("/boot", "/efi", "/boot/efi") and not target.boot_uuid:
+                target.boot_uuid = u
+            if known_uuids and u.lower() not in known_uuids:
+                report.fstab_missing_uuids.append(f"{fe['mountpoint']} (UUID={u})")
+                report.findings.append(
+                    Finding(
+                        code="fstab_missing_uuid",
+                        severity="error",
+                        title=f"Missing partition for {fe['mountpoint']}",
+                        detail=f"/etc/fstab expects UUID={u}, which is not currently attached.",
+                        fixable=False,
+                    )
+                )
+
+    # 2. Stray kernels on root /boot (written when EFI was unmounted)
+    root_boot = root_dir / "boot"
+    if not override_mode and boot_dir and root_boot.is_dir():
+        try:
+            if boot_dir.resolve() != root_boot.resolve():
+                for child in sorted(root_boot.iterdir()):
+                    if child.name.startswith(("vmlinuz-", "initramfs-")):
+                        report.stray_boot_files.append(str(child))
+        except Exception:
+            pass
+    if report.stray_boot_files:
+        report.findings.append(
+            Finding(
+                code="stray_root_boot_files",
+                severity="warn",
+                title="Stray kernel files written under unmounted /boot",
+                detail=f"Found {len(report.stray_boot_files)} file(s) inside the root partition's /boot directory instead of the EFI partition.",
+                fixable=True,
+            )
+        )
+
+    # 3. Inspect installed kernels in /usr/lib/modules
+    report.kernels = _collect_kernels(root_dir, boot_dir)
+    installed_vers = {k.module_ver for k in report.kernels}
+    if not report.kernels:
+        report.findings.append(
+            Finding(
+                code="no_installed_kernels",
+                severity="error",
+                title="No installed Linux kernels found",
+                detail="No kernel modules with pkgbase were found in /usr/lib/modules.",
+                fixable=False,
+            )
+        )
+
+    # 4. Inspect boot partition files & free space
+    if boot_dir and boot_dir.is_dir():
+        try:
+            usage = shutil.disk_usage(boot_dir)
+            report.boot_free_mb = int(usage.free // (1024 * 1024))
+            if report.boot_free_mb < 80:
+                report.findings.append(
+                    Finding(
+                        code="efi_low_space",
+                        severity="warn",
+                        title="EFI /boot partition is low on space",
+                        detail=f"Only {report.boot_free_mb} MB free on /boot. Removing stale kernel backups will free space.",
+                        fixable=True,
+                    )
+                )
+        except Exception:
+            pass
+
+        if (boot_dir / "EFI" / "Microsoft" / "Boot" / "bootmgfw.efi").is_file():
+            report.windows_efi_present = True
+            report.findings.append(
+                Finding(
+                    code="windows_dual_boot",
+                    severity="ok",
+                    title="Windows Boot Manager detected (will be preserved)",
+                    detail="EFI/Microsoft/Boot/bootmgfw.efi is intact and will not be modified.",
+                    fixable=False,
+                )
+            )
+
+        for k in report.kernels:
+            if k.has_vmlinuz_src and not k.has_boot_vmlinuz:
+                report.findings.append(
+                    Finding(
+                        code="missing_boot_vmlinuz",
+                        severity="error",
+                        title=f"Missing /boot/vmlinuz-{k.pkgbase}",
+                        detail=f"Kernel {k.module_ver} is installed on root, but missing from the EFI partition.",
+                        fixable=True,
+                    )
+                )
+            elif k.has_vmlinuz_src and k.has_boot_vmlinuz and not k.vmlinuz_matches:
+                report.findings.append(
+                    Finding(
+                        code="kernel_mismatch",
+                        severity="error",
+                        title=f"Kernel version mismatch for {k.pkgbase}",
+                        detail=(
+                            f"/boot/vmlinuz-{k.pkgbase} does not match /usr/lib/modules/{k.module_ver}/vmlinuz. "
+                            "This causes vfat/zram module failures and Emergency Mode."
+                        ),
+                        fixable=True,
+                    )
+                )
+            if not k.has_boot_initrd:
+                report.findings.append(
+                    Finding(
+                        code="missing_initramfs",
+                        severity="error",
+                        title=f"Missing initramfs for {k.pkgbase}",
+                        detail=f"/boot/initramfs-{k.pkgbase}.img is missing and must be rebuilt with mkinitcpio.",
+                        fixable=True,
+                    )
+                )
+
+        # 5. Inspect systemd-boot loader.conf & entries
+        loader_dir = boot_dir / "loader"
+        loader_default, _ = _parse_loader_conf(loader_dir / "loader.conf")
+        report.loader_default = loader_default
+        entries_dir = loader_dir / "entries"
+        if entries_dir.is_dir():
+            for ep in sorted(entries_dir.glob("*.conf")):
+                info = _parse_loader_entry(ep)
+                linux_rel = info.linux.lstrip("/")
+                linux_abs = boot_dir / linux_rel if linux_rel else None
+                if info.version and installed_vers and info.version not in installed_vers:
+                    info.stale = True
+                    info.stale_reason = (
+                        f"Entry boots kernel '{info.version}', but installed kernel(s) are: "
+                        f"{', '.join(sorted(installed_vers))}"
+                    )
+                elif re.fullmatch(r"[0-9a-fA-F]{32}/[^/]+/linux", linux_rel):
+                    ver_in_path = linux_rel.split("/")[1]
+                    if installed_vers and ver_in_path not in installed_vers:
+                        info.stale = True
+                        info.stale_reason = (
+                            f"Versioned kernel-install path references removed kernel '{ver_in_path}'."
+                        )
+                elif linux_abs is not None and not linux_abs.is_file():
+                    info.stale = True
+                    info.stale_reason = f"Linux image '{info.linux}' does not exist on /boot."
+                report.loader_entries.append(info)
+
+                if info.stale:
+                    report.findings.append(
+                        Finding(
+                            code="stale_loader_entry",
+                            severity="error",
+                            title=f"Stale systemd-boot entry: {info.filename}",
+                            detail=info.stale_reason,
+                            fixable=True,
+                        )
+                    )
+
+        valid_direct_entries = [
+            e
+            for e in report.loader_entries
+            if not e.stale and e.linux in ("/vmlinuz-linux-cachyos", "/vmlinuz-linux")
+        ]
+        if report.kernels and not valid_direct_entries:
+            primary = _pick_primary_kernel(report.kernels)
+            if primary:
+                has_valid_for_primary = any(
+                    not e.stale and e.linux == primary.boot_vmlinuz
+                    for e in report.loader_entries
+                )
+                if not has_valid_for_primary:
+                    report.findings.append(
+                        Finding(
+                            code="missing_direct_entry",
+                            severity="error",
+                            title="No up-to-date systemd-boot entry found",
+                            detail=(
+                                f"Expected a permanent boot entry pointing to {primary.boot_vmlinuz} "
+                                f"and {primary.boot_initrd} so future kernel updates stay in sync."
+                            ),
+                            fixable=True,
+                        )
+                    )
+
+        if loader_default and loader_default not in ("@saved",):
+            entry_names = {e.filename for e in report.loader_entries}
+            if loader_default not in entry_names:
+                report.findings.append(
+                    Finding(
+                        code="stale_loader_default",
+                        severity="warn",
+                        title="loader.conf points to a missing default entry",
+                        detail=f"default={loader_default} does not exist in /boot/loader/entries/.",
+                        fixable=True,
+                    )
+                )
+        elif loader_default == "@saved" and any(e.stale for e in report.loader_entries):
+            report.findings.append(
+                Finding(
+                    code="saved_default_trapped",
+                    severity="warn",
+                    title="loader.conf uses 'default @saved' with stale entries present",
+                    detail="Your PC can keep booting an old saved kernel entry even after kernel updates.",
+                    fixable=True,
+                )
+            )
+    else:
+        report.findings.append(
+            Finding(
+                code="boot_not_accessible",
+                severity="error",
+                title="Could not mount EFI /boot partition",
+                detail=(
+                    f"Target boot UUID {target.boot_uuid or '(unknown)'} could not be accessed read-only."
+                ),
+                fixable=False,
+            )
+        )
+
+    # 6. Check last failed boot journal if available
+    if journal_dir:
+        jk, jerrs = _extract_journal_hints(journal_dir)
+        report.journal_kernel = jk
+        report.journal_errors = jerrs
+        if jk and installed_vers and not any(jk.startswith(v) or v.startswith(jk) for v in installed_vers):
+            report.findings.append(
+                Finding(
+                    code="journal_kernel_mismatch",
+                    severity="error",
+                    title="Last boot ran the wrong kernel version",
+                    detail=(
+                        f"Last boot ran kernel {jk}, while your installed modules are "
+                        f"{', '.join(sorted(installed_vers))}."
+                    ),
+                    fixable=True,
+                )
+            )
+        if any("unknown filesystem type 'vfat'" in e.lower() for e in jerrs):
+            report.findings.append(
+                Finding(
+                    code="journal_vfat_missing",
+                    severity="error",
+                    title="Last boot could not mount /boot (unknown filesystem 'vfat')",
+                    detail="Classic sign of a kernel/modules mismatch after a kernel update.",
+                    fixable=True,
+                )
+            )
+
+    # Determine overall status & summary
+    errors = [f for f in report.findings if f.severity == "error"]
+    warns = [f for f in report.findings if f.severity == "warn"]
+    fixable_issues = [f for f in report.findings if f.fixable]
+
+    if not errors and not warns:
+        report.overall_status = "healthy"
+        report.summary = (
+            f"{target.os_name} boot configuration looks healthy "
+            f"({len(report.kernels)} kernel(s) synced, no stale entries)."
+        )
+    elif errors and fixable_issues and all(f.fixable for f in errors):
+        report.overall_status = "repairable"
+        report.summary = (
+            f"Detected {len(errors)} repairable boot issue(s) on {target.os_name}. "
+            "Safe offline repair can fix this without touching personal files or Windows."
+        )
+    elif errors:
+        report.overall_status = "critical"
+        report.summary = (
+            f"Detected {len(errors)} boot issue(s) ({len(fixable_issues)} auto-fixable). "
+            "Review the findings below before repairing."
+        )
+    else:
+        report.overall_status = "repairable"
+        report.summary = (
+            f"Detected {len(warns)} boot warning(s) on {target.os_name} that can be cleaned up safely."
+        )
+
+    if fixable_issues:
+        codes = {f.code for f in fixable_issues}
+        if codes & {"stray_root_boot_files"}:
+            report.recommended_actions.append("Remove stray kernel files written inside unmounted /boot.")
+        if codes & {"kernel_mismatch", "missing_boot_vmlinuz", "journal_vfat_missing", "journal_kernel_mismatch"}:
+            report.recommended_actions.append("Sync matching vmlinuz kernel image(s) into the EFI partition.")
+        if codes & {"missing_initramfs", "kernel_mismatch", "missing_boot_vmlinuz"}:
+            report.recommended_actions.append("Rebuild initramfs images cleanly with mkinitcpio -P.")
+        if codes & {"stale_loader_entry", "missing_direct_entry", "stale_loader_default", "saved_default_trapped"}:
+            report.recommended_actions.append(
+                "Back up loader configs, remove stale versioned entries, and install permanent goshawk-os.conf entries."
+            )
+    return report
+
+
+def _pick_primary_kernel(kernels: List[InstalledKernel]) -> Optional[InstalledKernel]:
+    if not kernels:
+        return None
+    for preferred in ("linux-cachyos", "linux-cachyos-lts", "linux", "linux-zen", "linux-lts"):
+        for k in kernels:
+            if k.pkgbase == preferred:
+                return k
+    return kernels[0]
+
+
+def scan_system(
+    override_root_path: Optional[Path] = None,
+    override_boot_path: Optional[Path] = None,
+) -> ScanReport:
+    devices = _lsblk_devices()
+    target, candidates = _discover_installed_target(
+        devices, override_root_path=override_root_path, override_boot_path=override_boot_path
+    )
+
+    if override_root_path is not None:
+        jdir = override_root_path / "var" / "log" / "journal"
+        return _analyze_mounted(
+            target,
+            override_root_path,
+            override_boot_path,
+            jdir if jdir.is_dir() else None,
+            devices,
+            override_mode=True,
+        )
+
+    if target.mode == "installed":
+        boot_path = Path("/boot") if Path("/boot").is_dir() else None
+        jdir = Path("/var/log/journal")
+        return _analyze_mounted(
+            target, Path("/"), boot_path, jdir if jdir.is_dir() else None, devices
+        )
+
+    # Live USB mode: requires mounting target disk read-only
+    if not target.root_device:
+        return ScanReport(
+            timestamp=_dt.datetime.now().isoformat(timespec="seconds"),
+            overall_status="not_found",
+            summary="No installed Goshawk/Linux root partition (btrfs/ext4) was found on attached drives.",
+            is_live_session=True,
+            has_root=(os.geteuid() == 0),
+            target=target,
+            findings=[
+                Finding(
+                    code="no_root_partition",
+                    severity="error",
+                    title="No installed Linux partition detected",
+                    detail="Connect your Goshawk OS NVMe/SSD and click Scan again.",
+                    fixable=False,
+                )
+            ],
+        )
+
+    if os.geteuid() != 0:
+        return ScanReport(
+            timestamp=_dt.datetime.now().isoformat(timespec="seconds"),
+            overall_status="critical",
+            summary="Administrator privileges (root/sudo) are required to mount and scan the installed drive.",
+            is_live_session=True,
+            has_root=False,
+            target=target,
+            findings=[
+                Finding(
+                    code="needs_root",
+                    severity="warn",
+                    title="Root permissions required to inspect installed drive",
+                    detail="Run with sudo or click 'Scan Installed OS' in Goshawk Recovery.",
+                    fixable=False,
+                )
+            ],
+        )
+
+    tmp_base = Path(tempfile.mkdtemp(prefix="goshawk-diag-"))
+    root_mnt = tmp_base / "root"
+    log_mnt = tmp_base / "log"
+    boot_mnt = tmp_base / "boot"
+    try:
+        # Try candidates until we find one with /etc/fstab and /usr/lib/modules
+        chosen = None
+        for dev, is_btrfs, label in candidates:
+            _umount_safe(root_mnt)
+            mounted = False
+            if is_btrfs:
+                mounted = _mount_ro(dev, root_mnt, "ro,subvol=@") or _mount_ro(dev, root_mnt, "ro")
+                target.is_btrfs_subvol = (root_mnt / "etc" / "fstab").is_file() and mounted
+            else:
+                mounted = _mount_ro(dev, root_mnt, "ro")
+                target.is_btrfs_subvol = False
+            if mounted and (root_mnt / "etc" / "fstab").is_file():
+                chosen = (dev, is_btrfs, label)
+                break
+
+        if not chosen:
+            return ScanReport(
+                timestamp=_dt.datetime.now().isoformat(timespec="seconds"),
+                overall_status="not_found",
+                summary="Could not find an installed Linux partition containing /etc/fstab.",
+                is_live_session=True,
+                has_root=True,
+                target=target,
+            )
+
+        target.root_device, _, target.root_label = chosen
+        for d in devices:
+            if d.get("path") == target.root_device:
+                target.root_uuid = str(d.get("uuid") or "")
+                target.root_fstype = str(d.get("fstype") or "")
+                break
+
+        if chosen[1]:
+            _mount_ro(target.root_device, log_mnt, "ro,subvol=@log")
+
+        # Locate EFI partition strictly via target /etc/fstab UUID
+        for fe in _parse_fstab(root_mnt / "etc" / "fstab"):
+            if fe["mountpoint"] in ("/boot", "/efi", "/boot/efi"):
+                spec = fe["spec"]
+                if spec.startswith("UUID="):
+                    target.boot_uuid = spec.split("=", 1)[1].strip()
+                    target.boot_device = _resolve_uuid_device(target.boot_uuid, devices)
+                else:
+                    target.boot_device = spec
+                break
+
+        boot_ok = False
+        if target.boot_device and Path(target.boot_device).exists():
+            boot_ok = _mount_ro(target.boot_device, boot_mnt, "ro")
+
+        jdir = log_mnt / "journal"
+        if not jdir.is_dir():
+            jdir = root_mnt / "var" / "log" / "journal"
+
+        return _analyze_mounted(
+            target,
+            root_mnt,
+            boot_mnt if boot_ok else None,
+            jdir if jdir.is_dir() else None,
+            devices,
+        )
+    finally:
+        _umount_safe(log_mnt)
+        _umount_safe(boot_mnt)
+        _umount_safe(root_mnt)
+        shutil.rmtree(tmp_base, ignore_errors=True)
+
+
+def _extract_best_kernel_options(
+    entries: List[LoaderEntryInfo],
+    target: RecoveryTarget,
+    primary_kernel: InstalledKernel,
+) -> str:
+    """Preserve user's exact kernel cmdline options (NVIDIA, regdom, root UUID, subvol, machine_id)."""
+    # Prefer existing non-fallback entry with root=UUID=
+    ordered = sorted(
+        entries,
+        key=lambda e: (
+            0 if "fallback" not in e.filename.lower() else 1,
+            0 if "root=" in e.options else 1,
+            e.filename,
+        ),
+    )
+    for e in ordered:
+        if "root=" in e.options:
+            return e.options.strip()
+
+    parts = [DEFAULT_KERNEL_PARAMS, "rw"]
+    if target.is_btrfs_subvol:
+        parts.append("rootflags=subvol=/@")
+    if target.root_uuid:
+        parts.append(f"root=UUID={target.root_uuid}")
+    elif target.root_device:
+        parts.append(f"root={target.root_device}")
+    if target.machine_id:
+        parts.append(f"systemd.machine_id={target.machine_id}")
+    return " ".join(parts)
+
+
+def _repair_loader_entries(
+    boot_dir: Path,
+    target: RecoveryTarget,
+    kernels: List[InstalledKernel],
+    installed_vers: set[str],
+    log: Callable[[str], None],
+    dry_run: bool = False,
+) -> List[str]:
+    actions: List[str] = []
+    loader_dir = boot_dir / "loader"
+    entries_dir = loader_dir / "entries"
+    if not loader_dir.is_dir():
+        if not dry_run:
+            entries_dir.mkdir(parents=True, exist_ok=True)
+        actions.append(f"Create {entries_dir}")
+
+    existing: List[LoaderEntryInfo] = []
+    if entries_dir.is_dir():
+        for ep in sorted(entries_dir.glob("*.conf")):
+            existing.append(_parse_loader_entry(ep))
+
+    primary = _pick_primary_kernel(kernels)
+    if not primary:
+        return actions
+
+    opts = _extract_best_kernel_options(existing, target, primary)
+    opts_fallback = re.sub(r"\b(quiet|splash)\b", "", opts)
+    opts_fallback = re.sub(r"\s+", " ", opts_fallback).strip()
+
+    # Back up loader configs before changing anything
+    stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup_dir = loader_dir / f"backup-{stamp}"
+    if existing or (loader_dir / "loader.conf").is_file():
+        actions.append(f"Back up existing loader config to {backup_dir.name}/")
+        if not dry_run:
+            backup_dir.mkdir(parents=True, exist_ok=True)
+            lc = loader_dir / "loader.conf"
+            if lc.is_file():
+                shutil.copy2(lc, backup_dir / "loader.conf")
+            if entries_dir.is_dir():
+                (backup_dir / "entries").mkdir(exist_ok=True)
+                for ep in entries_dir.glob("*.conf"):
+                    shutil.copy2(ep, backup_dir / "entries" / ep.name)
+
+    # Remove stale versioned kernel-install entries & orphaned /<machine-id>/<old-ver>/ dirs
+    for info in existing:
+        if info.filename in (PRIMARY_ENTRY_NAME, FALLBACK_ENTRY_NAME):
+            continue
+        linux_rel = info.linux.lstrip("/")
+        is_stale = False
+        stale_ver = ""
+        if info.version and installed_vers and info.version not in installed_vers:
+            is_stale = True
+            stale_ver = info.version
+        elif re.fullmatch(r"[0-9a-fA-F]{32}/[^/]+/linux", linux_rel):
+            ver_in_path = linux_rel.split("/")[1]
+            if installed_vers and ver_in_path not in installed_vers:
+                is_stale = True
+                stale_ver = ver_in_path
+        elif linux_rel and not (boot_dir / linux_rel).is_file():
+            is_stale = True
+
+        if is_stale:
+            actions.append(f"Remove stale boot entry {info.filename}")
+            log(f"Removing stale entry: {info.filename}")
+            if not dry_run:
+                Path(info.path).unlink(missing_ok=True)
+            # Clean orphaned kernel-install directory if present
+            if re.fullmatch(r"[0-9a-fA-F]{32}/[^/]+/linux", linux_rel):
+                old_dir = (boot_dir / linux_rel).parent
+                if old_dir.is_dir():
+                    actions.append(f"Remove orphaned kernel folder /{old_dir.relative_to(boot_dir)}")
+                    log(f"Removing orphaned kernel folder: /{old_dir.relative_to(boot_dir)}")
+                    if not dry_run:
+                        shutil.rmtree(old_dir, ignore_errors=True)
+            elif stale_ver and info.machine_id:
+                old_dir = boot_dir / info.machine_id / stale_ver
+                if old_dir.is_dir():
+                    actions.append(f"Remove orphaned kernel folder /{old_dir.relative_to(boot_dir)}")
+                    if not dry_run:
+                        shutil.rmtree(old_dir, ignore_errors=True)
+
+    # Write permanent entries that automatically follow pacman/mkinitcpio upgrades
+    title_base = f"{target.os_name} Gaming Edition" if "goshawk" in target.os_name.lower() else target.os_name
+    primary_text = (
+        f"title      {title_base}\n"
+        f"sort-key   GoshawkOS\n"
+        f"options    {opts}\n"
+        f"linux      {primary.boot_vmlinuz}\n"
+        f"initrd     {primary.boot_initrd}\n"
+    )
+    fallback_text = (
+        f"title      {title_base} (Fallback)\n"
+        f"sort-key   GoshawkOS-fallback\n"
+        f"options    {opts_fallback}\n"
+        f"linux      {primary.boot_vmlinuz}\n"
+        f"initrd     {primary.boot_fallback}\n"
+    )
+    loader_text = (
+        f"default {PRIMARY_ENTRY_NAME}\n"
+        "timeout 3\n"
+        "console-mode max\n"
+    )
+
+    actions.append(f"Write permanent entry {PRIMARY_ENTRY_NAME} -> {primary.boot_vmlinuz}")
+    actions.append(f"Write permanent entry {FALLBACK_ENTRY_NAME} -> {primary.boot_fallback}")
+    actions.append(f"Set loader.conf default={PRIMARY_ENTRY_NAME} (timeout 3s)")
+    log(f"Writing {PRIMARY_ENTRY_NAME} -> {primary.boot_vmlinuz} + {primary.boot_initrd}")
+
+    if not dry_run:
+        entries_dir.mkdir(parents=True, exist_ok=True)
+        (entries_dir / PRIMARY_ENTRY_NAME).write_text(primary_text, encoding="utf-8")
+        (entries_dir / FALLBACK_ENTRY_NAME).write_text(fallback_text, encoding="utf-8")
+        (loader_dir / "loader.conf").write_text(loader_text, encoding="utf-8")
+
+    return actions
+
+
+def run_repair(
+    *,
+    dry_run: bool = False,
+    sync_boot_only: bool = False,
+    log: Optional[Callable[[str], None]] = None,
+    override_root_path: Optional[Path] = None,
+    override_boot_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    lines: List[str] = []
+
+    def _emit(msg: str) -> None:
+        lines.append(msg)
+        if log:
+            log(msg)
+
+    if not dry_run and override_root_path is None and os.geteuid() != 0:
+        return {
+            "ok": False,
+            "error": "Administrator privileges (root/sudo) are required to repair boot files.",
+            "actions": [],
+            "log": lines,
+        }
+
+    # Test / override path (used by automated tests)
+    if override_root_path is not None and override_boot_path is not None:
+        report = scan_system(override_root_path, override_boot_path)
+        actions: List[str] = []
+        installed_vers = {k.module_ver for k in report.kernels}
+        for k in report.kernels:
+            src = Path(k.vmlinuz_src)
+            dst = override_boot_path / f"vmlinuz-{k.pkgbase}"
+            if src.is_file() and not _files_match(src, dst):
+                actions.append(f"Copy {src} -> {dst}")
+                _emit(f"Syncing kernel {k.module_ver} -> /boot/vmlinuz-{k.pkgbase}")
+                if not dry_run:
+                    shutil.copy2(src, dst)
+        actions.extend(
+            _repair_loader_entries(
+                override_boot_path, report.target, report.kernels, installed_vers, _emit, dry_run=dry_run
+            )
+        )
+        return {"ok": True, "dry_run": dry_run, "actions": actions, "log": lines}
+
+    live = is_live_usb_session()
+    report = scan_system()
+    if report.overall_status == "not_found":
+        return {
+            "ok": False,
+            "error": report.summary,
+            "actions": [],
+            "log": lines,
+        }
+
+    target = report.target
+    actions = []
+
+    # Fast installed-OS sync (safe for pacman PostTransaction hook & updater)
+    if sync_boot_only or not live:
+        boot_dir = Path("/boot")
+        if not boot_dir.is_dir():
+            return {"ok": False, "error": "/boot is not mounted.", "actions": [], "log": lines}
+        kernels = _collect_kernels(Path("/"), boot_dir)
+        installed_vers = {k.module_ver for k in kernels}
+        need_mkinitcpio = False
+        for k in kernels:
+            src = Path(k.vmlinuz_src)
+            dst = boot_dir / f"vmlinuz-{k.pkgbase}"
+            if src.is_file() and not _files_match(src, dst):
+                actions.append(f"Sync /boot/vmlinuz-{k.pkgbase} from {k.module_ver}")
+                _emit(f"Syncing /boot/vmlinuz-{k.pkgbase} from {k.module_ver}")
+                if not dry_run:
+                    shutil.copy2(src, dst)
+                need_mkinitcpio = True
+            if not k.has_boot_initrd:
+                need_mkinitcpio = True
+        if need_mkinitcpio and not sync_boot_only and shutil.which("mkinitcpio"):
+            actions.append("Rebuild initramfs with mkinitcpio -P")
+            _emit("Rebuilding initramfs (mkinitcpio -P)...")
+            if not dry_run:
+                proc = _run(["mkinitcpio", "-P"], timeout=240)
+                if proc.returncode != 0:
+                    _emit(proc.stderr.strip() or proc.stdout.strip())
+                    return {"ok": False, "error": "mkinitcpio -P failed.", "actions": actions, "log": lines}
+        if (boot_dir / "loader").is_dir():
+            actions.extend(
+                _repair_loader_entries(boot_dir, target, kernels, installed_vers, _emit, dry_run=dry_run)
+            )
+        if not dry_run and not sync_boot_only:
+            _run(["sync"], timeout=15)
+        return {"ok": True, "dry_run": dry_run, "actions": actions, "log": lines}
+
+    # Full Live USB -> Installed Disk offline repair
+    if not target.root_device or not target.boot_device:
+        return {
+            "ok": False,
+            "error": (
+                f"Missing required partitions (root={target.root_device or 'missing'}, "
+                f"boot={target.boot_device or 'missing'})."
+            ),
+            "actions": [],
+            "log": lines,
+        }
+
+    if dry_run:
+        _emit(f"[DRY RUN] Would mount root {target.root_device} and EFI {target.boot_device}")
+        for sf in report.stray_boot_files:
+            actions.append(f"Remove stray file {sf}")
+        actions.append(f"Run fsck.vfat -a {target.boot_device}")
+        for k in report.kernels:
+            if k.has_vmlinuz_src and (not k.has_boot_vmlinuz or not k.vmlinuz_matches):
+                actions.append(f"Copy {k.module_ver}/vmlinuz -> /boot/vmlinuz-{k.pkgbase}")
+        actions.append("Run arch-chroot mkinitcpio -P && bootctl update")
+        actions.append(f"Clean stale loader entries and write {PRIMARY_ENTRY_NAME} + {FALLBACK_ENTRY_NAME}")
+        return {"ok": True, "dry_run": True, "actions": actions, "log": lines}
+
+    mnt = Path(tempfile.mkdtemp(prefix="goshawk-repair-"))
+    try:
+        _emit(f"Mounting installed root {target.root_device}...")
+        if target.is_btrfs_subvol:
+            _run(["mount", "-o", "subvol=@,compress=zstd:1", target.root_device, str(mnt)], check=True)
+            for sub, mp in (("@home", "home"), ("@cache", "var/cache"), ("@log", "var/log")):
+                (mnt / mp).mkdir(parents=True, exist_ok=True)
+                _run(["mount", "-o", f"subvol={sub},compress=zstd:1", target.root_device, str(mnt / mp)], check=False)
+        else:
+            _run(["mount", target.root_device, str(mnt)], check=True)
+
+        # Clean stray kernel files written inside root /boot while EFI was unmounted
+        root_boot = mnt / "boot"
+        if root_boot.is_dir():
+            for child in sorted(root_boot.iterdir()):
+                if child.name.startswith(("vmlinuz-", "initramfs-")):
+                    _emit(f"Removing stray file from unmounted /boot: {child.name}")
+                    actions.append(f"Removed stray /boot/{child.name}")
+                    child.unlink(missing_ok=True)
+
+        if shutil.which("fsck.vfat"):
+            _emit(f"Checking EFI filesystem on {target.boot_device}...")
+            _run(["fsck.vfat", "-a", target.boot_device], check=False, timeout=60)
+            actions.append(f"Checked EFI filesystem ({target.boot_device})")
+
+        root_boot.mkdir(parents=True, exist_ok=True)
+        _emit(f"Mounting EFI partition {target.boot_device} at /boot...")
+        _run(["mount", target.boot_device, str(root_boot)], check=True)
+
+        kernels = _collect_kernels(mnt, root_boot)
+        installed_vers = {k.module_ver for k in kernels}
+        for k in kernels:
+            src = Path(k.vmlinuz_src)
+            dst = root_boot / f"vmlinuz-{k.pkgbase}"
+            if src.is_file():
+                _emit(f"Syncing {k.module_ver}/vmlinuz -> /boot/vmlinuz-{k.pkgbase}")
+                shutil.copy2(src, dst)
+                actions.append(f"Synced /boot/vmlinuz-{k.pkgbase} ({k.module_ver})")
+
+        if shutil.which("arch-chroot"):
+            _emit("Rebuilding initramfs inside installed system (mkinitcpio -P)...")
+            proc = _run(["arch-chroot", str(mnt), "mkinitcpio", "-P"], timeout=300)
+            if proc.returncode != 0:
+                _emit(proc.stderr.strip() or proc.stdout.strip())
+                return {
+                    "ok": False,
+                    "error": "mkinitcpio -P failed inside chroot.",
+                    "actions": actions,
+                    "log": lines,
+                }
+            actions.append("Rebuilt initramfs images (mkinitcpio -P)")
+
+            _emit("Refreshing systemd-boot EFI binary (bootctl update)...")
+            _run(["arch-chroot", str(mnt), "bootctl", "update"], check=False, timeout=60)
+            actions.append("Updated systemd-boot EFI binary")
+        else:
+            _emit("Warning: arch-chroot not available — skipped mkinitcpio -P.")
+
+        # Re-read kernels after sync & rewrite clean permanent systemd-boot entries
+        kernels = _collect_kernels(mnt, root_boot)
+        actions.extend(
+            _repair_loader_entries(root_boot, target, kernels, installed_vers, _emit, dry_run=False)
+        )
+
+        _run(["sync"], timeout=30)
+        _emit("Repair completed successfully! Reboot and unplug the Live USB.")
+        return {"ok": True, "dry_run": False, "actions": actions, "log": lines}
+    except Exception as exc:
+        _emit(f"ERROR: {exc}")
+        return {"ok": False, "error": str(exc), "actions": actions, "log": lines}
+    finally:
+        _umount_safe(mnt)
+        shutil.rmtree(mnt, ignore_errors=True)
+
+
+def _format_cli_report(report: ScanReport) -> str:
+    badge = {
+        "healthy": "HEALTHY",
+        "repairable": "REPAIRABLE",
+        "critical": "NEEDS ATTENTION",
+        "not_found": "NOT FOUND",
+    }.get(report.overall_status, report.overall_status.upper())
+    out = [
+        f"Goshawk Recovery — Offline Boot Scan [{badge}]",
+        f"Target:  {report.target.os_name} ({report.target.root_device or 'unknown root'})",
+        f"EFI:     {report.target.boot_device or 'unknown'} (UUID={report.target.boot_uuid or 'n/a'})",
+        f"Summary: {report.summary}",
+        "",
+    ]
+    if report.kernels:
+        out.append("Installed Kernels:")
+        for k in report.kernels:
+            sync_txt = "synced" if k.vmlinuz_matches else "MISMATCH"
+            init_txt = "initramfs OK" if k.has_boot_initrd else "MISSING initramfs"
+            out.append(f"  - {k.module_ver} ({k.pkgbase}): {sync_txt}, {init_txt}")
+        out.append("")
+    if report.findings:
+        out.append("Findings:")
+        for f in report.findings:
+            tag = {"ok": "[OK]  ", "warn": "[WARN]", "error": "[FIX] " if f.fixable else "[ERR] "}.get(
+                f.severity, "[INFO]"
+            )
+            out.append(f"  {tag} {f.title}")
+            out.append(f"         {f.detail}")
+        out.append("")
+    if report.journal_errors:
+        out.append(f"Last Boot Errors (kernel: {report.journal_kernel or 'unknown'}):")
+        for err in report.journal_errors[:6]:
+            out.append(f"  * {err}")
+        out.append("")
+    if report.recommended_actions:
+        out.append("Recommended Safe Offline Repair:")
+        for act in report.recommended_actions:
+            out.append(f"  -> {act}")
+        out.append("\nRun: sudo goshawk-recovery --repair --yes")
+    return "\n".join(out)
+
+
+def _interactive_cli() -> int:
+    print("=" * 64)
+    print("  Goshawk Recovery — 100% Offline Boot Repair")
+    print("=" * 64)
+    while True:
+        print("\nChoose an action:")
+        print("  1) Scan installed Goshawk OS (read-only)")
+        print("  2) Preview safe boot repair (dry run)")
+        print("  3) Repair boot now (sync kernel, rebuild initramfs, fix loader)")
+        print("  4) Exit")
+        try:
+            choice = input("\nSelect [1-4]: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return 0
+        if choice == "1":
+            print()
+            print(_format_cli_report(scan_system()))
+        elif choice == "2":
+            res = run_repair(dry_run=True, log=print)
+            print("\nPlanned actions:")
+            for a in res.get("actions", []):
+                print(f"  - {a}")
+        elif choice == "3":
+            if os.geteuid() != 0:
+                print("\nRe-run with: sudo goshawk-recovery --repair --yes")
+                continue
+            confirm = input("Run safe boot repair now? (/home and Windows EFI stay untouched) [y/N]: ").strip().lower()
+            if confirm in ("y", "yes"):
+                res = run_repair(dry_run=False, log=print)
+                if not res.get("ok"):
+                    print(f"\nRepair failed: {res.get('error')}")
+            else:
+                print("Cancelled.")
+        elif choice in ("4", "q", "quit", "exit"):
+            return 0
+
+
+def _launch_gui() -> int:
+    try:
+        from PyQt6.QtCore import Qt, QThread, pyqtSignal
+        from PyQt6.QtWidgets import (
+            QApplication,
+            QFileDialog,
+            QHBoxLayout,
+            QLabel,
+            QMessageBox,
+            QPushButton,
+            QPlainTextEdit,
+            QVBoxLayout,
+            QWidget,
+        )
+    except Exception:
+        return _interactive_cli()
+
+    class ScanWorker(QThread):
+        finished_report = pyqtSignal(object)
+
+        def run(self) -> None:
+            self.finished_report.emit(scan_system())
+
+    class RepairWorker(QThread):
+        log_line = pyqtSignal(str)
+        finished_result = pyqtSignal(dict)
+
+        def __init__(self, dry_run: bool) -> None:
+            super().__init__()
+            self.dry_run = dry_run
+
+        def run(self) -> None:
+            res = run_repair(dry_run=self.dry_run, log=self.log_line.emit)
+            self.finished_result.emit(res)
+
+    class RecoveryWindow(QWidget):
+        def __init__(self) -> None:
+            super().__init__()
+            self.setWindowTitle("Goshawk Recovery — Offline Boot Repair")
+            self.resize(780, 560)
+            self.setStyleSheet(
+                """
+                QWidget { background: #0B141F; color: #E8F0F8; font-family: 'Noto Sans', sans-serif; font-size: 13px; }
+                QLabel#title { font-size: 20px; font-weight: 700; color: #FFFFFF; }
+                QLabel#sub { color: #9BB0C9; font-size: 12px; }
+                QLabel#status { background: #132234; border: 1px solid #223852; border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+                QPlainTextEdit { background: #081019; border: 1px solid #1E3248; border-radius: 8px; padding: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #D7E5F5; }
+                QPushButton { background: #182C42; border: 1px solid #2A4766; border-radius: 8px; padding: 8px 16px; color: #E8F0F8; font-weight: 600; }
+                QPushButton:hover { background: #213B57; }
+                QPushButton#primary { background: #0E7EE0; border-color: #2E97F2; color: #FFFFFF; }
+                QPushButton#primary:hover { background: #188CF0; }
+                QPushButton:disabled { opacity: 0.5; color: #6E849E; }
+                """
+            )
+            self.last_report: Optional[ScanReport] = None
+            self.worker: Optional[QThread] = None
+
+            lay = QVBoxLayout(self)
+            lay.setContentsMargins(18, 16, 18, 16)
+            lay.setSpacing(10)
+
+            title = QLabel("Goshawk Recovery")
+            title.setObjectName("title")
+            sub = QLabel(
+                "100% offline boot diagnostic & repair · No internet or AI API key required · "
+                "Personal files and Windows dual-boot stay untouched"
+            )
+            sub.setObjectName("sub")
+            lay.addWidget(title)
+            lay.addWidget(sub)
+
+            self.status_label = QLabel("Ready. Click 'Scan Boot Health' to inspect your installed Goshawk OS.")
+            self.status_label.setObjectName("status")
+            self.status_label.setWordWrap(True)
+            lay.addWidget(self.status_label)
+
+            self.log_box = QPlainTextEdit()
+            self.log_box.setReadOnly(True)
+            lay.addWidget(self.log_box, 1)
+
+            btn_row = QHBoxLayout()
+            self.btn_scan = QPushButton("Scan Boot Health")
+            self.btn_dry = QPushButton("Preview Repair")
+            self.btn_repair = QPushButton("Repair Boot Now")
+            self.btn_repair.setObjectName("primary")
+            self.btn_export = QPushButton("Save Report")
+            self.btn_scan.clicked.connect(self.on_scan)
+            self.btn_dry.clicked.connect(lambda: self.on_repair(True))
+            self.btn_repair.clicked.connect(lambda: self.on_repair(False))
+            self.btn_export.clicked.connect(self.on_export)
+            btn_row.addWidget(self.btn_scan)
+            btn_row.addWidget(self.btn_dry)
+            btn_row.addWidget(self.btn_repair)
+            btn_row.addStretch()
+            btn_row.addWidget(self.btn_export)
+            lay.addLayout(btn_row)
+
+            self.on_scan()
+
+        def _set_busy(self, busy: bool) -> None:
+            for b in (self.btn_scan, self.btn_dry, self.btn_repair):
+                b.setEnabled(not busy)
+
+        def on_scan(self) -> None:
+            self._set_busy(True)
+            self.status_label.setText("Scanning drives, EFI partition, kernels, and systemd-boot entries...")
+            self.log_box.clear()
+            w = ScanWorker()
+            w.finished_report.connect(self._on_scan_done)
+            self.worker = w
+            w.start()
+
+        def _on_scan_done(self, report: ScanReport) -> None:
+            self.last_report = report
+            self._set_busy(False)
+            color = {
+                "healthy": "#34FBA8",
+                "repairable": "#38BDF8",
+                "critical": "#F59E0B",
+                "not_found": "#F87171",
+            }.get(report.overall_status, "#E8F0F8")
+            self.status_label.setText(f"[{report.overall_status.upper()}] {report.summary}")
+            self.status_label.setStyleSheet(
+                f"background: #132234; border: 1px solid {color}; border-radius: 8px; "
+                f"padding: 10px 12px; font-weight: 600; color: {color};"
+            )
+            self.log_box.setPlainText(_format_cli_report(report))
+
+        def on_repair(self, dry_run: bool) -> None:
+            if not dry_run:
+                ok = QMessageBox.question(
+                    self,
+                    "Confirm Safe Boot Repair",
+                    "This will:\n"
+                    "• Back up your existing systemd-boot loader config\n"
+                    "• Sync matching kernel images into your EFI partition\n"
+                    "• Rebuild initramfs (mkinitcpio -P)\n"
+                    "• Replace stale kernel entries with permanent goshawk-os.conf entries\n\n"
+                    "Your /home files and Windows Boot Manager will NOT be modified. Continue?",
+                )
+                if ok != QMessageBox.StandardButton.Yes:
+                    return
+            self._set_busy(True)
+            self.log_box.appendPlainText("\n" + ("=== DRY RUN PREVIEW ===" if dry_run else "=== RUNNING OFFLINE BOOT REPAIR ==="))
+            w = RepairWorker(dry_run=dry_run)
+            w.log_line.connect(self.log_box.appendPlainText)
+            w.finished_result.connect(lambda res: self._on_repair_done(res, dry_run))
+            self.worker = w
+            w.start()
+
+        def _on_repair_done(self, res: Dict[str, Any], dry_run: bool) -> None:
+            self._set_busy(False)
+            if res.get("ok"):
+                if dry_run:
+                    self.status_label.setText("Dry run complete — review planned actions in the log below.")
+                else:
+                    self.status_label.setText("Boot repair complete! You can safely reboot and unplug the Live USB.")
+                    QMessageBox.information(
+                        self,
+                        "Repair Complete",
+                        "Goshawk OS boot repair completed successfully.\n\n"
+                        "You can now reboot and unplug the Live USB stick.",
+                    )
+            else:
+                err = str(res.get("error") or "Unknown error")
+                self.status_label.setText(f"Repair failed: {err}")
+                QMessageBox.warning(self, "Repair Failed", err)
+
+        def on_export(self) -> None:
+            if not self.last_report:
+                return
+            path, _ = QFileDialog.getSaveFileName(
+                self, "Save Boot Diagnostics Report", str(Path.home() / "goshawk-recovery-report.json"), "JSON (*.json)"
+            )
+            if path:
+                Path(path).write_text(json.dumps(self.last_report.to_dict(), indent=2), encoding="utf-8")
+
+    # Re-exec via pkexec when launched as non-root desktop user in GUI Live USB mode
+    if os.geteuid() != 0 and shutil.which("pkexec") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        try:
+            env_keep = [
+                f"{k}={os.environ[k]}"
+                for k in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS")
+                if k in os.environ
+            ]
+            if env_keep:
+                rc = subprocess.call(["pkexec", "env", *env_keep, sys.executable, os.path.abspath(__file__), *sys.argv[1:]])
+                if rc in (0, 126):
+                    return 0 if rc == 0 else rc
+        except Exception:
+            pass
+
+    app = QApplication(sys.argv)
+    win = RecoveryWindow()
+    win.show()
+    return app.exec()
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="Goshawk Recovery — 100% Offline Boot Repair System")
+    parser.add_argument("--scan", action="store_true", help="Run read-only boot health scan")
+    parser.add_argument("--repair", action="store_true", help="Run safe offline boot repair")
+    parser.add_argument("--sync-boot-only", action="store_true", help="Sync kernels & loader entries on running OS")
+    parser.add_argument("--dry-run", action="store_true", help="Preview repair actions without modifying disk")
+    parser.add_argument("--json", action="store_true", help="Emit JSON output")
+    parser.add_argument("--yes", action="store_true", help="Do not prompt for confirmation in CLI repair mode")
+    parser.add_argument("--gui", action="store_true", help="Launch graphical recovery window")
+    parser.add_argument("--cli", action="store_true", help="Launch interactive terminal menu")
+    parser.add_argument("--root-path", type=str, default="", help="Override target root directory (diagnostics/testing)")
+    parser.add_argument("--boot-path", type=str, default="", help="Override target /boot directory (diagnostics/testing)")
+    args = parser.parse_args(argv)
+
+    root_ov = Path(args.root_path) if args.root_path else None
+    boot_ov = Path(args.boot_path) if args.boot_path else None
+
+    if args.scan:
+        report = scan_system(root_ov, boot_ov)
+        if args.json:
+            print(json.dumps(report.to_dict(), indent=2))
+        else:
+            print(_format_cli_report(report))
+        return 0
+
+    if args.repair or args.sync_boot_only:
+        if args.repair and not args.dry_run and not args.yes and sys.stdin.isatty():
+            ans = input("Run safe offline boot repair now? (/home and Windows EFI untouched) [y/N]: ").strip().lower()
+            if ans not in ("y", "yes"):
+                print("Cancelled.")
+                return 0
+        res = run_repair(
+            dry_run=args.dry_run,
+            sync_boot_only=args.sync_boot_only,
+            log=(None if args.json else print),
+            override_root_path=root_ov,
+            override_boot_path=boot_ov,
+        )
+        if args.json:
+            print(json.dumps(res, indent=2))
+        elif not res.get("ok"):
+            print(f"ERROR: {res.get('error')}", file=sys.stderr)
+        return 0 if res.get("ok") else 1
+
+    if args.cli:
+        return _interactive_cli()
+
+    has_display = bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    if args.gui or (has_display and not sys.stdin.isatty()) or has_display:
+        return _launch_gui()
+    return _interactive_cli()
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        raise SystemExit(130)
+    except Exception:
+        traceback.print_exc()
+        raise SystemExit(1)

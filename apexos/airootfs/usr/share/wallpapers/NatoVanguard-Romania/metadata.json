@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Romania",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Romania (M2017 Romanian Mosaic)"
+  }
+}

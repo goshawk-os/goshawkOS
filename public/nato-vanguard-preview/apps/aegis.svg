@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="aegis-chassis" x1="8%" y1="6%" x2="92%" y2="94%">
+    <stop offset="0%" stop-color="#445538"/>
+    <stop offset="50%" stop-color="#2D3A25"/>
+    <stop offset="100%" stop-color="#1E2718"/>
+  </linearGradient>
+  <linearGradient id="aegis-well" x1="15%" y1="10%" x2="85%" y2="92%">
+    <stop offset="0%" stop-color="#25311F"/>
+    <stop offset="100%" stop-color="#182014"/>
+  </linearGradient>
+  <linearGradient id="aegis-nato" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#586E43"/>
+    <stop offset="52%" stop-color="#3B4D2D"/>
+    <stop offset="100%" stop-color="#25321C"/>
+  </linearGradient>
+  <linearGradient id="aegis-brass" x1="8%" y1="6%" x2="92%" y2="94%">
+    <stop offset="0%" stop-color="#FCE7A2"/>
+    <stop offset="48%" stop-color="#D4AE54"/>
+    <stop offset="100%" stop-color="#8A681D"/>
+  </linearGradient>
+  <linearGradient id="aegis-steel" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#E8E4D4"/>
+    <stop offset="55%" stop-color="#A6A891"/>
+    <stop offset="100%" stop-color="#5B614C"/>
+  </linearGradient>
+  <linearGradient id="aegis-crimson" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#F55B6C"/>
+    <stop offset="55%" stop-color="#D12D42"/>
+    <stop offset="100%" stop-color="#821524"/>
+  </linearGradient>
+  <linearGradient id="aegis-emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EE08A"/>
+    <stop offset="55%" stop-color="#39A652"/>
+    <stop offset="100%" stop-color="#1D5C2C"/>
+  </linearGradient>
+  <linearGradient id="aegis-orange" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#FFB84D"/>
+    <stop offset="52%" stop-color="#E67A28"/>
+    <stop offset="100%" stop-color="#A64312"/>
+  </linearGradient>
+  <linearGradient id="aegis-sky" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#6DD5FF"/>
+    <stop offset="55%" stop-color="#2B94D9"/>
+    <stop offset="100%" stop-color="#15578A"/>
+  </linearGradient>
+  <linearGradient id="aegis-purple" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#A892FF"/>
+    <stop offset="55%" stop-color="#6B56D6"/>
+    <stop offset="100%" stop-color="#3C2B8C"/>
+  </linearGradient>
+  <linearGradient id="aegis-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#E8CA74" stop-opacity="0.94"/>
+    <stop offset="50%" stop-color="#7D8E5D" stop-opacity="0.9"/>
+    <stop offset="100%" stop-color="#9C8044" stop-opacity="0.92"/>
+  </linearGradient>
+  <linearGradient id="aegis-sheen" x1="0%" y1="0%" x2="55%" y2="100%">
+    <stop offset="0%" stop-color="#FFF9E0" stop-opacity="0.14"/>
+    <stop offset="45%" stop-color="#DCE4C0" stop-opacity="0.04"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+  
+  <ellipse cx="64" cy="122" rx="35" ry="4" fill="#000000" fill-opacity="0.4"/>
+  <path d="M 64 9 L 111 23 L 107 72 C 104 93 87 109 64 119 C 41 109 24 93 21 72 L 17 23 Z" fill="url(#aegis-chassis)" stroke="url(#aegis-rim)" stroke-width="2.4"/>
+  <path d="M 64 16 L 103 28 L 99 71 C 96 88 83 102 64 111 C 45 102 32 88 29 71 L 25 28 Z" fill="url(#aegis-well)" stroke="#7AB08C" stroke-width="1.5" stroke-opacity="0.78"/>
+  <path d="M 64 9 L 111 23 L 107 72 C 104 93 87 109 64 119 C 41 109 24 93 21 72 L 17 23 Z" fill="url(#aegis-sheen)"/>
+  
+    <path d="M 64 25 L 96 36 L 92 71 C 89 85 78 95 64 102 C 50 95 39 85 36 71 L 32 36 Z"
+          fill="url(#aegis-nato)" stroke="url(#aegis-brass)" stroke-width="2.6"/>
+    <!-- Globe latitude/longitude -->
+    <circle cx="64" cy="61" r="19" fill="none" stroke="#7CC8FF" stroke-width="2"/>
+    <ellipse cx="64" cy="61" rx="9" ry="19" fill="none" stroke="#7CC8FF" stroke-width="1.6"/>
+    <line x1="45" y1="61" x2="83" y2="61" stroke="#7CC8FF" stroke-width="1.6"/>
+    <!-- Bright gold hawk/chevron swoop -->
+    <path d="M 44 69 L 64 47 L 84 69 L 74 69 L 64 58 L 54 69 Z" fill="#FCE7A2"/>
+    
+  <polygon points="64,101.4 65.472,104.528 68.6,106 65.472,107.472 64,110.6 62.528,107.472 59.4,106 62.528,104.528" fill="#D4AE54" fill-opacity="0.88"/>
+
+</svg>

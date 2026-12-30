@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8BF2B4"/>
+      <stop offset="52%" stop-color="#26B55E"/>
+      <stop offset="100%" stop-color="#117538"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.82"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <filter id="sh" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#0F172A" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+  <g filter="url(#sh)">
+    <rect x="6" y="6" width="52" height="52" rx="11" fill="url(#bg)" stroke="#0C5729" stroke-width="1.5"/>
+    <rect x="7.5" y="7.5" width="49" height="49" rx="9.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1"/>
+    <path d="M 8.5 16 C 8.5 11.2 12 8.5 16.5 8.5 L 47.5 8.5 C 52 8.5 55.5 11.2 55.5 16 L 55.5 29 C 44 33.5 20 33.5 8.5 29 Z" fill="url(#gloss)"/>
+    <path d="M 21 25 L 43 25 L 45 48 C 45 50 43.5 51 41.5 51 L 22.5 51 C 20.5 51 19 50 19 48 Z" fill="#FFFFFF" fill-opacity="0.92" stroke="#0D5C2B" stroke-width="1.2"/>
+     <path d="M 26 25 L 26 20 C 26 16.5 28.5 14 32 14 C 35.5 14 38 16.5 38 20 L 38 25" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+     <path d="M 32 30 L 32 44 M 26 38 L 32 44 L 38 38" fill="none" stroke="#18994A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -135,15 +135,7 @@ if [[ ! -f "${OVERLAY_DIR}/install-control-centre.sh" ]]; then
   exit 1
 fi
 
-GOSHAWK_UPDATE_MODE=1 GOSHAWK_SKIP_THEME_APPLY=1 bash "${OVERLAY_DIR}/install-control-centre.sh"
-
-if [[ -f "${OVERLAY_DIR}/airootfs/usr/local/bin/apexos-wallpaper-rotate" ]]; then
-  sudo install -Dm755 "${OVERLAY_DIR}/airootfs/usr/local/bin/apexos-wallpaper-rotate" /usr/local/bin/apexos-wallpaper-rotate
-fi
-if [[ -d "${OVERLAY_DIR}/airootfs/etc/systemd/user" ]]; then
-  sudo install -d -m 755 /etc/systemd/user
-  sudo cp -a "${OVERLAY_DIR}/airootfs/etc/systemd/user/"* /etc/systemd/user/ 2>/dev/null || true
-fi
+GOSHAWK_UPDATE_MODE=1 GOSHAWK_SKIP_THEME_APPLY=1 GOSHAWK_SKIP_PACMAN="${SKIP_PACMAN}" bash "${OVERLAY_DIR}/install-control-centre.sh"
 
 if [[ -d "${SCRIPT_DIR}/Goshawk-Prism" ]]; then
   echo "    Updating /usr/share/icons/Goshawk-Prism icon pack..."
@@ -153,8 +145,32 @@ if [[ -d "${SCRIPT_DIR}/Goshawk-Prism" ]]; then
     sudo gtk-update-icon-cache -f -t /usr/share/icons/Goshawk-Prism >/dev/null 2>&1 || true
   fi
 fi
+if [[ -d "${SCRIPT_DIR}/Goshawk-Prism-Cursors" ]]; then
+  echo "    Updating /usr/share/icons/Goshawk-Prism-Cursors pointer theme..."
+  sudo rm -rf /usr/share/icons/Goshawk-Prism-Cursors
+  sudo cp -a "${SCRIPT_DIR}/Goshawk-Prism-Cursors" /usr/share/icons/Goshawk-Prism-Cursors
+  sudo chmod -R a+rX /usr/share/icons/Goshawk-Prism-Cursors
+  for _prism_def in "${HOME}/.icons/default" "${HOME}/.local/share/icons/default"; do
+    if [[ -f "${_prism_def}/index.theme" ]] && grep -q "Goshawk-Prism-Cursors" "${_prism_def}/index.theme" 2>/dev/null; then
+      rm -rf "${_prism_def}"
+    fi
+  done
+  rm -rf "${HOME}/.icons/Goshawk-Prism-Cursors" "${HOME}/.local/share/icons/Goshawk-Prism-Cursors"
+fi
+
+if [[ -d "${SCRIPT_DIR}/Alpine-Sur" ]]; then
+  echo "    Updating /usr/share/icons/Alpine-Sur icon pack..."
+  sudo rm -rf /usr/share/icons/Alpine-Sur
+  sudo cp -a "${SCRIPT_DIR}/Alpine-Sur" /usr/share/icons/Alpine-Sur
+  sudo chmod -R a+rX /usr/share/icons/Alpine-Sur
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    sudo gtk-update-icon-cache -f -t /usr/share/icons/Alpine-Sur >/dev/null 2>&1 || true
+  fi
+fi
 
 echo -e "${BLUE}==> 4/5 Refreshing KDE Plasma & icon caches (preserving your active layout)...${RESET}"
+rm -f "${HOME}/.cache/icon-cache.kcache" "${HOME}/.cache/plasma_theme_"*.kcache "${HOME}/.cache/plasma-svgelements-"* 2>/dev/null || true
+rm -rf "${HOME}/.cache/plasmashell/qmlcache" "${HOME}/.cache/qmlcache" 2>/dev/null || true
 if command -v update-desktop-database >/dev/null 2>&1; then
   sudo update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
   [[ -d /usr/local/share/applications ]] && sudo update-desktop-database /usr/local/share/applications >/dev/null 2>&1 || true
@@ -163,10 +179,29 @@ fi
 if command -v kbuildsycoca6 >/dev/null 2>&1; then
   kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
 fi
-if [[ -x /usr/local/bin/goshawk-prism-sync ]] && command -v kreadconfig6 >/dev/null 2>&1; then
+if command -v kreadconfig6 >/dev/null 2>&1; then
   ACTIVE_ICON_THEME="$(kreadconfig6 --file kdeglobals --group Icons --key Theme --default '' 2>/dev/null || true)"
-  if [[ "${ACTIVE_ICON_THEME}" == "Goshawk-Prism" ]]; then
+  if [[ "${ACTIVE_ICON_THEME}" == "GoshawkCoast-WhiteSur" || "${ACTIVE_ICON_THEME}" == "GoshawkCoast-WhiteSur-dark" ]]; then
+    if command -v kwriteconfig6 >/dev/null 2>&1 && [[ -d /usr/share/icons/Alpine-Sur ]]; then
+      kwriteconfig6 --file kdeglobals --group Icons --key Theme Alpine-Sur || true
+      ACTIVE_ICON_THEME="Alpine-Sur"
+    fi
+  fi
+  if [[ -x /usr/local/bin/goshawk-prism-sync && "${ACTIVE_ICON_THEME}" == "Goshawk-Prism" ]]; then
     /usr/local/bin/goshawk-prism-sync --quiet >/dev/null 2>&1 || true
+  fi
+  if [[ -x /usr/local/bin/alpine-sur-sync && "${ACTIVE_ICON_THEME}" == "Alpine-Sur" ]]; then
+    /usr/local/bin/alpine-sur-sync --quiet >/dev/null 2>&1 || true
+  fi
+  ACTIVE_CURSOR_THEME="$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme --default '' 2>/dev/null || true)"
+  ACTIVE_LAF="$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage --default '' 2>/dev/null || true)"
+  if [[ "${ACTIVE_CURSOR_THEME}" == "Goshawk-Prism-Cursors" || "${ACTIVE_LAF}" == "org.goshawk.prism" ]]; then
+    CUR_SZ="$(kreadconfig6 --file kcminputrc --group Mouse --key cursorSize --default '24' 2>/dev/null || echo 24)"
+    if command -v plasma-apply-cursortheme >/dev/null 2>&1; then
+      plasma-apply-cursortheme breeze_cursors >/dev/null 2>&1 || true
+      plasma-apply-cursortheme Goshawk-Prism-Cursors --size "${CUR_SZ}" >/dev/null 2>&1 || \
+        plasma-apply-cursortheme Goshawk-Prism-Cursors >/dev/null 2>&1 || true
+    fi
   fi
 fi
 
@@ -180,7 +215,7 @@ echo ""
 echo -e "${GREEN}✓ Goshawk OS is now updated to the latest build!${RESET}"
 echo "  • Preserved:   All your personal files, installed apps, desktop layout, theme & settings."
 echo "  • Updated:     System & Flatpak packages, Aegis Browser, Condor, Vulture, Merlin, Lyrebird,"
-echo "                 Mockingbird, all 5 Global Themes (incl. Coast thumbnails & Prism), and Goshawk-Prism icons."
+echo "                 Mockingbird, all 5 Global Themes (incl. Coast & Prism), Goshawk-Prism & Alpine Sur icons."
 echo "  • Next time:   Once goshawk-os.com is deployed, run 'goshawk-update' in Konsole anytime."
 if [[ "${REBOOT_NEEDED}" == "1" ]]; then
   echo -e "  • ${YELLOW}Reboot recommended:${RESET} A newer Linux kernel or GPU driver was installed."

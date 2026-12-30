@@ -4,7 +4,7 @@ title Aegis Browser — Windows Installer
 echo.
 echo ==============================================================================
 echo   Aegis Browser for Windows 10 / 11
-echo   Clean, Crisp, Fast, Zero-Telemetry Chromium Browser
+echo   Clean, Crisp, Fast, Zero-Telemetry Private Web Browser
 echo ==============================================================================
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1" %*

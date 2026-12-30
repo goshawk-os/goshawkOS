@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Latvia",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Latvia (WoodLatPat / M20 Pixel)"
+  }
+}

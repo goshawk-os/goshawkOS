@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 22" width="96" height="22">
+  <g id="audio-volume-high" transform="translate(0,0)">
+    <rect x="0" y="0" width="22" height="22" fill="none"/>
+    <path d="M3 8h4l5-4v14l-5-4H3z" fill="#EFEAD6"/><path d="M15 7c2 2 2 6 0 8M18 4c3 4 3 10 0 14" fill="none" stroke="#A8C977" stroke-width="1.6"/>
+  </g>
+  <g id="audio-volume-medium" transform="translate(24,0)">
+    <rect x="0" y="0" width="22" height="22" fill="none"/>
+    <path d="M3 8h4l5-4v14l-5-4H3z" fill="#EFEAD6"/><path d="M15 7c2 2 2 6 0 8" fill="none" stroke="#A8C977" stroke-width="1.6"/>
+  </g>
+  <g id="audio-volume-low" transform="translate(48,0)">
+    <rect x="0" y="0" width="22" height="22" fill="none"/>
+    <path d="M3 8h4l5-4v14l-5-4H3z" fill="#EFEAD6"/><path d="M15 9c1 1 1 3 0 4" fill="none" stroke="#D4AE54" stroke-width="1.6"/>
+  </g>
+  <g id="audio-volume-muted" transform="translate(72,0)">
+    <rect x="0" y="0" width="22" height="22" fill="none"/>
+    <path d="M3 8h4l5-4v14l-5-4H3z" fill="#929C80"/><path d="M15 8l5 6M20 8l-5 6" fill="none" stroke="#D9594C" stroke-width="1.8"/>
+  </g>
+</svg>

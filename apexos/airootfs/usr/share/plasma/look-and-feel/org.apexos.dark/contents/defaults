@@ -1,9 +1,13 @@
 [kdeglobals][KDE]
 widgetStyle=Breeze
 SingleClick=false
+AnimationDurationFactor=0.65
 
 [kdeglobals][General]
 ColorScheme=ApexOSDark
+accentColorFromWallpaper=false
+font=Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [kdeglobals][Icons]
 Theme=Goshawk

@@ -41,7 +41,6 @@
   "SideSearchEnabled": false,
   "LensOverlaySettings": 1,
   "GenAiDefaultSettings": 2,
-  "HomepageIsNewTabPage": true,
   "DefaultSearchProviderEnabled": true,
   "DefaultSearchProviderName": "DuckDuckGo",
   "DefaultSearchProviderKeyword": "ddg",

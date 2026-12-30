@@ -1,0 +1,5 @@
+[Icon Theme]
+Name=Goshawk Prism
+Comment=Frosted obsidian glass & electric blue-to-mint neon pointer theme for KDE Plasma 6, Wayland & X11 — multi-size HiDPI Xcursor + scalable SVG
+Example=left_ptr
+Inherits=breeze_cursors

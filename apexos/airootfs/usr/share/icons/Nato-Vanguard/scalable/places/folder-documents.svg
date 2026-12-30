@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="fdoc-chassis" x1="8%" y1="6%" x2="92%" y2="94%">
+    <stop offset="0%" stop-color="#445538"/>
+    <stop offset="50%" stop-color="#2D3A25"/>
+    <stop offset="100%" stop-color="#1E2718"/>
+  </linearGradient>
+  <linearGradient id="fdoc-well" x1="15%" y1="10%" x2="85%" y2="92%">
+    <stop offset="0%" stop-color="#25311F"/>
+    <stop offset="100%" stop-color="#182014"/>
+  </linearGradient>
+  <linearGradient id="fdoc-nato" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#586E43"/>
+    <stop offset="52%" stop-color="#3B4D2D"/>
+    <stop offset="100%" stop-color="#25321C"/>
+  </linearGradient>
+  <linearGradient id="fdoc-brass" x1="8%" y1="6%" x2="92%" y2="94%">
+    <stop offset="0%" stop-color="#FCE7A2"/>
+    <stop offset="48%" stop-color="#D4AE54"/>
+    <stop offset="100%" stop-color="#8A681D"/>
+  </linearGradient>
+  <linearGradient id="fdoc-steel" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#E8E4D4"/>
+    <stop offset="55%" stop-color="#A6A891"/>
+    <stop offset="100%" stop-color="#5B614C"/>
+  </linearGradient>
+  <linearGradient id="fdoc-crimson" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#F55B6C"/>
+    <stop offset="55%" stop-color="#D12D42"/>
+    <stop offset="100%" stop-color="#821524"/>
+  </linearGradient>
+  <linearGradient id="fdoc-emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EE08A"/>
+    <stop offset="55%" stop-color="#39A652"/>
+    <stop offset="100%" stop-color="#1D5C2C"/>
+  </linearGradient>
+  <linearGradient id="fdoc-orange" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#FFB84D"/>
+    <stop offset="52%" stop-color="#E67A28"/>
+    <stop offset="100%" stop-color="#A64312"/>
+  </linearGradient>
+  <linearGradient id="fdoc-sky" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#6DD5FF"/>
+    <stop offset="55%" stop-color="#2B94D9"/>
+    <stop offset="100%" stop-color="#15578A"/>
+  </linearGradient>
+  <linearGradient id="fdoc-purple" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#A892FF"/>
+    <stop offset="55%" stop-color="#6B56D6"/>
+    <stop offset="100%" stop-color="#3C2B8C"/>
+  </linearGradient>
+  <linearGradient id="fdoc-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#E8CA74" stop-opacity="0.94"/>
+    <stop offset="50%" stop-color="#7D8E5D" stop-opacity="0.9"/>
+    <stop offset="100%" stop-color="#9C8044" stop-opacity="0.92"/>
+  </linearGradient>
+  <linearGradient id="fdoc-sheen" x1="0%" y1="0%" x2="55%" y2="100%">
+    <stop offset="0%" stop-color="#FFF9E0" stop-opacity="0.14"/>
+    <stop offset="45%" stop-color="#DCE4C0" stop-opacity="0.04"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+  
+  <ellipse cx="64" cy="116" rx="46" ry="4.5" fill="#000000" fill-opacity="0.4"/>
+  <!-- Folder back tab (Coyote / Khaki Olive) -->
+  <path d="M 14 32 L 22 22 L 54 22 L 63 32 L 106 32 L 114 40 L 114 96 L 106 106 L 22 106 L 14 96 Z"
+        fill="#4E5C3A" stroke="url(#fdoc-rim)" stroke-width="2"/>
+  <path d="M 23 25 L 52 25 L 60 33" fill="none" stroke="#E8CA74" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Document edge peek -->
+  <rect x="24" y="34" width="80" height="8" rx="1.5" fill="#EBE5CE" fill-opacity="0.9"/>
+  <!-- Front woodland camo folder leaf -->
+  <path d="M 12 45 L 20 38 L 108 38 L 116 45 L 114 102 L 105 111 L 23 111 L 14 102 Z"
+        fill="url(#fdoc-chassis)" stroke="url(#fdoc-rim)" stroke-width="2.2"/>
+  <rect x="18" y="40.5" width="92" height="3.2" rx="1.2" fill="#D4AE54"/>
+  <path d="M 20 49 L 108 49 L 106 99 L 100 104 L 28 104 L 22 99 Z" fill="#222D1C" stroke="#5A6C48" stroke-width="1"/>
+  <!-- Subtle woodland camo tones on folder leaf -->
+  <path d="M 22 66 Q 42 54 58 68 T 94 62 L 106 74 L 104 99 L 82 103 Q 68 84 44 96 L 24 98 Z" fill="#3B4B2E" fill-opacity="0.34"/>
+  <path d="M 56 51 Q 78 58 92 50 L 106 52 L 106 68 Q 84 74 68 62 Z" fill="#6B5836" fill-opacity="0.28"/>
+  <path d="M 13 46 L 115 46 L 114 68 L 13 78 Z" fill="url(#fdoc-sheen)"/>
+  <rect x="48" y="57" width="32" height="39" rx="2.5" fill="#F2EEDB" stroke="#8C7448" stroke-width="2"/>
+     <path d="M 55 68 L 73 68 M 55 76 L 73 76 M 55 84 L 67 84" stroke="#3D4C2F" stroke-width="2.6" stroke-linecap="round"/>
+  <polygon points="101,93.8 102.344,96.656 105.2,98 102.344,99.344 101,102.2 99.656,99.344 96.8,98 99.656,96.656" fill="#D4AE54" fill-opacity="0.88"/>
+
+</svg>

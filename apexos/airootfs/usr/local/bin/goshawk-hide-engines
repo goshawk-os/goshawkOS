@@ -85,6 +85,10 @@ EOF
   chmod 755 /usr/local/bin/mpv
 fi
 
+if [[ -x /usr/local/bin/aegis-rebrand-locales ]] && command -v python3 >/dev/null 2>&1; then
+  /usr/local/bin/aegis-rebrand-locales --quiet || true
+fi
+
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
 fi

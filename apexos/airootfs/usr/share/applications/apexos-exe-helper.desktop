@@ -1,10 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Goshawk Seamless Windows Runner
-Comment=Open and install Windows .exe and .msi apps seamlessly into All Apps
-Exec=/usr/local/bin/goshawk-winexec %f
+Name=Goshawk Windows App Runner
+Comment=Run Windows .exe and .msi installers seamlessly or find native Linux versions
+Exec=/usr/local/bin/apexos-exe-helper %f
 Icon=apexos-exe-helper
 Terminal=false
 NoDisplay=true
-MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/vnd.microsoft.portable-executable;application/x-dosexec;application/x-ms-ne-executable;
+MimeType=application/x-ms-dos-executable;application/x-msdos-program;application/x-msdownload;application/x-msi;application/x-ms-installer;application/vnd.microsoft.portable-executable;application/x-dosexec;application/x-ms-ne-executable;
 Categories=System;Utility;
+StartupWMClass=apexos-exe-helper

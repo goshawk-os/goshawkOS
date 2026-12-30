@@ -184,21 +184,36 @@ case "${MODE}" in
           exit 3
         fi
         echo "==> Applying Goshawk OS apps, themes, widgets & icons in place..."
-        GOSHAWK_UPDATE_MODE=1 GOSHAWK_SKIP_THEME_APPLY=1 SUDO_USER="${CALLING_USER}" HOME="${USER_HOME}" \
+        GOSHAWK_UPDATE_MODE=1 GOSHAWK_SKIP_THEME_APPLY=1 GOSHAWK_SKIP_PACMAN=1 SUDO_USER="${CALLING_USER}" HOME="${USER_HOME}" \
           bash "${OVERLAY_DIR}/install-control-centre.sh"
-        if [[ -f "${OVERLAY_DIR}/airootfs/usr/local/bin/apexos-wallpaper-rotate" ]]; then
-          install -Dm755 "${OVERLAY_DIR}/airootfs/usr/local/bin/apexos-wallpaper-rotate" /usr/local/bin/apexos-wallpaper-rotate
-        fi
-        if [[ -d "${OVERLAY_DIR}/airootfs/etc/systemd/user" ]]; then
-          install -d -m 755 /etc/systemd/user
-          cp -a "${OVERLAY_DIR}/airootfs/etc/systemd/user/"* /etc/systemd/user/ 2>/dev/null || true
-        fi
         if [[ -d "${PACK_ROOT}/Goshawk-Prism" ]]; then
           echo "==> Updating /usr/share/icons/Goshawk-Prism icon pack..."
           rm -rf /usr/share/icons/Goshawk-Prism
           cp -a "${PACK_ROOT}/Goshawk-Prism" /usr/share/icons/Goshawk-Prism
+          chmod -R a+rX /usr/share/icons/Goshawk-Prism
           command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t /usr/share/icons/Goshawk-Prism >/dev/null 2>&1 || true
         fi
+        if [[ -d "${PACK_ROOT}/Goshawk-Prism-Cursors" ]]; then
+          echo "==> Updating /usr/share/icons/Goshawk-Prism-Cursors pointer theme..."
+          rm -rf /usr/share/icons/Goshawk-Prism-Cursors
+          cp -a "${PACK_ROOT}/Goshawk-Prism-Cursors" /usr/share/icons/Goshawk-Prism-Cursors
+          chmod -R a+rX /usr/share/icons/Goshawk-Prism-Cursors
+          for _pdef in "${USER_HOME}/.icons/default" "${USER_HOME}/.local/share/icons/default"; do
+            if [[ -f "${_pdef}/index.theme" ]] && grep -q "Goshawk-Prism-Cursors" "${_pdef}/index.theme" 2>/dev/null; then
+              rm -rf "${_pdef}"
+            fi
+          done
+          rm -rf "${USER_HOME}/.icons/Goshawk-Prism-Cursors" "${USER_HOME}/.local/share/icons/Goshawk-Prism-Cursors"
+        fi
+        if [[ -d "${PACK_ROOT}/Alpine-Sur" ]]; then
+          echo "==> Updating /usr/share/icons/Alpine-Sur icon pack..."
+          rm -rf /usr/share/icons/Alpine-Sur
+          cp -a "${PACK_ROOT}/Alpine-Sur" /usr/share/icons/Alpine-Sur
+          chmod -R a+rX /usr/share/icons/Alpine-Sur
+          command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t /usr/share/icons/Alpine-Sur >/dev/null 2>&1 || true
+        fi
+        rm -f "${USER_HOME}/.cache/icon-cache.kcache" "${USER_HOME}/.cache/plasma_theme_"*.kcache "${USER_HOME}/.cache/plasma-svgelements-"* 2>/dev/null || true
+        rm -rf "${USER_HOME}/.cache/plasmashell/qmlcache" "${USER_HOME}/.cache/qmlcache" 2>/dev/null || true
         ;;
 
       mockingbird)

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 28" width="224" height="28">
+  <g id="active-center">
+    <rect x="0" y="0" width="28" height="28" fill="none"/>
+    <rect x="4" y="4" width="20" height="20" rx="2.5" fill="#34432C" fill-opacity="0.96" stroke="#6F805A" stroke-width="1.15"/>
+    <path d="M 9.5 14.5 L 18.5 14.5" fill="none" stroke="#EFEAD6" stroke-width="1.8" stroke-linecap="square"/>
+  </g>
+  <g id="hover-center">
+    <rect x="32" y="0" width="28" height="28" fill="none"/>
+    <rect x="36" y="4" width="20" height="20" rx="2.5" fill="#445738" fill-opacity="1" stroke="#8EA369" stroke-width="1.15"/>
+    <path d="M 41.5 14.5 L 50.5 14.5" fill="none" stroke="#FCF8E8" stroke-width="1.8" stroke-linecap="square"/>
+  </g>
+  <g id="pressed-center">
+    <rect x="64" y="0" width="28" height="28" fill="none"/>
+    <rect x="68" y="4" width="20" height="20" rx="2.5" fill="#8EA369" fill-opacity="1" stroke="#EFEAD6" stroke-width="1.15"/>
+    <path d="M 73.5 14.5 L 82.5 14.5" fill="none" stroke="#182014" stroke-width="1.8" stroke-linecap="square"/>
+  </g>
+  <g id="inactive-center">
+    <rect x="96" y="0" width="28" height="28" fill="none"/>
+    <rect x="100" y="4" width="20" height="20" rx="2.5" fill="#2C3825" fill-opacity="0.72" stroke="#4C5B40" stroke-width="1.15"/>
+    <path d="M 105.5 14.5 L 114.5 14.5" fill="none" stroke="#9CA68A" stroke-width="1.8" stroke-linecap="square"/>
+  </g>
+  <g id="hover-inactive-center">
+    <rect x="128" y="0" width="28" height="28" fill="none"/>
+    <rect x="132" y="4" width="20" height="20" rx="2.5" fill="#445738" fill-opacity="0.85" stroke="#8EA369" stroke-width="1.15"/>
+    <path d="M 137.5 14.5 L 146.5 14.5" fill="none" stroke="#FCF8E8" stroke-width="1.8" stroke-linecap="square"/>
+  </g>
+  <g id="pressed-inactive-center">
+    <rect x="160" y="0" width="28" height="28" fill="none"/>
+    <rect x="164" y="4" width="20" height="20" rx="2.5" fill="#8EA369" fill-opacity="0.95" stroke="#EFEAD6" stroke-width="1.15"/>
+    <path d="M 169.5 14.5 L 178.5 14.5" fill="none" stroke="#182014" stroke-width="1.8" stroke-linecap="square"/>
+  </g>
+  <g id="deactivated-center">
+    <rect x="192" y="0" width="28" height="28" fill="none"/>
+    <rect x="196" y="4" width="20" height="20" rx="2.5" fill="#253020" fill-opacity="0.45" stroke="#3E4B35" stroke-width="1.15"/>
+    <path d="M 201.5 14.5 L 210.5 14.5" fill="none" stroke="#6A745D" stroke-width="1.8" stroke-linecap="square"/>
+  </g>
+</svg>

@@ -178,11 +178,8 @@ class SingleInstanceServer(QThread):
                             "sync_apps",
                             "open_desktop",
                             "run_file",
-                            "enter_coherence",
                             "exit_coherence",
                             "start_vm",
-                            "pause_vm",
-                            "resume_vm",
                             "shutdown_vm",
                         ):
                             self.widget_action_requested.emit(msg)
@@ -303,7 +300,7 @@ class SyncWindowsAppsWorker(QThread):
 
 
 class ShutdownVMWorker(QThread):
-    finished_result = pyqtSignal(str, str, bool, str)
+    finished_result = pyqtSignal(str, bool, str)
 
     def __init__(self, vm: engine.VMProfile, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
@@ -312,243 +309,440 @@ class ShutdownVMWorker(QThread):
     def run(self) -> None:
         try:
             ok = engine.shutdown_vm(self.vm)
-            stopped = not engine.is_vm_running(self.vm)
-            if ok and not stopped:
-                for _ in range(30):
+            if ok:
+                for _ in range(18):
                     if not engine.is_vm_running(self.vm):
-                        stopped = True
                         break
-                    time.sleep(0.5)
-            self.finished_result.emit(self.vm.id, self.vm.name, stopped, "")
+                    time.sleep(0.4)
+            self.finished_result.emit(self.vm.name, ok, "")
         except Exception as exc:
-            self.finished_result.emit(self.vm.id, self.vm.name, False, str(exc))
-
-
-class StartVMWorker(QThread):
-    status_changed = pyqtSignal(str)
-    succeeded = pyqtSignal()
-    failed = pyqtSignal(str)
-
-    def __init__(
-        self,
-        vm: engine.VMProfile,
-        headless: bool = False,
-        attach_iso: bool = True,
-        parent: Optional[QWidget] = None,
-    ) -> None:
-        super().__init__(parent)
-        self.vm = vm
-        self.headless = headless
-        self.attach_iso = attach_iso
-        self._spice_requested = False
-
-    def request_spice(self) -> None:
-        self._spice_requested = True
-
-    def run(self) -> None:
-        try:
-            if not self.headless and engine.should_boot_into_rdp_desktop(self.vm):
-                self.status_changed.emit(f"Starting '{self.vm.name}' and waiting for seamless Windows Desktop…")
-                engine.start_vm(self.vm, headless=True, attach_iso=self.attach_iso)
-                boot_t0 = time.monotonic()
-                ready = engine.wait_for_windows_coherence_ready(
-                    self.vm,
-                    timeout_sec=120,
-                    progress_cb=lambda _msg: self.status_changed.emit(
-                        f"Waiting for seamless Windows Desktop in '{self.vm.name}'… "
-                        f"({int(time.monotonic() - boot_t0)}s — click Open SPICE Console for BIOS/recovery)"
-                    ),
-                    cancel_check=lambda: self._spice_requested,
-                )
-                if self._spice_requested or not ready:
-                    engine.open_desktop_window(self.vm, force_spice=True, _allow_autostart=False)
-                else:
-                    engine.open_desktop_window(self.vm, force_spice=False, _allow_autostart=False)
-                self.succeeded.emit()
-                return
-
-            engine.start_vm(self.vm, headless=self.headless, attach_iso=self.attach_iso)
-            self.succeeded.emit()
-        except Exception as exc:
-            self.failed.emit(str(exc))
+            self.finished_result.emit(self.vm.name, False, str(exc))
 
 
 class OpenDesktopWorker(QThread):
-    succeeded = pyqtSignal()
     failed = pyqtSignal(str)
 
     def __init__(
         self,
         vm: engine.VMProfile,
         fullscreen: Optional[bool] = None,
-        force_spice: bool = False,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
         self.vm = vm
         self.fullscreen = fullscreen
-        self.force_spice = force_spice
 
     def run(self) -> None:
         try:
-            engine.open_desktop_window(self.vm, fullscreen=self.fullscreen, force_spice=self.force_spice)
-            self.succeeded.emit()
+            engine.open_desktop_window(self.vm, fullscreen=self.fullscreen)
         except Exception as exc:
             self.failed.emit(str(exc))
 
 
-class PrepareGuestToolsWorker(QThread):
-    status_changed = pyqtSignal(str)
-    finished_ok = pyqtSignal(str, bool, bool)  # iso_path, hot_inserted, has_virtio
+class WarmCoherenceWorker(QThread):
+    status = pyqtSignal(str)
+    succeeded = pyqtSignal(str)
+    failed = pyqtSignal(str)
+
+    def __init__(self, vm: engine.VMProfile, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self.vm = vm
+        self._cancelled = False
+
+    def cancel(self) -> None:
+        self._cancelled = True
+
+    def run(self) -> None:
+        try:
+            ok = engine.warm_coherence_session(
+                self.vm,
+                timeout_sec=120,
+                progress_cb=lambda msg: self.status.emit(msg),
+                cancel_check=lambda: self._cancelled,
+            )
+            if self._cancelled:
+                self.failed.emit("Cancelled.")
+                return
+            if not ok:
+                self.failed.emit(
+                    f"Timed out starting unseen Coherence App Engine for '{self.vm.name}'."
+                )
+                return
+            self.succeeded.emit(f"'{self.vm.name}' unseen App Engine is warm and ready.")
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
+class StripWindowsWorker(QThread):
+    status = pyqtSignal(str)
+    succeeded = pyqtSignal(dict)
     failed = pyqtSignal(str)
 
     def __init__(
         self,
-        vm: Optional[engine.VMProfile] = None,
-        download_virtio: bool = True,
+        vm: engine.VMProfile,
+        take_snapshot: bool = True,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
         self.vm = vm
-        self.download_virtio = download_virtio
+        self.take_snapshot = take_snapshot
+        self._cancelled = False
+
+    def cancel(self) -> None:
+        self._cancelled = True
 
     def run(self) -> None:
         try:
-            virtio_ok = engine.get_cached_virtio_guest_tools() is not None
-            if self.download_virtio and not virtio_ok:
-                self.status_changed.emit(
-                    "Downloading Fedora VirtIO Guest Tools (SPICE clipboard + VirtIO-GPU drivers)…"
-                )
-
-                def _on_prog(dl: int, total: int) -> None:
-                    dl_mb = dl / (1024 * 1024)
-                    if total > 0:
-                        tot_mb = total / (1024 * 1024)
-                        pct = int((dl * 100) / total)
-                        self.status_changed.emit(
-                            f"Downloading VirtIO Guest Tools… {dl_mb:.1f} / {tot_mb:.1f} MB ({pct}%)"
-                        )
-                    else:
-                        self.status_changed.emit(f"Downloading VirtIO Guest Tools… {dl_mb:.1f} MB")
-
-                try:
-                    engine.download_virtio_guest_tools(progress_cb=_on_prog)
-                    virtio_ok = True
-                except Exception as exc:
-                    # Non-fatal: still build the CD with auto-download fallback inside Setup-Mockingbird-Windows.bat
-                    self.status_changed.emit(f"VirtIO cache skipped ({exc}); building setup CD…")
-
-            self.status_changed.emit("Building MOCKINGBIRD Windows Guest Tools & GPU CD image…")
-            iso_path = engine.build_guest_tools_iso(include_virtio_download=False, force_rebuild=True)
-            hot_inserted = False
-            if self.vm is not None and engine.is_vm_running(self.vm):
-                self.status_changed.emit(f"Inserting MOCKINGBIRD CD into '{self.vm.name}'…")
-                hot_inserted = engine.insert_guest_tools_cd(self.vm, iso_path)
-            self.finished_ok.emit(str(iso_path), hot_inserted, virtio_ok)
+            report = engine.strip_windows_to_app_engine(
+                self.vm,
+                take_snapshot=self.take_snapshot,
+                timeout_sec=420,
+                progress_cb=lambda msg: self.status.emit(msg),
+                cancel_check=lambda: self._cancelled,
+            )
+            self.succeeded.emit(report)
         except Exception as exc:
             self.failed.emit(str(exc))
 
 
-class VfioConfigWorker(QThread):
-    finished_result = pyqtSignal(bool, str)
-
-    def __init__(
-        self,
-        enable: bool,
-        gpu: Optional[dict] = None,
-        parent: Optional[QWidget] = None,
-    ) -> None:
-        super().__init__(parent)
-        self.enable = enable
-        self.gpu = gpu
-
-    def run(self) -> None:
-        if self.enable and self.gpu is not None:
-            ok, msg = engine.configure_vfio_passthrough(self.gpu)
-        else:
-            ok, msg = engine.disable_vfio_passthrough()
-        self.finished_result.emit(ok, msg)
-
-
-class WindowsCredentialsDialog(QDialog):
-    """Prompt cleanly for Windows Username & Password (or offer Guest Tools CD without a password)."""
+class StripDefenderOfflineWorker(QThread):
+    status = pyqtSignal(str)
+    succeeded = pyqtSignal(dict)
+    failed = pyqtSignal(str)
 
     def __init__(
         self,
         vm: engine.VMProfile,
-        purpose: str = "Coherence & GPU Setup",
-        allow_cd_fallback: bool = True,
+        take_snapshot: bool = True,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
         self.vm = vm
-        self.use_cd_instead = False
-        self.setWindowTitle(f"Windows Sign-In — {vm.name}")
-        self.setMinimumWidth(460)
+        self.take_snapshot = take_snapshot
+        self._cancelled = False
 
-        lay = QVBoxLayout(self)
-        lay.setSpacing(12)
+    def cancel(self) -> None:
+        self._cancelled = True
+
+    def run(self) -> None:
+        try:
+            report = engine.strip_windows_defender_offline(
+                self.vm,
+                take_snapshot=self.take_snapshot,
+                progress_cb=lambda msg: self.status.emit(msg),
+                cancel_check=lambda: self._cancelled,
+            )
+            self.succeeded.emit(report)
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
+class FixUACWorker(QThread):
+    status = pyqtSignal(str)
+    succeeded = pyqtSignal(str)
+    failed = pyqtSignal(str)
+
+    def __init__(
+        self,
+        vm: engine.VMProfile,
+        auto_approve: bool = True,
+        parent: Optional[QWidget] = None,
+    ) -> None:
+        super().__init__(parent)
+        self.vm = vm
+        self.auto_approve = auto_approve
+        self._cancelled = False
+
+    def cancel(self) -> None:
+        self._cancelled = True
+
+    def run(self) -> None:
+        try:
+            msg = engine.configure_windows_uac_for_coherence(
+                self.vm,
+                auto_approve=self.auto_approve,
+                timeout_sec=90,
+                progress_cb=lambda m: self.status.emit(m),
+                cancel_check=lambda: self._cancelled,
+            )
+            self.succeeded.emit(msg)
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
+class FixInternetWorker(QThread):
+    status = pyqtSignal(str)
+    succeeded = pyqtSignal(object, dict)
+    failed = pyqtSignal(str)
+
+    def __init__(
+        self,
+        vm: engine.VMProfile,
+        parent: Optional[QWidget] = None,
+    ) -> None:
+        super().__init__(parent)
+        self.vm = vm
+        self._cancelled = False
+
+    def cancel(self) -> None:
+        self._cancelled = True
+
+    def run(self) -> None:
+        try:
+            report = engine.fix_windows_internet_in_coherence(
+                self.vm,
+                timeout_sec=180,
+                install_virtio_nic=True,
+                progress_cb=lambda m: self.status.emit(m),
+                cancel_check=lambda: self._cancelled,
+            )
+            self.succeeded.emit(self.vm, report)
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
+class BuildStrippedIsoWorker(QThread):
+    status = pyqtSignal(str)
+    succeeded = pyqtSignal(dict)
+    failed = pyqtSignal(str)
+
+    def __init__(
+        self,
+        source_iso: Path,
+        output_iso: Path,
+        username: str,
+        password: str,
+        edition: str,
+        product_key: str,
+        locale: str,
+        create_vm_after: bool,
+        vm_name: str,
+        parent: Optional[QWidget] = None,
+    ) -> None:
+        super().__init__(parent)
+        self.source_iso = source_iso
+        self.output_iso = output_iso
+        self.username = username
+        self.password = password
+        self.edition = edition
+        self.product_key = product_key
+        self.locale = locale
+        self.create_vm_after = create_vm_after
+        self.vm_name = vm_name
+        self._cancelled = False
+
+    def cancel(self) -> None:
+        self._cancelled = True
+
+    def run(self) -> None:
+        try:
+            out_path = engine.build_stripped_windows_iso(
+                source_iso=self.source_iso,
+                output_iso=self.output_iso,
+                username=self.username,
+                password=self.password,
+                edition=self.edition,
+                product_key=self.product_key,
+                locale=self.locale,
+                progress_cb=lambda m: self.status.emit(m),
+                cancel_check=lambda: self._cancelled,
+            )
+            created_vm_name = ""
+            created_vm_id = ""
+            if self.create_vm_after and not self._cancelled:
+                self.status.emit(f"Creating Windows 11 VM '{self.vm_name}' from stripped ISO…")
+                preset = engine.OS_PRESETS["win11"]
+                vm = engine.create_vm(
+                    name=self.vm_name or "Windows 11 App Engine",
+                    preset="win11",
+                    iso_path=str(out_path),
+                    disk_gb=int(preset.get("disk_gb", 64)),
+                    ram_mb=int(preset.get("ram_mb", 6144)),
+                    cpus=int(preset.get("cpus", 4)),
+                    uefi=True,
+                    tpm2=True,
+                    coherence_enabled=True,
+                    rdp_user=self.username or "Windows",
+                    rdp_password=self.password,
+                    shared_folder=str(Path.home()),
+                )
+                vm.stripped_app_engine = True
+                engine.save_vm(vm)
+                created_vm_name = vm.name
+                created_vm_id = vm.id
+            self.succeeded.emit(
+                {
+                    "iso_path": str(out_path),
+                    "vm_name": created_vm_name,
+                    "vm_id": created_vm_id,
+                }
+            )
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
+class BuildStrippedIsoDialog(QDialog):
+    def __init__(
+        self,
+        default_user: str = "Windows",
+        default_pass: str = "",
+        parent: Optional[QWidget] = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Build Stripped Windows 11 App-Engine ISO")
+        self.setMinimumWidth(560)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 18, 20, 18)
+        layout.setSpacing(12)
 
         intro = QLabel(
-            f"Enter the Windows account Username and Password for <b>{vm.name}</b> so Mockingbird can run "
-            f"{purpose} automatically without manual copy/paste."
+            "Select an official Microsoft Windows 11 ISO to create a zero-touch, pre-stripped "
+            "Coherence App-Engine ISO.\n\n"
+            "Installs cleanly with no OOBE/Microsoft Account prompts, pre-enables Remote Desktop, "
+            "Coherence, silent UAC, and internet networking, and strips Windows Security bloat, "
+            "Control Panel clutter, Store, Themes, Notepad, Snipping Tool, Gaming, and telemetry during setup."
         )
         intro.setWordWrap(True)
-        lay.addWidget(intro)
-
-        hint = QLabel(
-            "Tip: Windows requires an actual Account Password (not only a Windows Hello PIN) for automatic "
-            "Coherence login. If you haven't enabled Remote Desktop yet, click 'Use Guest Tools CD Instead' below."
-        )
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #6B7280; font-size: 12px;")
-        lay.addWidget(hint)
+        intro.setObjectName("mutedText")
+        layout.addWidget(intro)
 
         form = QFormLayout()
-        form.setSpacing(8)
-        self.user_edit = QLineEdit(vm.rdp_user or "Windows")
-        self.user_edit.setPlaceholderText("Your Windows username (run 'whoami' if unsure)")
-        self.pass_edit = QLineEdit(vm.rdp_password or "")
+        form.setSpacing(10)
+
+        src_row = QHBoxLayout()
+        self.src_edit = QLineEdit()
+        self.src_edit.setPlaceholderText("Select official Windows 11 .iso…")
+        btn_src = QPushButton("Browse…")
+        btn_src.clicked.connect(self._browse_source)
+        src_row.addWidget(self.src_edit, 1)
+        src_row.addWidget(btn_src)
+        form.addRow("Source Windows 11 ISO:", src_row)
+
+        out_row = QHBoxLayout()
+        self.out_edit = QLineEdit()
+        self.out_edit.setPlaceholderText(str(Path.home() / "Downloads" / "Win11-Mockingbird-AppEngine.iso"))
+        btn_out = QPushButton("Save As…")
+        btn_out.clicked.connect(self._browse_output)
+        out_row.addWidget(self.out_edit, 1)
+        out_row.addWidget(btn_out)
+        form.addRow("Output Stripped ISO:", out_row)
+
+        self.user_edit = QLineEdit(default_user or "Windows")
+        form.addRow("Windows Local Username:", self.user_edit)
+
+        pw_row = QHBoxLayout()
+        self.pass_edit = QLineEdit(default_pass or "")
         self.pass_edit.setEchoMode(QLineEdit.EchoMode.Password)
-        self.pass_edit.setPlaceholderText("Your Windows account password")
-        form.addRow("Windows Username:", self.user_edit)
-        form.addRow("Windows Password:", self.pass_edit)
-        lay.addLayout(form)
+        self.pass_edit.setPlaceholderText("Recommended for instant Coherence sign-in")
+        self.btn_show_pw = QPushButton("Show")
+        self.btn_show_pw.setCheckable(True)
+        self.btn_show_pw.toggled.connect(self._toggle_pw)
+        pw_row.addWidget(self.pass_edit, 1)
+        pw_row.addWidget(self.btn_show_pw)
+        form.addRow("Windows Password:", pw_row)
 
-        btn_row = QHBoxLayout()
-        if allow_cd_fallback:
-            cd_btn = QPushButton("Use Guest Tools CD Instead (No Password)")
-            cd_btn.clicked.connect(self._choose_cd)
-            btn_row.addWidget(cd_btn)
-        btn_row.addStretch(1)
-        cancel_btn = QPushButton("Cancel")
-        cancel_btn.clicked.connect(self.reject)
-        save_btn = QPushButton("Save && Continue")
-        save_btn.setObjectName("primaryBtn")
-        save_btn.setDefault(True)
-        save_btn.clicked.connect(self._save_and_accept)
-        btn_row.addWidget(cancel_btn)
-        btn_row.addWidget(save_btn)
-        lay.addLayout(btn_row)
+        self.edition_combo = QComboBox()
+        self.edition_combo.addItem("Windows 11 Pro (Recommended for Coherence RDP)", "Windows 11 Pro")
+        self.edition_combo.addItem("Auto / Pick edition during setup", "")
+        form.addRow("Windows Edition:", self.edition_combo)
 
-    def _choose_cd(self) -> None:
-        self.use_cd_instead = True
-        self.accept()
+        self.locale_combo = QComboBox()
+        self.locale_combo.addItem("English (United Kingdom) — en-GB", "en-GB")
+        self.locale_combo.addItem("English (United States) — en-US", "en-US")
+        form.addRow("Language & Keyboard:", self.locale_combo)
 
-    def _save_and_accept(self) -> None:
-        user = self.user_edit.text().strip()
-        pwd = self.pass_edit.text()
-        if not user or not pwd:
-            QMessageBox.warning(
-                self,
-                "Password Required",
-                "Enter both your Windows Username and Password, or click 'Use Guest Tools CD Instead'.",
-            )
+        self.key_edit = QLineEdit()
+        self.key_edit.setPlaceholderText("Optional — leave blank to install and activate later")
+        form.addRow("Product Key (Optional):", self.key_edit)
+
+        self.create_vm_cb = QCheckBox("Create a ready-to-boot Mockingbird Windows 11 VM using this ISO")
+        self.create_vm_cb.setChecked(True)
+        self.create_vm_cb.toggled.connect(self._on_create_vm_toggled)
+        form.addRow("", self.create_vm_cb)
+
+        self.vm_name_edit = QLineEdit("Windows 11 App Engine")
+        form.addRow("New VM Name:", self.vm_name_edit)
+
+        layout.addLayout(form)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        ok_btn = buttons.button(QDialogButtonBox.StandardButton.Ok)
+        if ok_btn is not None:
+            ok_btn.setText("Build Stripped ISO")
+            ok_btn.setObjectName("primaryBtn")
+        buttons.accepted.connect(self._validate_and_accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def _toggle_pw(self, checked: bool) -> None:
+        self.pass_edit.setEchoMode(
+            QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password
+        )
+        self.btn_show_pw.setText("Hide" if checked else "Show")
+
+    def _on_create_vm_toggled(self, checked: bool) -> None:
+        self.vm_name_edit.setEnabled(checked)
+
+    def _browse_source(self) -> None:
+        start_dir = str(Path.home() / "Downloads") if (Path.home() / "Downloads").is_dir() else str(Path.home())
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Select Official Windows 11 ISO",
+            start_dir,
+            "ISO Disc Images (*.iso);;All Files (*)",
+        )
+        if path:
+            self.src_edit.setText(path)
+            if not self.out_edit.text().strip():
+                p = Path(path)
+                self.out_edit.setText(str(p.parent / "Win11-Mockingbird-AppEngine.iso"))
+
+    def _browse_output(self) -> None:
+        default_out = self.out_edit.text().strip() or str(Path.home() / "Downloads" / "Win11-Mockingbird-AppEngine.iso")
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save Stripped Windows 11 ISO",
+            default_out,
+            "ISO Disc Images (*.iso);;All Files (*)",
+        )
+        if path:
+            if not path.lower().endswith(".iso"):
+                path += ".iso"
+            self.out_edit.setText(path)
+
+    def _validate_and_accept(self) -> None:
+        src = Path(self.src_edit.text().strip()).expanduser()
+        if not src.is_file():
+            QMessageBox.warning(self, "Select Source ISO", "Please select a valid official Windows 11 .iso file.")
             return
-        self.vm.rdp_user = user
-        self.vm.rdp_password = pwd
-        engine.save_vm(self.vm)
+        out_txt = self.out_edit.text().strip()
+        if not out_txt:
+            out_txt = str(src.parent / "Win11-Mockingbird-AppEngine.iso")
+            self.out_edit.setText(out_txt)
+        if Path(out_txt).expanduser().resolve() == src.resolve():
+            QMessageBox.warning(self, "Different Output File", "Output ISO path must be different from the source ISO.")
+            return
+        if not self.user_edit.text().strip():
+            QMessageBox.warning(self, "Username Required", "Please enter a Windows local username.")
+            return
         self.accept()
+
+    def values(self) -> dict:
+        return {
+            "source_iso": Path(self.src_edit.text().strip()).expanduser(),
+            "output_iso": Path(self.out_edit.text().strip()).expanduser(),
+            "username": self.user_edit.text().strip() or "Windows",
+            "password": self.pass_edit.text(),
+            "edition": str(self.edition_combo.currentData() or ""),
+            "locale": str(self.locale_combo.currentData() or "en-US"),
+            "product_key": self.key_edit.text().strip(),
+            "create_vm_after": self.create_vm_cb.isChecked(),
+            "vm_name": self.vm_name_edit.text().strip() or "Windows 11 App Engine",
+        }
 
 
 def build_monotone_tray_icon(is_dark: bool) -> QIcon:
@@ -605,40 +799,6 @@ def build_monotone_tray_icon(is_dark: bool) -> QIcon:
     return icon
 
 
-class CoherenceToggleSwitch(QPushButton):
-    """Clean pill-track On/Off switch for toggling Windows Coherence mode."""
-
-    def __init__(self, checked: bool = False, parent: Optional[QWidget] = None) -> None:
-        super().__init__(parent)
-        self.setCheckable(True)
-        self.setChecked(checked)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFixedHeight(32)
-        self._refresh_label()
-        self.toggled.connect(lambda _c: self._refresh_label())
-
-    def _refresh_label(self) -> None:
-        state_txt = "ON" if self.isChecked() else "OFF"
-        self.setText(f"Coherence: {state_txt}")
-        if self.isChecked():
-            self.setStyleSheet(
-                "QPushButton {"
-                " background-color: #10B981; color: #FFFFFF; border: 1px solid #059669;"
-                " border-radius: 16px; padding: 4px 14px; font-weight: 600; font-size: 12px;"
-                "}"
-                "QPushButton:hover { background-color: #059669; }"
-            )
-        else:
-            self.setStyleSheet(
-                "QPushButton {"
-                " background-color: rgba(148, 163, 184, 0.16); color: palette(text);"
-                " border: 1px solid rgba(148, 163, 184, 0.38);"
-                " border-radius: 16px; padding: 4px 14px; font-weight: 600; font-size: 12px;"
-                "}"
-                "QPushButton:hover { background-color: rgba(148, 163, 184, 0.28); }"
-            )
-
-
 class WindowsStartMenuPopup(QFrame):
     """Parallels-style searchable Windows Start Menu popup triggered from Goshawk's dock."""
 
@@ -648,7 +808,6 @@ class WindowsStartMenuPopup(QFrame):
     sync_apps_requested = pyqtSignal()
     open_desktop_requested = pyqtSignal()
     open_mockingbird_requested = pyqtSignal()
-    enter_coherence_requested = pyqtSignal()
     exit_coherence_requested = pyqtSignal()
     shutdown_vm_requested = pyqtSignal()
 
@@ -659,23 +818,23 @@ class WindowsStartMenuPopup(QFrame):
         self._vm_name = "Windows"
         self._vm_running = False
         self._rdp_ready = False
-        self._coherence_active = False
         self._syncing = False
         self._shown_at = 0.0
         self._was_activated = False
 
         self.setObjectName("winStartPopup")
         self.setWindowTitle("Windows Start Menu")
-        win_icon = QIcon.fromTheme("mockingbird-windows-start")
+        win_icon = QIcon()
+        for icon_cand in (
+            Path.home() / ".local/share/icons/hicolor/scalable/apps/mockingbird-windows-start.svg",
+            Path("/usr/share/icons/hicolor/scalable/apps/mockingbird-windows-start.svg"),
+            Path("/usr/share/icons/Goshawk/scalable/apps/mockingbird-windows-start.svg"),
+        ):
+            if icon_cand.is_file():
+                win_icon = QIcon(str(icon_cand))
+                break
         if win_icon.isNull():
-            for icon_cand in (
-                Path("/usr/share/icons/Goshawk/scalable/apps/mockingbird-windows-start.svg"),
-                Path("/usr/share/icons/hicolor/scalable/apps/mockingbird-windows-start.svg"),
-                Path.home() / ".local/share/icons/hicolor/scalable/apps/mockingbird-windows-start.svg",
-            ):
-                if icon_cand.is_file():
-                    win_icon = QIcon(str(icon_cand))
-                    break
+            win_icon = QIcon.fromTheme("mockingbird-windows-start")
         if not win_icon.isNull():
             self.setWindowIcon(win_icon)
 
@@ -733,12 +892,13 @@ class WindowsStartMenuPopup(QFrame):
         lay.addWidget(self.search_edit)
 
         # Pinned Windows quick apps
-        pinned_lbl = QLabel("Pinned Windows Tools")
-        pinned_lbl.setObjectName("wsSection")
-        lay.addWidget(pinned_lbl)
+        self.pinned_lbl = QLabel("Pinned Windows Tools")
+        self.pinned_lbl.setObjectName("wsSection")
+        lay.addWidget(self.pinned_lbl)
 
         grid = QGridLayout()
         grid.setSpacing(6)
+        self._quick_tool_buttons: list[tuple[str, QPushButton]] = []
         quick_items = COHERENCE_QUICK_APPS[:5]
         for idx, (label, prog, args, title) in enumerate(quick_items):
             btn = QPushButton(label)
@@ -750,6 +910,7 @@ class WindowsStartMenuPopup(QFrame):
                 )
             )
             grid.addWidget(btn, idx // 3, idx % 3)
+            self._quick_tool_buttons.append((label, btn))
 
         run_exe_btn = QPushButton("Run .exe…")
         run_exe_btn.setObjectName("wsQuickBtn")
@@ -768,6 +929,8 @@ class WindowsStartMenuPopup(QFrame):
         self.apps_list = QListWidget()
         self.apps_list.setObjectName("wsAppsList")
         self.apps_list.setSpacing(2)
+        self.apps_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.apps_list.customContextMenuRequested.connect(self._on_app_context_menu)
         self.apps_list.itemActivated.connect(self._on_app_activated)
         self.apps_list.itemClicked.connect(self._on_app_activated)
         lay.addWidget(self.apps_list, 1)
@@ -786,15 +949,15 @@ class WindowsStartMenuPopup(QFrame):
         btn_mb.clicked.connect(lambda: self._emit_and_close(self.open_mockingbird_requested.emit))
         footer.addWidget(btn_mb)
 
-        btn_desk = QPushButton("Full Desktop")
-        btn_desk.setObjectName("wsFooterBtn")
-        btn_desk.clicked.connect(lambda: self._emit_and_close(self.open_desktop_requested.emit))
-        footer.addWidget(btn_desk)
+        self.btn_desk = QPushButton("Full Desktop")
+        self.btn_desk.setObjectName("wsFooterBtn")
+        self.btn_desk.clicked.connect(lambda: self._emit_and_close(self.open_desktop_requested.emit))
+        footer.addWidget(self.btn_desk)
 
-        self.coherence_switch = CoherenceToggleSwitch(checked=False)
-        self.coherence_switch.setToolTip("Turn Windows Coherence mode On or Off")
-        self.coherence_switch.clicked.connect(self._on_coherence_switch_clicked)
-        footer.addWidget(self.coherence_switch)
+        self.btn_exit = QPushButton("Exit Coherence")
+        self.btn_exit.setObjectName("wsFooterBtn")
+        self.btn_exit.clicked.connect(lambda: self._emit_and_close(self.exit_coherence_requested.emit))
+        footer.addWidget(self.btn_exit)
 
         self.shutdown_btn = QPushButton("Shut Down")
         self.shutdown_btn.setObjectName("wsDangerBtn")
@@ -910,12 +1073,6 @@ class WindowsStartMenuPopup(QFrame):
         self.hide()
         fn()
 
-    def _on_coherence_switch_clicked(self, checked: bool) -> None:
-        if checked:
-            self._emit_and_close(self.enter_coherence_requested.emit)
-        else:
-            self._emit_and_close(self.exit_coherence_requested.emit)
-
     def set_state(
         self,
         vm_name: str,
@@ -923,30 +1080,41 @@ class WindowsStartMenuPopup(QFrame):
         rdp_ready: bool,
         apps: list[dict],
         syncing: bool = False,
-        coherence_active: bool = False,
+        coherence_only: bool = False,
     ) -> None:
         self._vm_name = vm_name
         self._vm_running = running
         self._rdp_ready = rdp_ready
-        self._coherence_active = coherence_active
         self._apps = list(apps)
         self._syncing = syncing
 
-        self.title_lbl.setText(f"{vm_name} — Start Menu")
+        self.title_lbl.setText(f"{vm_name} — Apps" if coherence_only else f"{vm_name} — Start Menu")
         if syncing:
             self.status_lbl.setText("Syncing Windows Start Menu apps…")
-        elif coherence_active:
-            self.status_lbl.setText("● Coherence Active · Windows apps float natively on Goshawk OS")
         elif rdp_ready:
-            self.status_lbl.setText("● Coherence Ready · Switch Coherence ON or click any app")
+            self.status_lbl.setText(
+                "● Unseen App Engine Ready · Click any app to launch"
+                if coherence_only
+                else "● Coherence Ready · Click any app to launch seamlessly"
+            )
         elif running:
-            self.status_lbl.setText("● VM Running · Waiting for Windows Coherence")
+            self.status_lbl.setText(
+                "● Unseen App Engine Starting…"
+                if coherence_only
+                else "● VM Running · Waiting for Windows Coherence"
+            )
         else:
-            self.status_lbl.setText("○ VM Stopped · Switch Coherence ON or click an app to boot")
+            self.status_lbl.setText(
+                "○ App Engine Stopped · Clicking an app starts it unseen"
+                if coherence_only
+                else "○ VM Stopped · Clicking an app boots Coherence automatically"
+            )
 
-        self.coherence_switch.blockSignals(True)
-        self.coherence_switch.setChecked(coherence_active)
-        self.coherence_switch.blockSignals(False)
+        for lbl, btn in self._quick_tool_buttons:
+            btn.setVisible(not coherence_only or lbl == "File Explorer")
+        self.btn_desk.setVisible(not coherence_only)
+        self.btn_exit.setVisible(not coherence_only)
+
         self.sync_btn.setEnabled(not syncing)
         self.sync_btn.setText("Syncing…" if syncing else "Sync Apps")
         self.shutdown_btn.setVisible(running)
@@ -995,6 +1163,37 @@ class WindowsStartMenuPopup(QFrame):
         app = item.data(Qt.ItemDataRole.UserRole)
         if isinstance(app, dict):
             self._emit_and_close(lambda: self.launch_app_requested.emit(app))
+
+    def _on_app_context_menu(self, pos) -> None:
+        item = self.apps_list.itemAt(pos)
+        if item is None:
+            return
+        app = item.data(Qt.ItemDataRole.UserRole)
+        if not isinstance(app, dict):
+            return
+        name = str(app.get("name") or "").strip()
+        if not name:
+            return
+        pinned_map = engine.get_pinned_windows_apps_state()
+        st = pinned_map.get(name, {})
+        in_dock = bool(st.get("in_dock", False))
+        in_launcher = bool(st.get("in_launcher", False))
+
+        menu = QMenu(self)
+        act_open = menu.addAction("Open")
+        menu.addSeparator()
+        act_dock = menu.addAction("Unpin from Goshawk Dock" if in_dock else "Pin to Goshawk Dock")
+        act_launcher = menu.addAction("Remove from App Launcher" if in_launcher else "Pin to App Launcher")
+
+        chosen = menu.exec(self.apps_list.mapToGlobal(pos))
+        if chosen == act_open:
+            self._emit_and_close(lambda: self.launch_app_requested.emit(app))
+        elif chosen == act_dock:
+            vm = engine.get_default_windows_vm(engine.load_settings())
+            engine.pin_windows_app_to_desktop(vm, name, "app", app, target="dock", pin=not in_dock)
+        elif chosen == act_launcher:
+            vm = engine.get_default_windows_vm(engine.load_settings())
+            engine.pin_windows_app_to_desktop(vm, name, "app", app, target="launcher", pin=not in_launcher)
 
     def _launch_first_matching(self) -> None:
         for i in range(self.apps_list.count()):
@@ -1158,6 +1357,17 @@ class VMSettingsDialog(QDialog):
             "Only enable after installing Fedora VirtIO Windows guest drivers inside Windows.\n"
             "If Windows fails to boot, uncheck this box to restore instant compatibility."
         )
+        self.net_model_combo = QComboBox()
+        self.net_model_combo.addItem("Auto (Default)", "auto")
+        self.net_model_combo.addItem("VirtIO 10 Gbps (Fastest — fixes slow e1000e)", "virtio")
+        self.net_model_combo.addItem("Intel e1000e (Inbox Compatibility)", "e1000e")
+        cur_net = str(getattr(vm, "net_model", "auto") or "auto").lower()
+        nm_idx = self.net_model_combo.findData(cur_net)
+        self.net_model_combo.setCurrentIndex(nm_idx if nm_idx >= 0 else 0)
+        self.net_model_combo.setToolTip(
+            "Selects the virtual network adapter independently of the boot disk.\n"
+            "'Fix Windows Internet…' installs the signed Red Hat NetKVM driver and switches this to VirtIO 10 Gbps automatically."
+        )
         self.printers_cb = QCheckBox("Redirect Goshawk Linux Printers into Windows")
         self.printers_cb.setChecked(bool(getattr(vm, "redirect_printers", True)))
         self.mic_cb = QCheckBox("Redirect Microphone into Windows (Two-Way Audio)")
@@ -1167,6 +1377,15 @@ class VMSettingsDialog(QDialog):
         self.usb_cb.setToolTip(
             "Automatically exposes mounted Goshawk USB drives inside Windows File Explorer\n"
             "as 'USBDrives' (and U:\\ in Coherence Mode)."
+        )
+
+        self.coherence_only_cb = QCheckBox(
+            "Coherence-Only Unseen Mode (no Windows desktop, Control Panel, or Settings UI)"
+        )
+        self.coherence_only_cb.setChecked(bool(getattr(vm, "coherence_only", False)))
+        self.coherence_only_cb.setToolTip(
+            "Always runs Windows completely unseen (headless) in the background.\n"
+            "Hides Full Desktop, Control Panel, Settings & admin clutter so only your Windows apps appear."
         )
 
         self.fullscreen_cb = QCheckBox("Open Full Desktop in Full Screen (Ctrl+Alt+Enter to toggle)")
@@ -1214,110 +1433,16 @@ class VMSettingsDialog(QDialog):
         disp_note.setWordWrap(True)
         disp_note.setStyleSheet("color: #6B7280; font-size: 11px;")
 
-        self.gpu_combo = QComboBox()
-        self.gpu_combo.addItem("Standard VGA + EDID (64 MB — Best Windows 11 Compatibility)", ("vga", ""))
-        self.gpu_combo.addItem("VirtIO-GPU (256 MB — Requires VirtIO Drivers)", ("virtio-gpu", ""))
-        self.gpu_combo.addItem("Legacy QXL (SPICE — Optional)", ("qxl-legacy", ""))
-        host_gpus = engine.detect_host_gpus()
-        vfio_ready_gpus = [g for g in host_gpus if g.get("vfio_ready")]
-        isolated_secondary_gpus = [
-            g for g in host_gpus if not g.get("vfio_ready") and not g.get("is_boot_vga") and g.get("iommu_isolated")
-        ]
-        self._vfio_candidate_gpu: Optional[dict] = isolated_secondary_gpus[0] if isolated_secondary_gpus else None
-        self._vfio_configured = engine.is_vfio_passthrough_configured()
-
-        for g in vfio_ready_gpus:
-            addr = str(g.get("addr") or "")
-            raw_label = str(g.get("label") or addr)
-            short_label = raw_label[:58] + ("…" if len(raw_label) > 58 else "")
-            self.gpu_combo.addItem(f"Physical GPU Passthrough (VFIO): {short_label}", ("vfio", addr))
-
-        cur_gpu_mode = str(getattr(vm, "gpu_mode", "vga") or "vga").strip().lower()
-        if cur_gpu_mode == "qxl":
-            cur_gpu_mode = "vga"
-        cur_vfio_addr = str(getattr(vm, "vfio_pci_addr", "") or "").strip()
-        target_gpu_data = (cur_gpu_mode, cur_vfio_addr if cur_gpu_mode == "vfio" else "")
-        gpu_idx = self.gpu_combo.findData(target_gpu_data)
-        if gpu_idx < 0 and cur_gpu_mode == "vfio" and cur_vfio_addr:
-            self.gpu_combo.addItem(
-                f"Physical GPU Passthrough (VFIO): {cur_vfio_addr} (activates after reboot)",
-                ("vfio", cur_vfio_addr),
-            )
-            gpu_idx = self.gpu_combo.count() - 1
-        self.gpu_combo.setCurrentIndex(gpu_idx if gpu_idx >= 0 else 0)
-
-        if vfio_ready_gpus:
-            gpu_hint = (
-                "Physical GPU bound to vfio-pci — select it above for full native DirectX 12 / OpenGL / Vulkan / CUDA "
-                "acceleration inside Windows 11 (install NVIDIA/AMD drivers inside Windows)."
-            )
-        elif self._vfio_configured:
-            gpu_hint = (
-                "VFIO GPU Passthrough is configured — reboot Goshawk OS once so your secondary GPU binds to vfio-pci "
-                "and activates automatically for Windows 11."
-            )
-        elif self._vfio_candidate_gpu is not None:
-            cand_name = str(self._vfio_candidate_gpu.get("label") or self._vfio_candidate_gpu.get("addr"))
-            gpu_hint = (
-                f"Cleanly isolated secondary GPU detected ({cand_name}). Click 'Enable Physical GPU Passthrough (VFIO)' "
-                "below to dedicate it to Windows 11 while Goshawk OS keeps running on your integrated GPU."
-            )
-        elif len(host_gpus) >= 2:
-            gpu_hint = (
-                "Secondary GPU detected, but IOMMU isolation is not active yet. Enable Intel VT-d / AMD-Vi in BIOS "
-                "for physical GPU passthrough."
-            )
-        else:
-            gpu_hint = (
-                "Single-GPU host: full hardware GPU passthrough requires a secondary GPU. Use 'GPU & Tools' for "
-                "WDDM 60 FPS desktop smoothness and software OpenGL/Vulkan compatibility."
-            )
-        self.gpu_note = QLabel(gpu_hint)
-        self.gpu_note.setWordWrap(True)
-        self.gpu_note.setStyleSheet("color: #6B7280; font-size: 11px;")
-
-        gpu_pack_inline_btn = QPushButton("GPU & Tools…")
-        gpu_pack_inline_btn.setToolTip(
-            "Installs VirtIO/SPICE Clipboard, WDDM 60 FPS RDP graphics, and Microsoft's OpenGL/Vulkan Pack inside Windows."
-        )
-        gpu_pack_inline_btn.clicked.connect(self._run_gpu_pack_from_settings)
-        gpu_row = QHBoxLayout()
-        gpu_row.addWidget(self.gpu_combo, 1)
-        gpu_row.addWidget(gpu_pack_inline_btn)
-
-        self.vfio_action_row = QHBoxLayout()
-        self.vfio_enable_btn: Optional[QPushButton] = None
-        self.vfio_restore_btn: Optional[QPushButton] = None
-        if self._vfio_candidate_gpu is not None and not self._vfio_configured:
-            self.vfio_enable_btn = QPushButton("Enable Physical GPU Passthrough (VFIO)…")
-            self.vfio_enable_btn.setObjectName("primaryBtn")
-            self.vfio_enable_btn.clicked.connect(self._enable_vfio_passthrough)
-            self.vfio_action_row.addWidget(self.vfio_enable_btn)
-        if vfio_ready_gpus or self._vfio_configured:
-            self.vfio_restore_btn = QPushButton("Restore GPU to Linux…")
-            self.vfio_restore_btn.clicked.connect(self._disable_vfio_passthrough)
-            self.vfio_action_row.addWidget(self.vfio_restore_btn)
-        self.vfio_action_row.addStretch(1)
-
         if vm.os_type == "windows":
-            user_note = QLabel(
-                "Must match the exact Windows account signed into the VM (run 'whoami' inside Windows). "
-                "Using a different account causes Windows to prompt 'Another user is signed in' when switching modes."
-            )
-            user_note.setWordWrap(True)
-            user_note.setStyleSheet("color: #6B7280; font-size: 11.5px;")
             form.addRow("Windows User:", self.rdp_user_edit)
             form.addRow("Windows Password:", self.rdp_pass_edit)
-            form.addRow("", user_note)
+            form.addRow("App Engine Mode:", self.coherence_only_cb)
             form.addRow("Display Mode:", self.fullscreen_cb)
             form.addRow("Windows Resolution:", self.res_combo)
             form.addRow("Windows UI Scale:", self.scale_combo)
             form.addRow("", disp_note)
-            form.addRow("Graphics / GPU:", gpu_row)
-            if self.vfio_enable_btn is not None or self.vfio_restore_btn is not None:
-                form.addRow("", self.vfio_action_row)
-            form.addRow("", self.gpu_note)
             form.addRow("Performance:", self.virtio_cb)
+            form.addRow("Network Adapter:", self.net_model_combo)
             form.addRow("Coherence Devices:", self.printers_cb)
             form.addRow("", self.mic_cb)
             form.addRow("", self.usb_cb)
@@ -1335,96 +1460,6 @@ class VMSettingsDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
-    def _enable_vfio_passthrough(self) -> None:
-        gpu = self._vfio_candidate_gpu
-        if gpu is None:
-            return
-        gpu_label = str(gpu.get("label") or gpu.get("addr"))
-        ids_str = ", ".join(gpu.get("all_pci_ids") or [])
-        reply = QMessageBox.question(
-            self,
-            "Enable Physical GPU Passthrough (VFIO)",
-            f"Dedicate this physical GPU to '{self.vm.name}'?\n\n"
-            f"• GPU: {gpu_label}\n"
-            f"• PCI IDs: {ids_str}\n\n"
-            "Goshawk OS will continue running on your integrated GPU, and Windows 11 will get full native hardware "
-            "GPU acceleration after one reboot.\n\n"
-            "You can click 'Restore GPU to Linux' anytime to switch it back.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.Yes,
-        )
-        if reply != QMessageBox.StandardButton.Yes:
-            return
-        if self.vfio_enable_btn is not None:
-            self.vfio_enable_btn.setEnabled(False)
-            self.vfio_enable_btn.setText("Configuring VFIO & Rebuilding Initramfs…")
-        self.gpu_note.setText("Writing VFIO configuration and updating initramfs (enter your admin password if prompted)…")
-        self._vfio_worker = VfioConfigWorker(enable=True, gpu=gpu, parent=self)
-        self._vfio_worker.finished_result.connect(lambda ok, msg, g=gpu: self._on_vfio_enable_done(ok, msg, g))
-        self._vfio_worker.start()
-
-    def _on_vfio_enable_done(self, ok: bool, msg: str, gpu: dict) -> None:
-        self._vfio_worker = None
-        if ok:
-            addr = str(gpu.get("addr") or "")
-            self.vm.gpu_mode = "vfio"
-            self.vm.vfio_pci_addr = addr
-            engine.save_vm(self.vm)
-            target_data = ("vfio", addr)
-            idx = self.gpu_combo.findData(target_data)
-            if idx < 0:
-                short_label = str(gpu.get("label") or addr)[:54]
-                self.gpu_combo.addItem(f"Physical GPU Passthrough (VFIO): {short_label} (after reboot)", target_data)
-                idx = self.gpu_combo.count() - 1
-            self.gpu_combo.setCurrentIndex(idx)
-            if self.vfio_enable_btn is not None:
-                self.vfio_enable_btn.setText("VFIO Enabled (Reboot Required)")
-            self.gpu_note.setText("VFIO configured! Reboot Goshawk OS once, then start Windows 11 and install the NVIDIA/AMD driver.")
-            QMessageBox.information(self, "Physical GPU Passthrough Ready", msg)
-        else:
-            if self.vfio_enable_btn is not None:
-                self.vfio_enable_btn.setEnabled(True)
-                self.vfio_enable_btn.setText("Enable Physical GPU Passthrough (VFIO)…")
-            self.gpu_note.setText(f"VFIO setup failed: {msg}")
-            QMessageBox.warning(self, "VFIO Setup", msg)
-
-    def _disable_vfio_passthrough(self) -> None:
-        reply = QMessageBox.question(
-            self,
-            "Restore GPU to Linux",
-            "Remove Mockingbird's VFIO GPU Passthrough configuration and return the dedicated GPU to Goshawk OS?\n\n"
-            "Your Windows VM will switch back to Standard VGA + EDID cleanly.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.Yes,
-        )
-        if reply != QMessageBox.StandardButton.Yes:
-            return
-        if self.vfio_restore_btn is not None:
-            self.vfio_restore_btn.setEnabled(False)
-            self.vfio_restore_btn.setText("Restoring GPU to Linux…")
-        self.gpu_note.setText("Removing VFIO configuration and rebuilding initramfs…")
-        self._vfio_worker = VfioConfigWorker(enable=False, parent=self)
-        self._vfio_worker.finished_result.connect(self._on_vfio_disable_done)
-        self._vfio_worker.start()
-
-    def _on_vfio_disable_done(self, ok: bool, msg: str) -> None:
-        self._vfio_worker = None
-        if ok:
-            self.vm.gpu_mode = "vga"
-            self.vm.vfio_pci_addr = ""
-            engine.save_vm(self.vm)
-            self.gpu_combo.setCurrentIndex(0)
-            if self.vfio_restore_btn is not None:
-                self.vfio_restore_btn.setText("Restored (Reboot Required)")
-            self.gpu_note.setText("VFIO removed. Reboot Goshawk OS once to use the GPU in Linux again.")
-            QMessageBox.information(self, "GPU Restored to Linux", msg)
-        else:
-            if self.vfio_restore_btn is not None:
-                self.vfio_restore_btn.setEnabled(True)
-                self.vfio_restore_btn.setText("Restore GPU to Linux…")
-            self.gpu_note.setText(f"Restore failed: {msg}")
-            QMessageBox.warning(self, "Restore GPU", msg)
-
     def _browse_iso(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
             self, "Select OS Installer ISO", str(Path.home()), "ISO Disk Images (*.iso *.img);;All Files (*)"
@@ -1437,41 +1472,6 @@ class VMSettingsDialog(QDialog):
         if folder:
             self.shared_edit.setText(folder)
 
-    def _run_gpu_pack_from_settings(self) -> None:
-        # Persist any username/password typed in the dialog before running GPU & Tools setup
-        if self.vm.os_type == "windows":
-            self.vm.rdp_user = self.rdp_user_edit.text().strip() or "Windows"
-            self.vm.rdp_password = self.rdp_pass_edit.text()
-            engine.save_vm(self.vm)
-        parent_win = self.parent()
-        if parent_win is not None and hasattr(parent_win, "_setup_windows_gpu_and_tools"):
-            self.accept()
-            parent_win._setup_windows_gpu_and_tools(self.vm)
-            return
-        if engine.is_vm_running(self.vm) and engine.is_rdp_port_open(self.vm, timeout=0.45) and self.vm.rdp_password:
-            try:
-                engine.run_windows_gpu_pack_install(self.vm)
-                QMessageBox.information(
-                    self,
-                    "Windows GPU Acceleration Setup Launched",
-                    f"Launched the GPU Acceleration & Guest Tools setup inside '{self.vm.name}'.\n\n"
-                    "Accept the Windows administrator prompt if shown, then restart Windows once so all drivers load.",
-                )
-            except Exception as exc:
-                QMessageBox.warning(self, "GPU Setup Error", str(exc))
-            return
-        try:
-            iso_path = engine.build_guest_tools_iso(include_virtio_download=False)
-            QMessageBox.information(
-                self,
-                "Mockingbird Guest Tools CD Ready",
-                f"Prepared the MOCKINGBIRD Guest Tools & GPU CD ({iso_path.name}).\n\n"
-                "Open File Explorer inside Windows → open the MOCKINGBIRD CD drive → double-click "
-                "Setup-Mockingbird-Windows.bat to install Clipboard, VirtIO-GPU, Coherence, and the GPU Pack in one click.",
-            )
-        except Exception as exc:
-            QMessageBox.critical(self, "Error", str(exc))
-
     def apply_to_vm(self) -> engine.VMProfile:
         self.vm.name = self.name_edit.text().strip() or self.vm.name
         self.vm.ram_mb = self.ram_spin.value()
@@ -1483,17 +1483,12 @@ class VMSettingsDialog(QDialog):
         if self.vm.os_type == "windows":
             self.vm.rdp_user = self.rdp_user_edit.text().strip() or "Windows"
             self.vm.rdp_password = self.rdp_pass_edit.text()
+            self.vm.coherence_only = self.coherence_only_cb.isChecked()
             self.vm.fullscreen_desktop = self.fullscreen_cb.isChecked()
             self.vm.display_resolution = str(self.res_combo.currentData() or "auto")
             self.vm.display_scale = str(self.scale_combo.currentData() or "auto")
-            gpu_sel = self.gpu_combo.currentData()
-            if isinstance(gpu_sel, tuple) and len(gpu_sel) == 2:
-                self.vm.gpu_mode = str(gpu_sel[0] or "vga")
-                self.vm.vfio_pci_addr = str(gpu_sel[1] or "")
-            else:
-                self.vm.gpu_mode = "vga"
-                self.vm.vfio_pci_addr = ""
             self.vm.use_virtio = self.virtio_cb.isChecked()
+            self.vm.net_model = str(self.net_model_combo.currentData() or "auto")
             self.vm.redirect_printers = self.printers_cb.isChecked()
             self.vm.redirect_microphone = self.mic_cb.isChecked()
             self.vm.redirect_usb_drives = self.usb_cb.isChecked()
@@ -1507,10 +1502,13 @@ class MockingbirdWindow(QMainWindow):
         initial_file: str = "",
         open_windows_start: bool = False,
         start_minimized: bool = False,
+        warm_coherence: bool = False,
     ) -> None:
         super().__init__()
         self.settings = engine.load_settings()
         self.launch_worker: Optional[CoherenceLaunchWorker] = None
+        self.warm_worker: Optional[WarmCoherenceWorker] = None
+        self.strip_worker: Optional[StripWindowsWorker] = None
         self.sync_worker: Optional[SyncWindowsAppsWorker] = None
         self.create_worker: Optional[CreateVMWorker] = None
         self.deps_worker: Optional[InstallDepsWorker] = None
@@ -1521,7 +1519,6 @@ class MockingbirdWindow(QMainWindow):
         self._coherence_mode_active = False
         self._dock_start_pinned: Optional[bool] = None
         self._auto_synced_vm_ids: set[str] = set()
-        self._last_vm_cards_sig: Optional[tuple] = None
         self.tray_icon: Optional[QSystemTrayIcon] = None
 
         try:
@@ -1549,19 +1546,21 @@ class MockingbirdWindow(QMainWindow):
         self.ipc_server.widget_action_requested.connect(self._on_widget_ipc_action)
         self.ipc_server.start()
 
-        # Poll VM running states every 3 seconds (only rebuilds cards when state changes)
+        # Poll VM running states every 3 seconds
         self.poll_timer = QTimer(self)
         self.poll_timer.setInterval(3000)
-        self.poll_timer.timeout.connect(lambda: self._refresh_all(from_timer=True))
+        self.poll_timer.timeout.connect(self._refresh_all)
         self.poll_timer.start()
 
-        self._refresh_all(from_timer=False)
+        self._refresh_all()
 
         # If Mockingbird was launched by double-clicking a Windows .exe / .msi / file or via Plasma widget
         if initial_file:
             QTimer.singleShot(180, lambda: self._handle_open_windows_file(initial_file))
         elif open_windows_start:
             QTimer.singleShot(150, self._open_windows_start_menu)
+        elif warm_coherence:
+            QTimer.singleShot(400, self._warm_default_unseen_engine)
         elif start_minimized and self.tray_icon is not None:
             QTimer.singleShot(50, self.hide)
 
@@ -1632,21 +1631,9 @@ class MockingbirdWindow(QMainWindow):
         act_coherence.triggered.connect(lambda: self._switch_page(1))
         win_menu.addAction(act_coherence)
 
-        act_gpu_pack = QAction("Windows &GPU && Guest Tools Setup…", self)
-        act_gpu_pack.triggered.connect(self._install_windows_gpu_pack)
-        win_menu.addAction(act_gpu_pack)
-
-        act_tools_cd = QAction("Prepare &Guest Tools CD (VirtIO + GPU Pack)…", self)
-        act_tools_cd.triggered.connect(lambda: self._prepare_guest_tools_cd())
-        win_menu.addAction(act_tools_cd)
-
         act_reg = QAction("&Generate Coherence Setup (.reg)…", self)
         act_reg.triggered.connect(self._generate_coherence_reg)
         win_menu.addAction(act_reg)
-
-        act_spice = QAction("Open Raw &SPICE Console (BIOS / Recovery)", self)
-        act_spice.triggered.connect(self._open_default_spice_console)
-        win_menu.addAction(act_spice)
 
         help_menu = mb.addMenu("&Help")
         act_host = QAction("&Host Virtualization Check", self)
@@ -1864,6 +1851,102 @@ class MockingbirdWindow(QMainWindow):
 
         layout.addWidget(default_card)
 
+        # Card 1a: Unseen Coherence-Only App Engine & Windows Stripper
+        engine_card = QFrame()
+        engine_card.setObjectName("card")
+        ec_layout = QVBoxLayout(engine_card)
+        ec_layout.setContentsMargins(18, 16, 18, 16)
+        ec_layout.setSpacing(10)
+
+        ec_title = QLabel("Unseen App Engine (Coherence-Only & Stripped Windows)")
+        ec_title.setObjectName("cardTitle")
+        ec_layout.addWidget(ec_title)
+
+        ec_sub = QLabel(
+            "Run Windows completely unseen in the background with no Windows desktop, Control Panel, or Settings clutter. "
+            "Use 'Strip Windows to App Engine' to deep-strip Windows Security, Control Panel, UAC prompts, Microsoft Store, "
+            "Themes & Personalization, Notepad, Snipping Tool, Sticky Notes, Get Started, Accessibility, Windows Backup, "
+            "Windows Tools, Gaming settings, VBS, Windows Update, Search indexing, and telemetry — keeping ONLY Internet, "
+            "Linux file sharing (\\\\tsclient), copy & paste, audio, and Windows app runtimes."
+        )
+        ec_sub.setObjectName("mutedText")
+        ec_sub.setWordWrap(True)
+        ec_layout.addWidget(ec_sub)
+
+        self.coherence_only_cb = QCheckBox(
+            "Coherence-Only Mode — always run completely unseen (no Windows desktop, Control Panel, or Settings)"
+        )
+        self.coherence_only_cb.toggled.connect(self._on_coherence_only_toggled)
+        ec_layout.addWidget(self.coherence_only_cb)
+
+        self.unseen_autostart_cb = QCheckBox(
+            "Start unseen Windows App Engine quietly at login (keeps apps launching in ~1 second)"
+        )
+        self.unseen_autostart_cb.setChecked(self.settings.auto_start_unseen_on_login)
+        self.unseen_autostart_cb.toggled.connect(self._on_unseen_autostart_toggled)
+        ec_layout.addWidget(self.unseen_autostart_cb)
+
+        self.app_engine_status_lbl = QLabel("")
+        self.app_engine_status_lbl.setObjectName("mutedText")
+        self.app_engine_status_lbl.setWordWrap(True)
+        ec_layout.addWidget(self.app_engine_status_lbl)
+
+        ec_btn_row = QHBoxLayout()
+        self.btn_strip_windows = QPushButton("Strip Windows to App Engine…")
+        self.btn_strip_windows.setObjectName("primaryBtn")
+        self.btn_strip_windows.clicked.connect(self._strip_default_windows_to_app_engine)
+        ec_btn_row.addWidget(self.btn_strip_windows)
+
+        self.btn_fix_uac = QPushButton("Fix UAC Mouse / Prompts…")
+        self.btn_fix_uac.setToolTip(
+            "Fix unclickable UAC Yes/No mouse prompts in Coherence mode or auto-approve admin apps"
+        )
+        self.btn_fix_uac.clicked.connect(self._fix_windows_uac_coherence)
+        ec_btn_row.addWidget(self.btn_fix_uac)
+
+        self.btn_fix_internet = QPushButton("Fix Speed, Start Menu & Internet…")
+        self.btn_fix_internet.setToolTip(
+            "Boost Windows 11 desktop, Start Menu & internet speed: restores WSearch & WarpJITSvc (fixes blank Start Menu search & clunky UI), "
+            "installs Red Hat VirtIO 10 Gbps NIC, VirtIO-SCSI Disk & QXL WDDM 2D GPU drivers, disables heavy DWM shaders & VBS/HVCI, and tests live speed"
+        )
+        self.btn_fix_internet.clicked.connect(self._fix_windows_internet)
+        ec_btn_row.addWidget(self.btn_fix_internet)
+
+        self.btn_restore_strip_snap = QPushButton("Restore Pre-Strip Snapshot")
+        self.btn_restore_strip_snap.clicked.connect(self._restore_pre_strip_snapshot)
+        self.btn_restore_strip_snap.setVisible(False)
+        ec_btn_row.addWidget(self.btn_restore_strip_snap)
+
+        ec_btn_row.addStretch(1)
+
+        self.btn_maint_desktop = QPushButton("Maintenance Desktop")
+        self.btn_maint_desktop.setToolTip(
+            "Temporarily open the full Windows desktop for setup or troubleshooting"
+        )
+        self.btn_maint_desktop.clicked.connect(self._open_default_windows_desktop)
+        ec_btn_row.addWidget(self.btn_maint_desktop)
+        ec_layout.addLayout(ec_btn_row)
+
+        ec_iso_row = QHBoxLayout()
+        self.btn_strip_defender_offline = QPushButton("Strip Defender & Security Offline…")
+        self.btn_strip_defender_offline.setToolTip(
+            "Shut down the VM cleanly and disable Antimalware/Defender, WdFilter, SecurityHealth & Tamper Protection "
+            "offline on the VM disk (bypasses Windows 11 Tamper Protection and saves ~350–500 MB RAM)"
+        )
+        self.btn_strip_defender_offline.clicked.connect(self._strip_windows_defender_offline)
+        ec_iso_row.addWidget(self.btn_strip_defender_offline)
+
+        self.btn_build_stripped_iso = QPushButton("Build Stripped Windows 11 ISO…")
+        self.btn_build_stripped_iso.setToolTip(
+            "Build a zero-touch, pre-stripped Coherence-ready Windows 11 App-Engine ISO from any official Windows 11 ISO"
+        )
+        self.btn_build_stripped_iso.clicked.connect(self._build_stripped_windows_iso)
+        ec_iso_row.addWidget(self.btn_build_stripped_iso)
+        ec_iso_row.addStretch(1)
+        ec_layout.addLayout(ec_iso_row)
+
+        layout.addWidget(engine_card)
+
         # Card 1b: Windows Start Menu on Goshawk Dock (Parallels-style Coherence integration)
         dock_card = QFrame()
         dock_card.setObjectName("card")
@@ -1951,7 +2034,7 @@ class MockingbirdWindow(QMainWindow):
 
         grid = QGridLayout()
         grid.setSpacing(10)
-        self.quick_app_buttons: list[QPushButton] = []
+        self.quick_app_buttons: list[tuple[str, QPushButton]] = []
         for idx, (label, prog, args, title) in enumerate(COHERENCE_QUICK_APPS):
             btn = QPushButton(label)
             btn.setMinimumHeight(38)
@@ -1959,25 +2042,23 @@ class MockingbirdWindow(QMainWindow):
                 lambda _checked=False, p=prog, a=args, t=title: self._launch_coherence_program(p, a, t)
             )
             grid.addWidget(btn, idx // 3, idx % 3)
-            self.quick_app_buttons.append(btn)
+            self.quick_app_buttons.append((label, btn))
         q_layout.addLayout(grid)
         layout.addWidget(quick_card)
 
-        # Card 4: One-Click Windows Guest Tools, Clipboard & GPU Setup
+        # Card 4: One-Time Windows Guest Coherence Setup
         setup_card = QFrame()
         setup_card.setObjectName("card")
         s_layout = QVBoxLayout(setup_card)
         s_layout.setContentsMargins(18, 16, 18, 16)
         s_layout.setSpacing(8)
 
-        s_title = QLabel("One-Click Windows Guest Tools, Clipboard & GPU Setup")
+        s_title = QLabel("One-Time Windows Guest Coherence Setup")
         s_title.setObjectName("cardTitle")
         s_info = QLabel(
-            "Mockingbird automatically mounts a virtual MOCKINGBIRD CD drive inside every Windows VM containing "
-            "Setup-Mockingbird-Windows.bat — a single installer that configures Coherence, Copy & Paste (SPICE/VirtIO), "
-            "VirtIO-GPU drivers, WDDM 60 FPS RDP graphics, and Microsoft's OpenCL/OpenGL/Vulkan Compatibility Pack "
-            "with zero manual browser downloads or copy/pasting.\n\n"
-            "Click 'Setup Windows GPU & Tools' below to run it automatically (or prepare & insert the MOCKINGBIRD CD with VirtIO drivers bundled)."
+            "1. Install Windows in Mockingbird and set a Windows account password (enter it in VM Settings).\n"
+            "2. Click below to generate Enable-Mockingbird-Coherence.reg in your Linux Home folder.\n"
+            "3. Inside Windows, open \\\\tsclient\\LinuxHome\\Enable-Mockingbird-Coherence.reg (or enable Remote Desktop) once to unlock seamless RemoteApp windows."
         )
         s_info.setObjectName("mutedText")
         s_info.setWordWrap(True)
@@ -1985,19 +2066,9 @@ class MockingbirdWindow(QMainWindow):
         s_layout.addWidget(s_info)
 
         s_btn_row = QHBoxLayout()
-        gpu_pack_btn = QPushButton("Setup Windows GPU & Guest Tools")
-        gpu_pack_btn.setObjectName("primaryBtn")
-        gpu_pack_btn.clicked.connect(self._install_windows_gpu_pack)
-        s_btn_row.addWidget(gpu_pack_btn)
-
-        tools_cd_btn = QPushButton("Prepare / Insert Guest Tools CD")
-        tools_cd_btn.clicked.connect(lambda: self._prepare_guest_tools_cd())
-        s_btn_row.addWidget(tools_cd_btn)
-
-        gen_reg_btn = QPushButton("Save Scripts to Home…")
+        gen_reg_btn = QPushButton("Generate Enable-Mockingbird-Coherence.reg")
         gen_reg_btn.clicked.connect(self._generate_coherence_reg)
         s_btn_row.addWidget(gen_reg_btn)
-
         s_btn_row.addStretch(1)
         s_layout.addLayout(s_btn_row)
         layout.addWidget(setup_card)
@@ -2397,18 +2468,19 @@ class MockingbirdWindow(QMainWindow):
         elif action == "run_file":
             self._bring_to_front(token)
             self._pick_and_run_windows_file()
-        elif action == "enter_coherence":
-            self._enter_default_coherence_mode()
         elif action == "exit_coherence":
             self._exit_coherence_mode()
         elif action == "start_vm":
             vm = engine.get_default_windows_vm(self.settings)
-            if vm is not None and not engine.is_vm_running(vm):
-                try:
-                    engine.start_vm(vm, headless=True)
-                except Exception as exc:
-                    QMessageBox.warning(self, "Start Windows VM", str(exc))
-                self._refresh_all()
+            if vm is not None:
+                if getattr(vm, "coherence_only", False):
+                    self._start_warm_coherence(vm, silent=True)
+                elif not engine.is_vm_running(vm):
+                    try:
+                        engine.start_vm(vm, headless=True)
+                    except Exception as exc:
+                        QMessageBox.warning(self, "Start Windows VM", str(exc))
+                    self._refresh_all()
         elif action == "pause_vm":
             vm = engine.get_default_windows_vm(self.settings)
             if vm is not None and engine.is_vm_running(vm):
@@ -2438,21 +2510,11 @@ class MockingbirdWindow(QMainWindow):
     # Refresh Control Center, Coherence Settings & Host Caps
     # ------------------------------------------------------------------
 
-    def _refresh_all(self, from_timer: bool = False) -> None:
+    def _refresh_all(self) -> None:
         self.settings = engine.load_settings()
         vms = engine.list_vms()
         win_vms = [v for v in vms if v.os_type == "windows"]
-
-        # Probe each VM's live state once per refresh cycle to avoid UI stutter
-        vm_states: dict[str, tuple[bool, bool, bool, bool]] = {}
-        for v in vms:
-            running = engine.is_vm_running(v)
-            paused = running and engine.is_vm_paused(v)
-            rdp_ready = running and not paused and v.os_type == "windows" and engine.is_rdp_port_open(v, timeout=0.22)
-            bridge_live = rdp_ready and engine.is_coherence_host_alive(v)
-            vm_states[v.id] = (running, paused, rdp_ready, bridge_live)
-
-        running_count = sum(1 for v in vms if vm_states[v.id][0])
+        running_count = sum(1 for v in vms if engine.is_vm_running(v))
 
         # Sidebar status
         is_default = engine.is_mockingbird_default_for_windows_files()
@@ -2468,49 +2530,28 @@ class MockingbirdWindow(QMainWindow):
             f"{len(vms)} VM{'s' if len(vms) != 1 else ''} · {running_count} running\n{default_line}"
         )
 
-        # Rebuild Control Center VM cards ONLY when VM list, metadata, or live state changed
-        # (prevents the 3-second poll timer from destroying buttons mid-click!)
+        # Rebuild Control Center VM cards
         self.cc_summary.setText(
             f"{len(vms)} virtual machine{'s' if len(vms) != 1 else ''} configured · {running_count} running"
         )
-        cards_sig = tuple(
-            (
-                v.id,
-                v.name,
-                v.os_type,
-                v.ram_mb,
-                v.cpus,
-                v.disk_gb,
-                v.uefi,
-                v.tpm2,
-                bool(getattr(v, "use_virtio", False)),
-                v.iso_path,
-                self.settings.default_windows_vm_id == v.id,
-                vm_states[v.id],
-            )
-            for v in vms
-        )
-        if not from_timer or cards_sig != self._last_vm_cards_sig:
-            self._last_vm_cards_sig = cards_sig
-            while self.vm_list_layout.count() > 0:
-                item = self.vm_list_layout.takeAt(0)
-                widget = item.widget()
-                if widget is not None:
-                    widget.deleteLater()
+        while self.vm_list_layout.count() > 0:
+            item = self.vm_list_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
 
-            if not vms:
-                self.vm_list_layout.addWidget(self._build_empty_vm_card())
-            else:
-                for vm in vms:
-                    self.vm_list_layout.addWidget(self._build_vm_card(vm, vm_states[vm.id]))
-            self.vm_list_layout.addStretch(1)
+        if not vms:
+            self.vm_list_layout.addWidget(self._build_empty_vm_card())
+        else:
+            for vm in vms:
+                self.vm_list_layout.addWidget(self._build_vm_card(vm))
+        self.vm_list_layout.addStretch(1)
 
         # Update Coherence page controls
         self._refresh_coherence_controls(win_vms, is_default)
-        self._sync_coherence_and_dock_state(win_vms, vm_states)
+        self._sync_coherence_and_dock_state(win_vms)
         self._refresh_tray_menu()
-        if not from_timer or self.stack.currentIndex() == 3:
-            self._refresh_host_caps()
+        self._refresh_host_caps()
 
     def _build_empty_vm_card(self) -> QFrame:
         card = QFrame()
@@ -2554,18 +2595,11 @@ class MockingbirdWindow(QMainWindow):
             self.new_preset_combo.setCurrentIndex(idx)
         self._switch_page(2)
 
-    def _build_vm_card(
-        self,
-        vm: engine.VMProfile,
-        state: Optional[tuple[bool, bool, bool, bool]] = None,
-    ) -> QFrame:
-        if state is not None:
-            running, paused, rdp_ready, bridge_live = state
-        else:
-            running = engine.is_vm_running(vm)
-            paused = running and engine.is_vm_paused(vm)
-            rdp_ready = running and not paused and vm.os_type == "windows" and engine.is_rdp_port_open(vm, timeout=0.25)
-            bridge_live = rdp_ready and engine.is_coherence_host_alive(vm)
+    def _build_vm_card(self, vm: engine.VMProfile) -> QFrame:
+        running = engine.is_vm_running(vm)
+        paused = running and engine.is_vm_paused(vm)
+        rdp_ready = running and not paused and vm.os_type == "windows" and engine.is_rdp_port_open(vm, timeout=0.25)
+        bridge_live = rdp_ready and engine.is_coherence_host_alive(vm)
 
         card = QFrame()
         card.setObjectName("card")
@@ -2573,9 +2607,20 @@ class MockingbirdWindow(QMainWindow):
         lay.setContentsMargins(18, 14, 18, 14)
         lay.setSpacing(10)
 
+        is_coh_only = vm.os_type == "windows" and bool(getattr(vm, "coherence_only", False))
+        is_stripped = vm.os_type == "windows" and bool(getattr(vm, "stripped_app_engine", False))
+
         top = QHBoxLayout()
-        badge = QLabel("WINDOWS" if vm.os_type == "windows" else "LINUX")
-        badge_color = "#2563EB" if vm.os_type == "windows" else "#059669"
+        if is_coh_only:
+            badge_text = "UNSEEN ENGINE"
+            badge_color = "#0F766E"
+        elif vm.os_type == "windows":
+            badge_text = "WINDOWS"
+            badge_color = "#2563EB"
+        else:
+            badge_text = "LINUX"
+            badge_color = "#059669"
+        badge = QLabel(badge_text)
         badge.setStyleSheet(
             f"background-color: {badge_color}; color: #FFFFFF; font-size: 10px; font-weight: 700; "
             "padding: 3px 8px; border-radius: 5px;"
@@ -2590,13 +2635,21 @@ class MockingbirdWindow(QMainWindow):
             status_text = "⏸ Paused (0% CPU)"
             status_color = "#F59E0B"
         elif bridge_live:
-            status_text = "● Running · Coherence Active"
+            status_text = (
+                "● Unseen Engine · Hot (Instant Launch)"
+                if is_coh_only
+                else "● Running · Coherence Active"
+            )
             status_color = "#10B981"
         elif rdp_ready:
-            status_text = "● Running · Coherence Ready"
+            status_text = (
+                "● Unseen Engine · Ready"
+                if is_coh_only
+                else "● Running · Coherence Ready"
+            )
             status_color = "#10B981"
         elif running:
-            status_text = "● Running"
+            status_text = "● Booting Unseen…" if is_coh_only else "● Running"
             status_color = "#10B981"
         else:
             status_text = "○ Stopped"
@@ -2618,13 +2671,17 @@ class MockingbirdWindow(QMainWindow):
         ram_gb = vm.ram_mb / 1024.0
         ram_str = f"{ram_gb:.0f} GB" if ram_gb.is_integer() else f"{ram_gb:.1f} GB"
         spec_parts = [f"{ram_str} RAM", f"{vm.cpus} vCPU", f"{vm.disk_gb} GB Disk"]
+        if is_coh_only:
+            spec_parts.append("Coherence-Only (No Desktop)")
+        if is_stripped:
+            spec_parts.append("Stripped App Engine")
         if vm.uefi:
             spec_parts.append("UEFI")
         if vm.tpm2:
             spec_parts.append("TPM 2.0")
         if vm.os_type != "windows" or getattr(vm, "use_virtio", False):
             spec_parts.append("VirtIO")
-        if vm.iso_path:
+        if vm.iso_path and not is_coh_only:
             spec_parts.append(f"ISO: {Path(vm.iso_path).name}")
         specs_lbl = QLabel(" · ".join(spec_parts))
         specs_lbl.setObjectName("mutedText")
@@ -2632,51 +2689,42 @@ class MockingbirdWindow(QMainWindow):
 
         actions = QHBoxLayout()
         if not running:
-            b_start = QPushButton("Start Desktop")
-            b_start.setObjectName("primaryBtn")
-            b_start.clicked.connect(lambda _c=False, v=vm: self._start_vm_desktop(v))
-            actions.addWidget(b_start)
+            if is_coh_only:
+                b_unseen = QPushButton("Start Unseen (Coherence)")
+                b_unseen.setObjectName("primaryBtn")
+                b_unseen.clicked.connect(lambda _c=False, v=vm: self._start_warm_coherence(v, silent=False))
+                actions.addWidget(b_unseen)
+            else:
+                b_start = QPushButton("Start Desktop")
+                b_start.setObjectName("primaryBtn")
+                b_start.clicked.connect(lambda _c=False, v=vm: self._start_vm_desktop(v))
+                actions.addWidget(b_start)
 
-            if vm.os_type == "windows":
-                coh_sw = CoherenceToggleSwitch(checked=False)
-                coh_sw.setToolTip("Switch Windows Coherence mode ON to run Windows apps directly on your Linux desktop")
-                coh_sw.clicked.connect(
-                    lambda checked, v=vm: self._on_vm_coherence_switch(v, checked)
-                )
-                actions.addWidget(coh_sw)
-
-                b_gpu = QPushButton("GPU & Tools")
-                b_gpu.setToolTip(
-                    "Install VirtIO/SPICE Clipboard, Coherence, WDDM GPU & Microsoft OpenGL/Vulkan Pack"
-                )
-                b_gpu.clicked.connect(lambda _c=False, v=vm: self._setup_windows_gpu_and_tools(v))
-                actions.addWidget(b_gpu)
+                if vm.os_type == "windows":
+                    b_coh = QPushButton("Start Coherence")
+                    b_coh.clicked.connect(lambda _c=False, v=vm: self._enter_coherence_mode(v))
+                    actions.addWidget(b_coh)
         else:
-            b_open = QPushButton("Open Desktop")
-            b_open.setObjectName("primaryBtn")
-            b_open.clicked.connect(lambda _c=False, v=vm: self._open_vm_desktop(v))
-            actions.addWidget(b_open)
+            if not is_coh_only:
+                b_open = QPushButton("Open Desktop")
+                b_open.setObjectName("primaryBtn")
+                b_open.clicked.connect(lambda _c=False, v=vm: self._open_vm_desktop(v))
+                actions.addWidget(b_open)
 
             if vm.os_type == "windows":
-                coh_sw = CoherenceToggleSwitch(checked=bridge_live)
-                coh_sw.setToolTip(
-                    "Switch Coherence ON to float Windows apps on Linux, or OFF to return cleanly to Full Desktop"
-                )
-                coh_sw.clicked.connect(
-                    lambda checked, v=vm: self._on_vm_coherence_switch(v, checked)
-                )
-                actions.addWidget(coh_sw)
-
                 b_start_menu = QPushButton("Start Menu")
+                if is_coh_only:
+                    b_start_menu.setObjectName("primaryBtn")
                 b_start_menu.clicked.connect(lambda _c=False, v=vm: self._open_windows_start_menu(v))
                 actions.addWidget(b_start_menu)
 
-                b_gpu = QPushButton("GPU & Tools")
-                b_gpu.setToolTip(
-                    "Install VirtIO/SPICE Clipboard, Coherence, WDDM GPU & Microsoft OpenGL/Vulkan Pack"
+                b_exp = QPushButton("File Explorer" if is_coh_only else "Coherence Explorer")
+                b_exp.clicked.connect(
+                    lambda _c=False, v=vm: self._start_coherence_worker(
+                        v, program="C:\\Windows\\explorer.exe", title="Windows Explorer"
+                    )
                 )
-                b_gpu.clicked.connect(lambda _c=False, v=vm: self._setup_windows_gpu_and_tools(v))
-                actions.addWidget(b_gpu)
+                actions.addWidget(b_exp)
 
             b_pause = QPushButton("Resume" if paused else "Pause")
             b_pause.setToolTip(
@@ -2711,10 +2759,65 @@ class MockingbirdWindow(QMainWindow):
         self._suppress_default_toggle = True
         try:
             has_win = len(win_vms) > 0
+            default_vm = engine.get_default_windows_vm(self.settings)
+            is_coh_only = bool(default_vm and getattr(default_vm, "coherence_only", False))
+            is_stripped = bool(default_vm and getattr(default_vm, "stripped_app_engine", False))
+            is_stripping = self.strip_worker is not None and self.strip_worker.isRunning()
+
             self.default_handler_cb.setEnabled(has_win)
             self.default_handler_cb.setChecked(has_win and is_default)
             self.default_win_combo.setEnabled(has_win)
             self.auto_boot_cb.setEnabled(has_win)
+            self.coherence_only_cb.setEnabled(has_win)
+            self.coherence_only_cb.setChecked(is_coh_only)
+            self.unseen_autostart_cb.setEnabled(has_win)
+            self.unseen_autostart_cb.setChecked(bool(self.settings.auto_start_unseen_on_login))
+            self.btn_strip_windows.setEnabled(has_win and not is_stripping)
+            self.btn_strip_windows.setText(
+                "Stripping Windows…"
+                if is_stripping
+                else ("Re-run Strip Windows to App Engine…" if is_stripped else "Strip Windows to App Engine…")
+            )
+            is_fixing_uac = getattr(self, "uac_worker", None) is not None and self.uac_worker.isRunning()
+            is_fixing_net = getattr(self, "net_worker", None) is not None and self.net_worker.isRunning()
+            is_stripping_def = getattr(self, "defender_worker", None) is not None and self.defender_worker.isRunning()
+            self.btn_fix_uac.setEnabled(
+                has_win and not is_stripping and not is_fixing_uac and not is_fixing_net and not is_stripping_def
+            )
+            self.btn_fix_uac.setText("Applying UAC Fix…" if is_fixing_uac else "Fix UAC Mouse / Prompts…")
+            self.btn_fix_internet.setEnabled(
+                has_win and not is_stripping and not is_fixing_uac and not is_fixing_net and not is_stripping_def
+            )
+            self.btn_fix_internet.setText("Optimizing Windows…" if is_fixing_net else "Fix Speed, Start Menu & Internet…")
+            self.btn_strip_defender_offline.setEnabled(
+                has_win and not is_stripping and not is_fixing_net and not is_stripping_def
+            )
+            self.btn_strip_defender_offline.setText(
+                "Stripping Defender Offline…" if is_stripping_def else "Strip Defender & Security Offline…"
+            )
+            has_strip_snap = (
+                default_vm is not None
+                and not is_stripping
+                and engine.has_vm_snapshot(default_vm, "pre-app-engine-strip")
+            )
+            self.btn_restore_strip_snap.setVisible(has_strip_snap)
+            self.btn_restore_strip_snap.setEnabled(has_strip_snap)
+            self.btn_maint_desktop.setEnabled(has_win)
+
+            if default_vm is not None:
+                parts: list[str] = []
+                if is_coh_only:
+                    parts.append("Coherence-Only Mode active (headless, no Windows desktop)")
+                else:
+                    parts.append("Standard mode (Desktop + Coherence both available)")
+                if is_stripped:
+                    parts.append("Windows stripped to App Engine")
+                if has_strip_snap:
+                    parts.append("Safety snapshot 'pre-app-engine-strip' saved")
+                self.app_engine_status_lbl.setText(" · ".join(parts))
+            else:
+                self.app_engine_status_lbl.setText("Install a Windows VM first to configure Unseen App Engine mode.")
+
             self.dock_start_cb.setEnabled(has_win)
             self.dock_start_cb.setChecked(self.settings.show_windows_start_on_dock)
             self.dock_pin_perm_cb.setEnabled(has_win)
@@ -2723,7 +2826,6 @@ class MockingbirdWindow(QMainWindow):
             is_syncing = self.sync_worker is not None and self.sync_worker.isRunning()
             self.btn_sync_win_apps.setEnabled(has_win and not is_syncing)
             self.btn_sync_win_apps.setText("Syncing…" if is_syncing else "Sync Windows Apps")
-            default_vm = engine.get_default_windows_vm(self.settings)
             if default_vm is not None:
                 cached_apps = engine.load_cached_windows_apps(default_vm)
                 self.win_apps_count_lbl.setText(
@@ -2733,8 +2835,9 @@ class MockingbirdWindow(QMainWindow):
                 )
             else:
                 self.win_apps_count_lbl.setText("")
-            for b in self.quick_app_buttons:
+            for lbl, b in self.quick_app_buttons:
                 b.setEnabled(has_win)
+                b.setVisible((not is_coh_only and not is_stripped) or lbl == "File Explorer")
 
             if has_win:
                 if is_default:
@@ -2800,97 +2903,17 @@ class MockingbirdWindow(QMainWindow):
     # ------------------------------------------------------------------
 
     def _start_vm_desktop(self, vm: engine.VMProfile) -> None:
-        existing = getattr(self, "_start_worker", None)
-        if existing is not None and existing.isRunning():
-            return
-        print(f"[Mockingbird {time.strftime('%H:%M:%S')}] Start Desktop: {vm.id}", file=sys.stderr, flush=True)
-        self._active_launch_vm = vm
-        self.launch_title.setText(f"Starting '{vm.name}'")
-        self.launch_detail.setText("Booting virtual machine and opening desktop display…")
-        self.launch_progress.setRange(0, 0)
-        self.launch_open_desktop_btn.setText(
-            "Open SPICE Console" if engine.should_boot_into_rdp_desktop(vm) else "Open VM Desktop"
-        )
-        self.launch_open_desktop_btn.setVisible(engine.should_boot_into_rdp_desktop(vm))
-        self.launch_cancel_btn.setVisible(False)
-        self.launch_banner.setVisible(True)
+        try:
+            engine.start_vm(vm, headless=False, attach_iso=True, force_desktop=True)
+            self._refresh_all()
+        except Exception as exc:
+            QMessageBox.critical(self, "Could Not Start VM", str(exc))
 
-        worker = StartVMWorker(vm, headless=False, attach_iso=True, parent=self)
-        worker.status_changed.connect(self.launch_detail.setText)
-        worker.succeeded.connect(self._on_start_vm_ok)
-        worker.failed.connect(self._on_start_vm_fail)
-        self._start_worker = worker
-        worker.start()
-
-    def _on_start_vm_ok(self) -> None:
-        self._start_worker = None
-        self.launch_open_desktop_btn.setText("Open VM Desktop")
-        self.launch_open_desktop_btn.setVisible(True)
-        self.launch_banner.setVisible(False)
-        self._refresh_all()
-
-    def _on_start_vm_fail(self, err: str) -> None:
-        self._start_worker = None
-        self.launch_open_desktop_btn.setText("Open VM Desktop")
-        self.launch_open_desktop_btn.setVisible(True)
-        self.launch_banner.setVisible(False)
-        self._refresh_all()
-        self._bring_to_front()
-        QMessageBox.critical(self, "Could Not Start VM", err)
-
-    def _open_vm_desktop(
-        self,
-        vm: engine.VMProfile,
-        fullscreen: Optional[bool] = None,
-        force_spice: bool = False,
-    ) -> None:
-        existing = getattr(self, "_desktop_worker", None)
-        if existing is not None and existing.isRunning():
-            self.launch_banner.setVisible(True)
-            return
-        print(
-            f"[Mockingbird {time.strftime('%H:%M:%S')}] Open Desktop: {vm.id} (force_spice={force_spice})",
-            file=sys.stderr,
-            flush=True,
-        )
-        self.launch_title.setText(
-            f"Opening '{vm.name}' SPICE Console" if force_spice else f"Opening '{vm.name}' Desktop"
-        )
-        self.launch_detail.setText("Connecting to desktop display…")
-        self.launch_progress.setRange(0, 0)
-        self.launch_open_desktop_btn.setVisible(False)
-        self.launch_cancel_btn.setVisible(False)
-        self.launch_banner.setVisible(True)
-
-        worker = OpenDesktopWorker(vm, fullscreen=fullscreen, force_spice=force_spice, parent=self)
-        worker.succeeded.connect(self._on_open_desktop_ok)
-        worker.failed.connect(self._on_open_desktop_fail)
+    def _open_vm_desktop(self, vm: engine.VMProfile, fullscreen: Optional[bool] = None) -> None:
+        worker = OpenDesktopWorker(vm, fullscreen=fullscreen, parent=self)
+        worker.failed.connect(lambda err: QMessageBox.critical(self, "Could Not Open VM Desktop", err))
         self._desktop_worker = worker
         worker.start()
-
-    def _on_open_desktop_ok(self) -> None:
-        self._desktop_worker = None
-        self.launch_open_desktop_btn.setVisible(True)
-        self.launch_banner.setVisible(False)
-        self._refresh_all()
-
-    def _on_open_desktop_fail(self, err: str) -> None:
-        self._desktop_worker = None
-        self.launch_open_desktop_btn.setVisible(True)
-        self.launch_banner.setVisible(False)
-        self._refresh_all()
-        self._bring_to_front()
-        QMessageBox.critical(self, "Could Not Open VM Desktop", err)
-
-    def _open_default_spice_console(self) -> None:
-        vm = engine.get_default_windows_vm(self.settings)
-        if vm is None:
-            QMessageBox.information(self, "No Windows VM", "Create a Windows VM first.")
-            return
-        if not engine.is_vm_running(vm):
-            self._start_vm_desktop(vm)
-            return
-        self._open_vm_desktop(vm, force_spice=True)
 
     def _toggle_pause_vm(self, vm: engine.VMProfile) -> None:
         if not engine.is_vm_running(vm):
@@ -2910,14 +2933,6 @@ class MockingbirdWindow(QMainWindow):
         if not engine.is_vm_running(vm):
             self._refresh_all()
             return
-        existing = getattr(self, "_shutdown_worker", None)
-        if existing is not None and existing.isRunning():
-            return
-        self.launch_title.setText(f"Shutting Down '{vm.name}'")
-        self.launch_detail.setText("Sending graceful shutdown command to guest OS…")
-        self.launch_progress.setRange(0, 0)
-        self.launch_cancel_btn.setVisible(False)
-        self.launch_banner.setVisible(True)
         if self.tray_icon is not None:
             self.tray_icon.showMessage(
                 f"Shutting down {vm.name}",
@@ -2930,27 +2945,11 @@ class MockingbirdWindow(QMainWindow):
         self._shutdown_worker = worker
         worker.start()
 
-    def _on_shutdown_finished(self, vm_id: str, vm_name: str, stopped: bool, err: str) -> None:
-        self.launch_banner.setVisible(False)
+    def _on_shutdown_finished(self, vm_name: str, ok: bool, err: str) -> None:
         self._refresh_all()
-        if not stopped:
-            vm = engine.find_vm(vm_id)
-            if vm is not None and engine.is_vm_running(vm):
-                self._bring_to_front()
-                detail = err or (
-                    f"'{vm_name}' did not finish shutting down cleanly (Windows may be waiting at a Lock Screen, "
-                    "an unsaved app dialog, or an update).\n\nForce power off the virtual machine now?"
-                )
-                reply = QMessageBox.question(
-                    self,
-                    "Shut Down VM",
-                    detail,
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                    QMessageBox.StandardButton.Yes,
-                )
-                if reply == QMessageBox.StandardButton.Yes:
-                    engine.force_stop_vm(vm)
-                    QTimer.singleShot(500, self._refresh_all)
+        if not ok:
+            detail = err or f"Could not reach QMP or Windows Coherence for '{vm_name}'. Use Force Stop if unresponsive."
+            QMessageBox.information(self, "Shut Down VM", detail)
 
     def _force_stop_vm(self, vm: engine.VMProfile) -> None:
         reply = QMessageBox.question(
@@ -3026,6 +3025,660 @@ class MockingbirdWindow(QMainWindow):
     def _on_auto_boot_toggled(self, checked: bool) -> None:
         self.settings.auto_boot_vm_on_file_open = bool(checked)
         engine.save_settings(self.settings)
+
+    def _on_coherence_only_toggled(self, checked: bool) -> None:
+        if self._suppress_default_toggle:
+            return
+        vm = engine.get_default_windows_vm(self.settings)
+        if vm is None:
+            return
+        vm.coherence_only = bool(checked)
+        if checked:
+            vm.coherence_enabled = True
+        engine.save_vm(vm)
+        self._refresh_all()
+
+    def _on_unseen_autostart_toggled(self, checked: bool) -> None:
+        if self._suppress_default_toggle:
+            return
+        self.settings.auto_start_unseen_on_login = bool(checked)
+        engine.save_settings(self.settings)
+        engine.set_unseen_autostart_enabled(bool(checked))
+
+    def _warm_default_unseen_engine(self) -> None:
+        vm = engine.get_default_windows_vm(self.settings)
+        if vm is None:
+            return
+        self._start_warm_coherence(vm, silent=True)
+
+    def _start_warm_coherence(self, vm: engine.VMProfile, silent: bool = False) -> None:
+        if self.warm_worker is not None and self.warm_worker.isRunning():
+            return
+        if not engine.find_freerdp_bin():
+            if not silent:
+                QMessageBox.warning(
+                    self,
+                    "FreeRDP Required",
+                    "Install FreeRDP in Host & Settings to run Windows in Coherence-Only Mode.",
+                )
+            return
+
+        self._active_launch_vm = vm
+        self._coherence_mode_active = True
+        self._update_dock_start_pin(force=True)
+
+        if not silent:
+            self.launch_title.setText(f"Starting Unseen Windows App Engine ({vm.name})")
+            self.launch_detail.setText("Booting Windows silently in the background with no desktop…")
+            self.launch_progress.setRange(0, 0)
+            self.launch_open_desktop_btn.setVisible(False)
+            self.launch_cancel_btn.setVisible(True)
+            self.launch_banner.setVisible(True)
+
+        worker = WarmCoherenceWorker(vm, parent=self)
+        if not silent:
+            worker.status.connect(self.launch_detail.setText)
+        worker.succeeded.connect(lambda msg, v=vm, s=silent: self._on_warm_coherence_ok(v, s, msg))
+        worker.failed.connect(lambda err, s=silent: self._on_warm_coherence_fail(s, err))
+        self.warm_worker = worker
+        worker.start()
+
+    def _on_warm_coherence_ok(self, vm: engine.VMProfile, silent: bool, msg: str) -> None:
+        self._coherence_mode_active = True
+        self._update_dock_start_pin(force=True)
+        if not silent:
+            self.launch_detail.setText(msg)
+            self.launch_progress.setRange(0, 100)
+            self.launch_progress.setValue(100)
+            self.launch_cancel_btn.setVisible(False)
+            QTimer.singleShot(4500, lambda: self.launch_banner.setVisible(False))
+        self._refresh_all()
+        if vm.id not in self._auto_synced_vm_ids and not engine.load_cached_windows_apps(vm):
+            self._auto_synced_vm_ids.add(vm.id)
+            QTimer.singleShot(1200, lambda v=vm: self._sync_windows_apps(v, silent=True))
+
+    def _on_warm_coherence_fail(self, silent: bool, err: str) -> None:
+        if not silent:
+            self.launch_detail.setText(err)
+            self.launch_progress.setRange(0, 100)
+            self.launch_progress.setValue(0)
+            self.launch_cancel_btn.setVisible(False)
+            if err != "Cancelled.":
+                QMessageBox.warning(self, "Unseen App Engine", err)
+        self._refresh_all()
+
+    def _strip_default_windows_to_app_engine(self) -> None:
+        vm = engine.get_default_windows_vm(self.settings)
+        if vm is None:
+            QMessageBox.information(self, "No Windows VM", "Install a Windows VM first.")
+            return
+        if self.strip_worker is not None and self.strip_worker.isRunning():
+            return
+        if not engine.find_freerdp_bin():
+            QMessageBox.warning(
+                self,
+                "FreeRDP Required",
+                "Install FreeRDP in Host & Settings before stripping Windows via Coherence.",
+            )
+            return
+
+        reply = QMessageBox.question(
+            self,
+            "Deep-Strip Windows to Unseen App Engine",
+            f"Deep-strip '{vm.name}' down to a minimal, unseen Windows App Engine?\n\n"
+            "• Creates an automatic safety snapshot ('pre-app-engine-strip') first so you can undo anytime.\n"
+            "• Strips Windows Security / Defender / SmartScreen / VBS, Control Panel clutter, UAC prompts (Win11-safe), "
+            "Microsoft Store, Themes & Personalization, Notepad, Snipping Tool, Sticky Notes, Get Started, Accessibility, "
+            "Windows Backup, Windows Tools, Gaming settings, Windows Update, Search indexing, telemetry & bloatware.\n"
+            "• Keeps ONLY what apps need: Internet access, Linux file sharing (\\\\tsclient), copy & paste, "
+            "audio, Windows Installer, and core app runtimes (VC++ / .NET / WinAppRuntime / WebView2).\n\n"
+            "Proceed now?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        self._active_launch_vm = vm
+        self.launch_title.setText(f"Deep-Stripping '{vm.name}' to Minimal App Engine")
+        self.launch_detail.setText("Preparing safety snapshot and elevated optimizer…")
+        self.launch_progress.setRange(0, 0)
+        self.launch_open_desktop_btn.setVisible(False)
+        self.launch_cancel_btn.setVisible(True)
+        self.launch_banner.setVisible(True)
+
+        worker = StripWindowsWorker(vm, take_snapshot=True, parent=self)
+        worker.status.connect(self.launch_detail.setText)
+        worker.succeeded.connect(lambda rep, v=vm: self._on_strip_windows_ok(v, rep))
+        worker.failed.connect(self._on_strip_windows_fail)
+        self.strip_worker = worker
+        worker.start()
+        self._refresh_all()
+
+    def _on_strip_windows_ok(self, vm: engine.VMProfile, report: dict) -> None:
+        self.launch_progress.setRange(0, 100)
+        self.launch_progress.setValue(100)
+        self.launch_cancel_btn.setVisible(False)
+        self.launch_detail.setText("Windows deep-stripped to App Engine cleanly.")
+        QTimer.singleShot(5000, lambda: self.launch_banner.setVisible(False))
+        self._refresh_all()
+
+        removed_apps = int(report.get("apps_removed", report.get("removed_apps", 0)))
+        removed_caps = int(report.get("capabilities_removed", 0))
+        removed_shortcuts = int(report.get("shortcuts_removed", 0))
+        disabled_svcs = int(report.get("services_disabled", report.get("disabled_services", 0)))
+        snap_note = (
+            "Safety snapshot 'pre-app-engine-strip' was created before stripping."
+            if report.get("snapshot_created")
+            else f"Snapshot note: {report.get('snapshot_note') or 'skipped (VM was running)'}."
+        )
+        reply = QMessageBox.question(
+            self,
+            "Windows Stripped to App Engine",
+            f"'{vm.name}' has been deep-stripped down to a minimal Coherence-Only App Engine!\n\n"
+            f"• Disabled services (Security, Store, Backup, Gaming, Update, Telemetry): {disabled_svcs}\n"
+            f"• Removed UWP packages (Store, Notepad, Snipping Tool, Sticky Notes, Get Started, Xbox, etc.): {removed_apps}\n"
+            f"• Removed Windows capabilities & Backup packages: {removed_caps}\n"
+            f"• Cleaned Start Menu clutter (Control Panel, Windows Tools, Accessibility, etc.): {removed_shortcuts}\n"
+            f"• Silenced UAC prompts & hid Personalization, Themes, Gaming, Accessibility, Security & Backup settings.\n"
+            f"• Preserved: Internet, Linux file sharing (\\\\tsclient), copy & paste, audio, runtimes.\n"
+            f"• {snap_note}\n\n"
+            "Reboot the unseen VM now so all service, VBS & policy changes take full effect?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if reply == QMessageBox.StandardButton.Yes:
+            self._shutdown_vm(vm)
+
+    def _on_strip_windows_fail(self, err: str) -> None:
+        self.launch_progress.setRange(0, 100)
+        self.launch_progress.setValue(0)
+        self.launch_cancel_btn.setVisible(False)
+        self.launch_detail.setText(err)
+        self._refresh_all()
+        if err != "Cancelled.":
+            QMessageBox.warning(self, "Strip Windows to App Engine", err)
+
+    def _strip_windows_defender_offline(self) -> None:
+        vm = engine.get_default_windows_vm(self.settings)
+        if vm is None:
+            QMessageBox.information(self, "No Windows VM", "Install a Windows VM first.")
+            return
+        if getattr(self, "defender_worker", None) is not None and self.defender_worker.isRunning():
+            return
+
+        reply = QMessageBox.question(
+            self,
+            "Strip Windows Defender & Security Offline",
+            f"Disable Windows Defender, Antimalware Service Executable (MsMpEng.exe), Defender drivers "
+            f"(WdFilter / WdBoot / WdNisSvc), Security Center, System Guard, and Tamper Protection offline on '{vm.name}'?\n\n"
+            "How this works:\n"
+            "• Cleanly shuts down Windows (if currently running) so the disk is 100% safe to edit\n"
+            "• Creates a 'pre-defender-strip' safety snapshot automatically\n"
+            "• Patches the offline SYSTEM & SOFTWARE registry hives (prompts once for your Linux password)\n"
+            "• Preserves Internet, Coherence RDP, \\\\tsclient file sharing, clipboard, audio, and app runtimes\n\n"
+            "Frees ~350–500 MB of RAM and ~6–10 background security processes on the next boot.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        self._active_launch_vm = vm
+        self.launch_title.setText(f"Stripping Defender & Security Offline ({vm.name})")
+        self.launch_detail.setText("Preparing VM disk for offline Defender strip…")
+        self.launch_progress.setRange(0, 0)
+        self.launch_open_desktop_btn.setVisible(False)
+        self.launch_cancel_btn.setVisible(True)
+        self.launch_banner.setVisible(True)
+
+        worker = StripDefenderOfflineWorker(vm, take_snapshot=True, parent=self)
+        worker.status.connect(self.launch_detail.setText)
+        worker.succeeded.connect(lambda rep, v=vm: self._on_strip_defender_ok(v, rep))
+        worker.failed.connect(self._on_strip_defender_fail)
+        self.defender_worker = worker
+        worker.start()
+        self._refresh_all()
+
+    def _on_strip_defender_ok(self, vm: engine.VMProfile, report: dict) -> None:
+        self.launch_progress.setRange(0, 100)
+        self.launch_progress.setValue(100)
+        self.launch_cancel_btn.setVisible(False)
+        self.launch_detail.setText("Windows Defender & Security stripped offline.")
+        QTimer.singleShot(5000, lambda: self.launch_banner.setVisible(False))
+        self._refresh_all()
+
+        changed_cnt = int(report.get("changed_count", 0))
+        already_cnt = int(report.get("already_disabled_count", 0))
+        QMessageBox.information(
+            self,
+            "Defender & Security Stripped Offline",
+            f"Offline registry strip completed cleanly on '{vm.name}'!\n\n"
+            f"• Registry entries updated: {changed_cnt}\n"
+            f"• Entries already disabled/locked: {already_cnt}\n"
+            "• Disabled: WinDefend (MsMpEng.exe), MDCoreSvc, WdFilter, WdBoot, WdNisSvc, SecurityHealthService, "
+            "wscsvc, webthreatdefsvc, SgrmBroker & TamperProtection.\n"
+            "• Safety snapshot 'pre-defender-strip' saved.\n\n"
+            "Start your Windows VM now — Antimalware & Defender processes will no longer load.",
+        )
+
+    def _on_strip_defender_fail(self, err: str) -> None:
+        self.launch_progress.setRange(0, 100)
+        self.launch_progress.setValue(0)
+        self.launch_cancel_btn.setVisible(False)
+        self.launch_detail.setText(err)
+        self._refresh_all()
+        if err != "Cancelled.":
+            QMessageBox.warning(self, "Strip Defender & Security Offline", err)
+
+    def _fix_windows_uac_coherence(self) -> None:
+        vm = engine.get_default_windows_vm(self.settings)
+        if vm is None:
+            QMessageBox.information(self, "No Windows VM", "Install a Windows VM first.")
+            return
+        if getattr(self, "uac_worker", None) is not None and self.uac_worker.isRunning():
+            return
+        if not engine.find_freerdp_bin():
+            QMessageBox.warning(self, "FreeRDP Required", "Install FreeRDP in Host & Settings first.")
+            return
+
+        box = QMessageBox(self)
+        box.setWindowTitle("Fix Windows UAC in Coherence Mode")
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setText("How should Windows User Account Control (UAC) prompts behave in Coherence Mode?")
+        box.setInformativeText(
+            "Windows' Secure Desktop blocks FreeRDP mouse clicks on UAC Yes/No buttons.\n\n"
+            "• Auto-Approve Admin Apps (Recommended): Elevates apps silently with no UAC popup at all "
+            "(keeps Windows 11 app support intact).\n"
+            "• Keep UAC Prompt & Fix Mouse: Turns off Secure Desktop isolation so Yes/No accepts mouse clicks.\n\n"
+            "Note: Accept this one setup prompt with the keyboard (Left Arrow, Enter) if Windows asks once."
+        )
+        btn_auto = box.addButton("Auto-Approve Admin Apps (Recommended)", QMessageBox.ButtonRole.AcceptRole)
+        btn_mouse = box.addButton("Keep UAC Box, Fix Mouse Clicks", QMessageBox.ButtonRole.ActionRole)
+        box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+
+        clicked = box.clickedButton()
+        if clicked == btn_auto:
+            auto_approve = True
+        elif clicked == btn_mouse:
+            auto_approve = False
+        else:
+            return
+
+        self._active_launch_vm = vm
+        self.launch_title.setText(f"Fixing Windows UAC for Coherence ({vm.name})")
+        self.launch_detail.setText("Applying UAC Coherence settings inside Windows…")
+        self.launch_progress.setRange(0, 0)
+        self.launch_open_desktop_btn.setVisible(False)
+        self.launch_cancel_btn.setVisible(True)
+        self.launch_banner.setVisible(True)
+
+        worker = FixUACWorker(vm, auto_approve=auto_approve, parent=self)
+        worker.status.connect(self.launch_detail.setText)
+        worker.succeeded.connect(self._on_fix_uac_ok)
+        worker.failed.connect(self._on_fix_uac_fail)
+        self.uac_worker = worker
+        worker.start()
+        self._refresh_all()
+
+    def _on_fix_uac_ok(self, msg: str) -> None:
+        self.launch_progress.setRange(0, 100)
+        self.launch_progress.setValue(100)
+        self.launch_cancel_btn.setVisible(False)
+        self.launch_detail.setText("Windows UAC updated for Coherence Mode.")
+        QTimer.singleShot(4500, lambda: self.launch_banner.setVisible(False))
+        self._refresh_all()
+        QMessageBox.information(self, "UAC Coherence Fix Applied", msg)
+
+    def _on_fix_uac_fail(self, err: str) -> None:
+        self.launch_progress.setRange(0, 100)
+        self.launch_progress.setValue(0)
+        self.launch_cancel_btn.setVisible(False)
+        self.launch_detail.setText(err)
+        self._refresh_all()
+        if err != "Cancelled.":
+            QMessageBox.warning(self, "UAC Coherence Fix", err)
+
+    def _fix_windows_internet(self) -> None:
+        vm = engine.get_default_windows_vm(self.settings)
+        if vm is None:
+            QMessageBox.information(self, "No Windows VM", "Install a Windows VM first.")
+            return
+        if getattr(self, "net_worker", None) is not None and self.net_worker.isRunning():
+            return
+        if not engine.find_freerdp_bin():
+            QMessageBox.warning(self, "FreeRDP Required", "Install FreeRDP in Host & Settings first.")
+            return
+
+        self._active_launch_vm = vm
+        self.launch_title.setText(f"Optimizing Windows Speed & Start Menu ({vm.name})")
+        self.launch_detail.setText("Connecting to Windows to repair Start Menu search, UI responsiveness, drivers & networking…")
+        self.launch_progress.setRange(0, 0)
+        self.launch_open_desktop_btn.setVisible(False)
+        self.launch_cancel_btn.setVisible(True)
+        self.launch_banner.setVisible(True)
+
+        worker = FixInternetWorker(vm, parent=self)
+        worker.status.connect(self.launch_detail.setText)
+        worker.succeeded.connect(self._on_fix_internet_ok)
+        worker.failed.connect(self._on_fix_internet_fail)
+        self.net_worker = worker
+        worker.start()
+        self._refresh_all()
+
+    def _on_fix_internet_ok(self, vm: engine.VMProfile, report: dict) -> None:
+        self.launch_progress.setRange(0, 100)
+        self.launch_progress.setValue(100)
+        self.launch_cancel_btn.setVisible(False)
+        https_ok = bool(report.get("https_ok"))
+        switched_virtio = bool(report.get("switched_to_virtio"))
+        switched_disk = bool(report.get("switched_disk_to_virtio"))
+        vioscsi_staged = bool(report.get("vioscsi_staged_needs_reboot"))
+        reboot_needed = bool(report.get("reboot_needed"))
+        speed_mbps = report.get("speed_mbps", -1)
+        try:
+            speed_val = float(speed_mbps)
+        except (TypeError, ValueError):
+            speed_val = -1.0
+
+        self.launch_detail.setText(
+            "VirtIO-SCSI Disk & Speed upgrades enabled — restart VM to activate."
+            if (switched_disk or switched_virtio)
+            else (
+                f"Start Menu, WARP UI & internet verified ({speed_val:.1f} Mbps)."
+                if https_ok and speed_val >= 5.0
+                else "Windows optimization finished — see diagnostic details."
+            )
+        )
+        QTimer.singleShot(5000, lambda: self.launch_banner.setVisible(False))
+        self._refresh_all()
+
+        adapter = str(report.get("adapter") or "None detected")
+        nic_desc = str(report.get("nic_desc") or "")
+        adapter_line = f"{adapter} ({nic_desc})" if nic_desc else adapter
+        gpu_desc = str(report.get("gpu_desc") or "Unknown")
+        qxl_ready = bool(report.get("qxl_driver_ready"))
+        gpu_line = f"{gpu_desc} (QXL WDDM ready)" if qxl_ready else gpu_desc
+        kvm_active = bool(report.get("kvm_active", True))
+        vm_cpus = int(report.get("vm_cpus") or vm.cpus)
+        vm_ram_gb = round(int(report.get("vm_ram_mb") or vm.ram_mb) / 1024.0, 1)
+        kvm_line = (
+            f"Active (/dev/kvm · {vm_cpus} vCPUs, {vm_ram_gb:g} GB RAM)"
+            if kvm_active
+            else "DISABLED (running slow CPU emulation — check BIOS VT-x/AMD-V & kvm group!)"
+        )
+        vbs_status = str(report.get("vbs_status") or "Unknown")
+        wsearch_status = str(report.get("wsearch_status") or "Unknown")
+        warpjit_status = str(report.get("warpjit_status") or "Unknown")
+        disk_bus = str(report.get("disk_bus") or "Unknown")
+        if switched_disk:
+            disk_line = f"{disk_bus} → Upgrading to VirtIO-SCSI + iothread on next reboot"
+        elif report.get("vm_use_virtio"):
+            disk_line = f"{disk_bus} (VirtIO-SCSI + iothread active)"
+        elif vioscsi_staged:
+            disk_line = f"{disk_bus} (VirtIO-SCSI driver staged — reboot once, then run once more to enable fast VirtIO-SCSI disk)"
+        else:
+            disk_line = disk_bus
+        top_cpu = str(report.get("top_cpu") or "")
+        top_cpu_line = f"\nTop Windows Processes: {top_cpu}" if top_cpu else ""
+
+        ipv4 = str(report.get("ipv4") or "None")
+        gateway = str(report.get("gateway") or "None")
+        dns = str(report.get("dns") or "None")
+        ncsi = str(report.get("ncsi") or "Unknown")
+        host_backend = str(report.get("host_backend") or "slirp")
+        passt_installed = bool(report.get("passt_installed"))
+        if host_backend == "passt":
+            backend_line = "passt (High-Speed Native Sockets)"
+        elif passt_installed:
+            backend_line = "slirp (passt installed — takes effect after VM restart)"
+        else:
+            backend_line = "slirp (Legacy — install 'passt' in Host & Settings for max speed)"
+
+        virtio_ready = bool(report.get("virtio_driver_ready"))
+        if switched_virtio:
+            virtio_line = "Installed & enabled (10 Gbps VirtIO NIC activates on next VM boot)"
+        elif virtio_ready and "virtio" in nic_desc.lower():
+            virtio_line = "Active (Red Hat VirtIO 10 Gbps)"
+        elif virtio_ready:
+            virtio_line = "Installed & enabled (restart VM to switch from e1000e)"
+        else:
+            verr = str(report.get("virtio_error") or "not installed")
+            virtio_line = f"Unavailable ({verr})"
+
+        tcp_ok = "OK" if report.get("tcp_direct_ok") else "Failed"
+        dns_ok = "OK" if report.get("dns_ok") else "Failed"
+        http_ok = "OK" if https_ok else f"Failed ({report.get('https_error') or 'no response'})"
+        if speed_val >= 0:
+            speed_str = f"{speed_val:.2f} Mbps ({int(report.get('speed_bytes') or 0):,} bytes)"
+        elif report.get("speed_error"):
+            speed_str = f"Failed ({report.get('speed_error')})"
+        else:
+            speed_str = "Not measured"
+
+        stopped = report.get("stopped_services") or []
+        if isinstance(stopped, str):
+            stopped = [stopped] if stopped else []
+        stopped_line = f"\n• Stopped services: {', '.join(str(s) for s in stopped)}" if stopped else ""
+
+        summary = (
+            f"KVM Hardware Acceleration: {kvm_line}\n"
+            f"Windows VBS / HVCI: {vbs_status}\n"
+            f"Start Menu Search (WSearch): {wsearch_status}\n"
+            f"UI Graphics JIT (WarpJITSvc): {warpjit_status}\n"
+            f"Virtual Disk Controller: {disk_line}\n"
+            f"Display GPU: {gpu_line}\n"
+            f"Network Adapter: {adapter_line}\n"
+            f"Host Network Backend: {backend_line}\n"
+            f"VirtIO 10 Gbps NIC: {virtio_line}\n"
+            f"IPv4 / Gateway: {ipv4} / {gateway}\n"
+            f"DNS Servers: {dns} · NCSI: {ncsi}"
+            f"{top_cpu_line}\n\n"
+            f"Live Connectivity & Speed Tests:\n"
+            f"• Direct TCP (1.1.1.1:443): {tcp_ok}\n"
+            f"• DNS Lookup (officecdn.microsoft.com): {dns_ok}\n"
+            f"• Microsoft Connect Test: {http_ok}\n"
+            f"• Live Download Speed (Cloudflare 1 MB): {speed_str}"
+            f"{stopped_line}"
+        )
+
+        if reboot_needed:
+            if switched_disk:
+                lead = (
+                    "Mockingbird restored Start Menu Search (WSearch) & WARP UI JIT rendering (WarpJITSvc), "
+                    "disabled heavy DWM shaders & RDP throttling, and switched your Windows C: drive to the fast "
+                    "Red Hat VirtIO-SCSI controller with a dedicated I/O thread.\n\n"
+                    "Restart the Windows VM now to boot on the fast VirtIO-SCSI disk and full UI tweaks."
+                )
+                title = "Restart Windows VM to Activate VirtIO-SCSI Speedup?"
+            elif switched_virtio or vioscsi_staged:
+                lead = (
+                    "Mockingbird restored Start Menu Search (WSearch) & WARP UI JIT rendering (WarpJITSvc), "
+                    "disabled heavy DWM shaders & RDP throttling, and installed the Red Hat VirtIO NIC, QXL WDDM Display, "
+                    "and VirtIO-SCSI Disk drivers.\n\n"
+                    "Restart the Windows VM once so Windows binds the new VirtIO-SCSI controller & QXL WDDM display "
+                    "(then run 'Fix Speed, Start Menu & Internet…' one more time to safely flip the C: drive onto VirtIO-SCSI)."
+                )
+                title = "Restart Windows VM to Activate Speed Upgrades?"
+            elif not https_ok:
+                lead = (
+                    "Mockingbird restored Start Menu Search (WSearch) & WARP UI JIT rendering, repaired Windows services & DNS (1.1.1.1 / 8.8.8.8), "
+                    "and ran a full Winsock + TCP/IP reset, which requires a Windows VM restart to take effect."
+                )
+                title = "Restart Windows VM to Finish Reset?"
+            else:
+                lead = (
+                    "Mockingbird restored Start Menu Search (WSearch) & WARP UI JIT rendering (WarpJITSvc), "
+                    "disabled heavy DWM shaders, unlocked 60 FPS RDP & enforced VBS/HVCI off "
+                    "(restart the Windows VM once so all driver & RDP changes take full effect)."
+                )
+                title = "Restart Windows VM to Apply Speed Fixes?"
+            reply = QMessageBox.question(
+                self,
+                title,
+                lead
+                + "\n\n"
+                + summary
+                + "\n\nShut down the Windows VM cleanly now so you can restart it with the upgrades?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if reply == QMessageBox.StandardButton.Yes:
+                try:
+                    engine.shutdown_vm(vm)
+                except Exception:
+                    pass
+                self._refresh_all()
+            return
+
+        if https_ok:
+            QMessageBox.information(
+                self,
+                "Windows Speed, Start Menu & Internet Verified",
+                "Start Menu Search (WSearch), WARP UI rendering, and Windows internet are restored and verified.\n\n"
+                + summary,
+            )
+        else:
+            QMessageBox.warning(
+                self,
+                "Windows Speed & Internet Diagnostic",
+                "Repairs were applied, but the live HTTP test still failed:\n\n" + summary,
+            )
+
+    def _on_fix_internet_fail(self, err: str) -> None:
+        self.launch_progress.setRange(0, 100)
+        self.launch_progress.setValue(0)
+        self.launch_cancel_btn.setVisible(False)
+        self.launch_detail.setText(err)
+        self._refresh_all()
+        if err != "Cancelled.":
+            QMessageBox.warning(self, "Fix Windows Internet", err)
+
+    def _restore_pre_strip_snapshot(self) -> None:
+        vm = engine.get_default_windows_vm(self.settings)
+        if vm is None:
+            return
+        reply = QMessageBox.question(
+            self,
+            "Restore Pre-Strip Snapshot",
+            f"Restore '{vm.name}' back to its 'pre-app-engine-strip' safety snapshot?\n\n"
+            "Any changes made inside Windows since the strip ran will be reverted.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        ok, msg = engine.restore_vm_snapshot(vm, "pre-app-engine-strip")
+        if ok:
+            vm.stripped_app_engine = False
+            engine.save_vm(vm)
+            QMessageBox.information(self, "Snapshot Restored", msg)
+        else:
+            QMessageBox.warning(self, "Restore Snapshot Failed", msg)
+        self._refresh_all()
+
+    def _build_stripped_windows_iso(self) -> None:
+        if getattr(self, "iso_worker", None) is not None and self.iso_worker.isRunning():
+            return
+        extractor, writer = engine.find_iso_builder_tools()
+        if not extractor or not writer:
+            missing = []
+            if not extractor:
+                missing.append("udisksctl or 7z (7zip)")
+            if not writer:
+                missing.append("xorriso (libisoburn)")
+            reply = QMessageBox.question(
+                self,
+                "ISO Builder Tool Missing",
+                "Missing required ISO tool: " + ", ".join(missing) + ".\n\n"
+                "Would you like Mockingbird to install it now?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            )
+            if reply == QMessageBox.StandardButton.Yes:
+                self._install_missing_deps()
+            return
+
+        default_vm = engine.get_default_windows_vm(self.settings)
+        def_user = default_vm.rdp_user if default_vm and default_vm.rdp_user else "Windows"
+        def_pass = default_vm.rdp_password if default_vm and default_vm.rdp_password else ""
+
+        dlg = BuildStrippedIsoDialog(default_user=def_user, default_pass=def_pass, parent=self)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        vals = dlg.values()
+
+        self._active_launch_vm = None
+        self.launch_title.setText("Building Stripped Windows 11 App-Engine ISO")
+        self.launch_detail.setText("Preparing Windows 11 ISO extraction…")
+        self.launch_progress.setRange(0, 0)
+        self.launch_open_desktop_btn.setVisible(False)
+        self.launch_cancel_btn.setVisible(True)
+        self.launch_banner.setVisible(True)
+
+        worker = BuildStrippedIsoWorker(
+            source_iso=vals["source_iso"],
+            output_iso=vals["output_iso"],
+            username=vals["username"],
+            password=vals["password"],
+            edition=vals["edition"],
+            product_key=vals["product_key"],
+            locale=vals["locale"],
+            create_vm_after=vals["create_vm_after"],
+            vm_name=vals["vm_name"],
+            parent=self,
+        )
+        worker.status.connect(self.launch_detail.setText)
+        worker.succeeded.connect(self._on_build_iso_ok)
+        worker.failed.connect(self._on_build_iso_fail)
+        self.iso_worker = worker
+        worker.start()
+        self._refresh_all()
+
+    def _on_build_iso_ok(self, info: dict) -> None:
+        self.launch_progress.setRange(0, 100)
+        self.launch_progress.setValue(100)
+        self.launch_cancel_btn.setVisible(False)
+        iso_path = str(info.get("iso_path") or "")
+        vm_name = str(info.get("vm_name") or "")
+        vm_id = str(info.get("vm_id") or "")
+        self.launch_detail.setText(f"Stripped Windows 11 ISO ready: {iso_path}")
+        QTimer.singleShot(6000, lambda: self.launch_banner.setVisible(False))
+        self._refresh_all()
+
+        if vm_id:
+            vm = next((v for v in engine.list_vms() if v.id == vm_id), None)
+            if vm is not None:
+                self.settings.default_windows_vm_id = vm.id
+                engine.save_settings(self.settings)
+                self._refresh_all()
+                reply = QMessageBox.question(
+                    self,
+                    "Stripped Windows 11 ISO & VM Ready",
+                    f"Built stripped Windows 11 App-Engine ISO:\n{iso_path}\n\n"
+                    f"Created new VM '{vm_name}' pre-configured for Coherence.\n\n"
+                    "Start installing Windows 11 automatically right now?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                )
+                if reply == QMessageBox.StandardButton.Yes:
+                    try:
+                        engine.start_vm(vm, headless=False, attach_iso=True, force_desktop=True)
+                    except Exception as exc:
+                        QMessageBox.warning(self, "Could Not Start VM", str(exc))
+                    self._refresh_all()
+                return
+
+        QMessageBox.information(
+            self,
+            "Stripped Windows 11 ISO Ready",
+            f"Built zero-touch Windows 11 App-Engine ISO:\n{iso_path}\n\n"
+            "Attach this ISO when creating a new Windows 11 VM in Mockingbird — it will install "
+            "automatically with Remote Desktop, Coherence, silent UAC, and full bloatware removal.",
+        )
+
+    def _on_build_iso_fail(self, err: str) -> None:
+        self.launch_progress.setRange(0, 100)
+        self.launch_progress.setValue(0)
+        self.launch_cancel_btn.setVisible(False)
+        self.launch_detail.setText(err)
+        self._refresh_all()
+        if err != "ISO build cancelled.":
+            QMessageBox.warning(self, "Build Stripped Windows 11 ISO", err)
 
     def _pick_and_run_windows_file(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
@@ -3125,19 +3778,6 @@ class MockingbirdWindow(QMainWindow):
         title: str = "",
         start_app: Optional[dict] = None,
     ) -> None:
-        if vm.os_type == "windows" and not (vm.rdp_password or "").strip():
-            dlg = WindowsCredentialsDialog(
-                vm,
-                purpose="Windows Coherence",
-                allow_cd_fallback=True,
-                parent=self,
-            )
-            if dlg.exec() != QDialog.DialogCode.Accepted:
-                return
-            if dlg.use_cd_instead:
-                self._prepare_guest_tools_cd(vm)
-                return
-
         if self.launch_worker is not None and self.launch_worker.isRunning():
             self.launch_worker.cancel()
             self.launch_worker.wait(1000)
@@ -3156,6 +3796,7 @@ class MockingbirdWindow(QMainWindow):
         self.launch_title.setText(f"Opening {target_name} in {vm.name} (Coherence Mode)")
         self.launch_detail.setText("Preparing Windows Coherence session…")
         self.launch_progress.setRange(0, 0)
+        self.launch_open_desktop_btn.setVisible(not bool(getattr(vm, "coherence_only", False)))
         self.launch_cancel_btn.setVisible(True)
         self.launch_banner.setVisible(True)
 
@@ -3192,9 +3833,6 @@ class MockingbirdWindow(QMainWindow):
         QTimer.singleShot(5000, lambda: self.launch_banner.setVisible(False))
 
     def _on_coherence_launch_fail(self, err: str) -> None:
-        self._coherence_mode_active = False
-        self._update_dock_start_pin(force=True)
-        self._refresh_tray_menu()
         self.launch_detail.setText(err)
         self.launch_progress.setRange(0, 100)
         self.launch_progress.setValue(0)
@@ -3206,153 +3844,36 @@ class MockingbirdWindow(QMainWindow):
     def _cancel_launch(self) -> None:
         if self.launch_worker is not None and self.launch_worker.isRunning():
             self.launch_worker.cancel()
+        if self.warm_worker is not None and self.warm_worker.isRunning():
+            self.warm_worker.cancel()
+        if self.strip_worker is not None and self.strip_worker.isRunning():
+            self.strip_worker.cancel()
+        if getattr(self, "uac_worker", None) is not None and self.uac_worker.isRunning():
+            self.uac_worker.cancel()
+        if getattr(self, "net_worker", None) is not None and self.net_worker.isRunning():
+            self.net_worker.cancel()
+        if getattr(self, "defender_worker", None) is not None and self.defender_worker.isRunning():
+            self.defender_worker.cancel()
+        if getattr(self, "iso_worker", None) is not None and self.iso_worker.isRunning():
+            self.iso_worker.cancel()
         self.launch_banner.setVisible(False)
 
     def _open_active_launch_vm_desktop(self) -> None:
-        start_w = getattr(self, "_start_worker", None)
-        if start_w is not None and start_w.isRunning():
-            start_w.request_spice()
-            self.launch_detail.setText("Opening raw SPICE Console…")
-            return
         if self._active_launch_vm is not None:
             self._open_vm_desktop(self._active_launch_vm)
 
     def _generate_coherence_reg(self) -> None:
         try:
-            out_bat = engine.write_coherence_setup_bat()
-            out_reg = engine.write_coherence_setup_reg()
-            out_gpu = engine.write_gpu_accel_setup_script()
+            out = engine.write_coherence_setup_reg()
             QMessageBox.information(
                 self,
-                "Coherence & GPU Setup Files Generated",
-                f"Created in your Linux Home folder:\n"
-                f"• {out_bat}\n• {out_reg}\n• {out_gpu}\n\n"
-                "Inside your Windows 11 VM:\n"
-                "1. Turn ON Settings → System → Remote Desktop (requires Windows 11 Pro/Enterprise + an Account Password, not only a PIN).\n"
-                "2. Enter that exact Windows Username & Password in Mockingbird VM Settings, then click Open Desktop.\n"
-                "3. Double-click \\\\tsclient\\LinuxHome\\Enable-Mockingbird-Coherence.bat to enable seamless RemoteApp & WDDM GPU graphics.",
+                "Coherence Setup File Generated",
+                f"Created:\n{out}\n\n"
+                "Inside your Windows VM, double-click \\\\tsclient\\LinuxHome\\Enable-Mockingbird-Coherence.reg "
+                "and accept the prompt to enable seamless RemoteApp Coherence windows.",
             )
         except Exception as exc:
             QMessageBox.critical(self, "Error", str(exc))
-
-    def _install_windows_gpu_pack(self) -> None:
-        vm = engine.get_default_windows_vm(self.settings)
-        if vm is None:
-            QMessageBox.information(
-                self,
-                "No Windows VM Found",
-                "Create or select a Windows virtual machine first before setting up Windows GPU & Guest Tools.",
-            )
-            return
-        self._setup_windows_gpu_and_tools(vm)
-
-    def _setup_windows_gpu_and_tools(self, vm: engine.VMProfile) -> None:
-        """Unified 1-click GPU & Guest Tools setup: uses Coherence if ready, otherwise prepares & inserts the MOCKINGBIRD CD."""
-        if engine.is_vm_running(vm) and engine.is_rdp_port_open(vm, timeout=0.45):
-            if not (vm.rdp_password or "").strip():
-                dlg = WindowsCredentialsDialog(
-                    vm,
-                    purpose="Windows GPU & Guest Tools Setup",
-                    allow_cd_fallback=True,
-                    parent=self,
-                )
-                if dlg.exec() != QDialog.DialogCode.Accepted:
-                    return
-                if dlg.use_cd_instead:
-                    self._prepare_guest_tools_cd(vm)
-                    return
-            try:
-                engine.run_windows_gpu_pack_install(vm)
-                QMessageBox.information(
-                    self,
-                    "Windows GPU & Guest Tools Setup Launched",
-                    f"Launched the automated GPU & Guest Tools installer inside '{vm.name}'.\n\n"
-                    "Accept the Windows administrator prompt if shown. It enables WDDM 60 FPS graphics, "
-                    "installs VirtIO/SPICE Guest Tools (copy/paste & VirtIO-GPU), and installs Microsoft's "
-                    "OpenCL, OpenGL, and Vulkan Compatibility Pack.\n\n"
-                    "Restart Windows once when it finishes so every driver loads cleanly.",
-                )
-                return
-            except Exception as exc:
-                reply = QMessageBox.question(
-                    self,
-                    "Automatic Login Failed — Use Guest Tools CD?",
-                    f"{exc}\n\n"
-                    "Would you like Mockingbird to prepare and insert the MOCKINGBIRD Guest Tools CD instead "
-                    "(no password or copy/paste needed)?",
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                    QMessageBox.StandardButton.Yes,
-                )
-                if reply == QMessageBox.StandardButton.Yes:
-                    self._prepare_guest_tools_cd(vm)
-                return
-
-        # VM is stopped or Remote Desktop isn't enabled yet: prepare & insert the all-in-one MOCKINGBIRD CD!
-        self._prepare_guest_tools_cd(vm)
-
-    def _prepare_guest_tools_cd(self, vm: Optional[engine.VMProfile] = None) -> None:
-        existing = getattr(self, "_tools_worker", None)
-        if existing is not None and existing.isRunning():
-            self.launch_banner.setVisible(True)
-            return
-        target_vm = vm or engine.get_default_windows_vm(self.settings)
-        self._tools_target_vm = target_vm
-        self.launch_title.setText("Preparing MOCKINGBIRD Guest Tools & GPU CD")
-        self.launch_detail.setText("Checking VirtIO Guest Tools cache and building CD image…")
-        self.launch_progress.setRange(0, 0)
-        self.launch_cancel_btn.setVisible(False)
-        self.launch_banner.setVisible(True)
-
-        worker = PrepareGuestToolsWorker(vm=target_vm, download_virtio=True, parent=self)
-        worker.status_changed.connect(self.launch_detail.setText)
-        worker.finished_ok.connect(self._on_guest_tools_cd_ready)
-        worker.failed.connect(self._on_guest_tools_cd_failed)
-        self._tools_worker = worker
-        worker.start()
-
-    def _on_guest_tools_cd_ready(self, iso_path: str, hot_inserted: bool, has_virtio: bool) -> None:
-        self._tools_worker = None
-        self.launch_banner.setVisible(False)
-        vm = getattr(self, "_tools_target_vm", None)
-        vm_name = vm.name if vm is not None else "your Windows VM"
-        virtio_note = (
-            "VirtIO Guest Tools (SPICE Clipboard + VirtIO-GPU) are bundled directly on the CD."
-            if has_virtio
-            else "Setup-Mockingbird-Windows.bat will automatically download VirtIO Guest Tools inside Windows."
-        )
-        if hot_inserted:
-            where_note = (
-                f"Inserted the MOCKINGBIRD CD directly into '{vm_name}'.\n\n"
-                "Inside Windows:\n"
-                "1. Open File Explorer → click the MOCKINGBIRD CD drive (D: or E:).\n"
-                "2. Double-click Setup-Mockingbird-Windows.bat and click Yes.\n\n"
-            )
-        elif vm is not None and engine.is_vm_running(vm):
-            where_note = (
-                f"The MOCKINGBIRD CD is ready ({Path(iso_path).name}). Because '{vm_name}' was started before "
-                "this update, restart the VM once so the MOCKINGBIRD CD drive appears automatically in File Explorer.\n\n"
-                "Then open the MOCKINGBIRD CD drive and double-click Setup-Mockingbird-Windows.bat.\n\n"
-            )
-        else:
-            where_note = (
-                f"The MOCKINGBIRD CD is ready and will mount automatically next time you start '{vm_name}'.\n\n"
-                "Once Windows boots:\n"
-                "1. Open File Explorer → click the MOCKINGBIRD CD drive (D: or E:).\n"
-                "2. Double-click Setup-Mockingbird-Windows.bat and click Yes.\n\n"
-            )
-        QMessageBox.information(
-            self,
-            "MOCKINGBIRD Guest Tools & GPU CD Ready",
-            where_note
-            + virtio_note
-            + "\n\nThat single click installs Copy & Paste, Coherence Mode, VirtIO-GPU drivers, "
-            "WDDM 60 FPS graphics, and Microsoft's OpenCL/OpenGL/Vulkan Compatibility Pack.",
-        )
-
-    def _on_guest_tools_cd_failed(self, err: str) -> None:
-        self._tools_worker = None
-        self.launch_banner.setVisible(False)
-        QMessageBox.critical(self, "Could Not Prepare Guest Tools CD", err)
 
     # ------------------------------------------------------------------
     # New VM Wizard Handlers
@@ -3489,7 +4010,6 @@ class MockingbirdWindow(QMainWindow):
         self.win_start_popup.sync_apps_requested.connect(self._sync_default_windows_apps)
         self.win_start_popup.open_desktop_requested.connect(self._open_default_windows_desktop)
         self.win_start_popup.open_mockingbird_requested.connect(self._bring_to_front)
-        self.win_start_popup.enter_coherence_requested.connect(self._enter_default_coherence_mode)
         self.win_start_popup.exit_coherence_requested.connect(self._exit_coherence_mode)
         self.win_start_popup.shutdown_vm_requested.connect(self._shutdown_default_windows_vm)
 
@@ -3520,23 +4040,32 @@ class MockingbirdWindow(QMainWindow):
         self.tray_menu.addAction(act_toggle)
 
         if win_vm is not None:
+            is_coh_only = bool(getattr(win_vm, "coherence_only", False))
+            vm_running = engine.is_vm_running(win_vm)
+
             act_ws = QAction(f"Windows Start Menu ({win_vm.name})", self.tray_menu)
             act_ws.triggered.connect(lambda: self._open_windows_start_menu(win_vm))
             self.tray_menu.addAction(act_ws)
 
             self.tray_menu.addSeparator()
-            if self._coherence_mode_active:
-                act_exit_coh = QAction("Exit Coherence Mode (Hide Dock Start Menu)", self.tray_menu)
-                act_exit_coh.triggered.connect(self._exit_coherence_mode)
-                self.tray_menu.addAction(act_exit_coh)
+            if is_coh_only:
+                if not vm_running:
+                    act_start_unseen = QAction("Start Unseen App Engine (Coherence)", self.tray_menu)
+                    act_start_unseen.triggered.connect(lambda: self._start_warm_coherence(win_vm, silent=False))
+                    self.tray_menu.addAction(act_start_unseen)
             else:
-                act_enter_coh = QAction("Enter Coherence Mode (Show Dock Start Menu)", self.tray_menu)
-                act_enter_coh.triggered.connect(lambda: self._enter_coherence_mode(win_vm))
-                self.tray_menu.addAction(act_enter_coh)
+                if self._coherence_mode_active:
+                    act_exit_coh = QAction("Exit Coherence Mode (Hide Dock Start Menu)", self.tray_menu)
+                    act_exit_coh.triggered.connect(self._exit_coherence_mode)
+                    self.tray_menu.addAction(act_exit_coh)
+                else:
+                    act_enter_coh = QAction("Enter Coherence Mode (Show Dock Start Menu)", self.tray_menu)
+                    act_enter_coh.triggered.connect(lambda: self._enter_coherence_mode(win_vm))
+                    self.tray_menu.addAction(act_enter_coh)
 
-            act_desk = QAction(f"Open {win_vm.name} Desktop", self.tray_menu)
-            act_desk.triggered.connect(lambda: self._open_vm_desktop(win_vm))
-            self.tray_menu.addAction(act_desk)
+                act_desk = QAction(f"Open {win_vm.name} Desktop", self.tray_menu)
+                act_desk.triggered.connect(lambda: self._open_vm_desktop(win_vm))
+                self.tray_menu.addAction(act_desk)
 
             act_exe = QAction("Run Windows File (.exe / .msi)…", self.tray_menu)
             act_exe.triggered.connect(self._pick_and_run_windows_file)
@@ -3546,7 +4075,7 @@ class MockingbirdWindow(QMainWindow):
             act_sync.triggered.connect(lambda: self._sync_windows_apps(win_vm, silent=False))
             self.tray_menu.addAction(act_sync)
 
-            if engine.is_vm_running(win_vm):
+            if vm_running:
                 is_paused = engine.is_vm_paused(win_vm)
                 act_pause = QAction(
                     f"Resume {win_vm.name}" if is_paused else f"Pause {win_vm.name} (0% CPU)",
@@ -3554,6 +4083,12 @@ class MockingbirdWindow(QMainWindow):
                 )
                 act_pause.triggered.connect(lambda: self._toggle_pause_vm(win_vm))
                 self.tray_menu.addAction(act_pause)
+
+            if is_coh_only:
+                self.tray_menu.addSeparator()
+                act_maint = QAction("Maintenance Desktop (Troubleshooting)", self.tray_menu)
+                act_maint.triggered.connect(lambda: self._open_vm_desktop(win_vm))
+                self.tray_menu.addAction(act_maint)
 
         self.tray_menu.addSeparator()
         act_quit = QAction("Quit Mockingbird", self.tray_menu)
@@ -3608,25 +4143,13 @@ class MockingbirdWindow(QMainWindow):
         engine.save_settings(self.settings)
         self._update_dock_start_pin(force=True)
 
-    def _sync_coherence_and_dock_state(
-        self,
-        win_vms: list[engine.VMProfile],
-        vm_states: Optional[dict[str, tuple[bool, bool, bool, bool]]] = None,
-    ) -> None:
-        running_win = [
-            v for v in win_vms
-            if (vm_states[v.id][0] if vm_states and v.id in vm_states else engine.is_vm_running(v))
-        ]
+    def _sync_coherence_and_dock_state(self, win_vms: list[engine.VMProfile]) -> None:
+        running_win = [v for v in win_vms if engine.is_vm_running(v)]
         if not running_win:
             self._coherence_mode_active = False
         else:
             for v in running_win:
-                bridge_live = (
-                    vm_states[v.id][3]
-                    if vm_states and v.id in vm_states
-                    else engine.is_coherence_host_alive(v)
-                )
-                if v.coherence_enabled and bridge_live:
+                if v.coherence_enabled and engine.is_rdp_port_open(v, timeout=0.18):
                     self._coherence_mode_active = True
                     if v.id not in self._auto_synced_vm_ids and not engine.load_cached_windows_apps(v):
                         self._auto_synced_vm_ids.add(v.id)
@@ -3649,38 +4172,27 @@ class MockingbirdWindow(QMainWindow):
         self._dock_start_pinned = should_pin
         engine.set_dock_windows_start_pinned(should_pin)
 
-    def _on_vm_coherence_switch(self, vm: engine.VMProfile, enabled: bool) -> None:
-        if enabled:
-            self._enter_coherence_mode(vm)
-        else:
-            self._exit_coherence_mode(vm)
-
-    def _enter_default_coherence_mode(self) -> None:
-        vm = engine.get_default_windows_vm(self.settings)
-        if vm is not None:
-            self._enter_coherence_mode(vm)
-        else:
-            self._bring_to_front()
-
     def _enter_coherence_mode(self, vm: engine.VMProfile) -> None:
         self._coherence_mode_active = True
         self._update_dock_start_pin(force=True)
         self._refresh_tray_menu()
-        self._start_coherence_worker(
-            vm,
-            program="C:\\Windows\\explorer.exe",
-            title="Windows Explorer",
-        )
+        if getattr(vm, "coherence_only", False):
+            self._start_warm_coherence(vm, silent=False)
+        else:
+            self._start_coherence_worker(
+                vm,
+                program="C:\\Windows\\explorer.exe",
+                title="Windows Explorer",
+            )
 
-    def _exit_coherence_mode(self, target_vm: Optional[engine.VMProfile] = None) -> None:
+    def _exit_coherence_mode(self) -> None:
         self._coherence_mode_active = False
         self.win_start_popup.hide()
         self._update_dock_start_pin(force=True)
         self._refresh_tray_menu()
-        vm = target_vm if isinstance(target_vm, engine.VMProfile) else engine.get_default_windows_vm(self.settings)
+        vm = engine.get_default_windows_vm(self.settings)
         if vm is not None and engine.is_vm_running(vm):
             self._open_vm_desktop(vm)
-        self._refresh_all()
 
     def _toggle_windows_start_menu(self, activation_token: str = "") -> None:
         if self.win_start_popup.isVisible():
@@ -3707,7 +4219,6 @@ class MockingbirdWindow(QMainWindow):
 
         running = engine.is_vm_running(target_vm)
         rdp_ready = running and engine.is_rdp_port_open(target_vm, timeout=0.25)
-        coherence_active = bool(rdp_ready and engine.is_coherence_host_alive(target_vm))
         apps = engine.load_cached_windows_apps(target_vm)
         syncing = self.sync_worker is not None and self.sync_worker.isRunning()
         self.win_start_popup.set_state(
@@ -3716,13 +4227,12 @@ class MockingbirdWindow(QMainWindow):
             rdp_ready,
             apps,
             syncing=syncing,
-            coherence_active=coherence_active,
+            coherence_only=bool(getattr(target_vm, "coherence_only", False)),
         )
         self.win_start_popup.show_near_dock(activation_token=activation_token)
 
-        # Only auto-sync in the background if a Coherence session is already active
-        # (never open an unsolicited RDP login while the user is in Full Desktop SPICE mode)
-        if rdp_ready and engine.is_coherence_host_alive(target_vm) and not apps and not syncing:
+        # If Coherence is already ready and we haven't synced apps yet, auto-sync right away
+        if rdp_ready and not apps and not syncing:
             self._sync_windows_apps(target_vm, silent=True)
 
     def _sync_default_windows_apps(self) -> None:
@@ -3734,8 +4244,6 @@ class MockingbirdWindow(QMainWindow):
 
     def _sync_windows_apps(self, vm: engine.VMProfile, silent: bool = False) -> None:
         if self.sync_worker is not None and self.sync_worker.isRunning():
-            return
-        if silent and not engine.is_coherence_host_alive(vm):
             return
         if not engine.find_freerdp_bin():
             if not silent:
@@ -3756,7 +4264,12 @@ class MockingbirdWindow(QMainWindow):
             running = engine.is_vm_running(vm)
             rdp_ready = running and engine.is_rdp_port_open(vm, timeout=0.2)
             self.win_start_popup.set_state(
-                vm.name, running, rdp_ready, engine.load_cached_windows_apps(vm), syncing=True
+                vm.name,
+                running,
+                rdp_ready,
+                engine.load_cached_windows_apps(vm),
+                syncing=True,
+                coherence_only=bool(getattr(vm, "coherence_only", False)),
             )
         self._refresh_coherence_controls(engine.get_windows_vms(), engine.is_mockingbird_default_for_windows_files())
 
@@ -3765,7 +4278,14 @@ class MockingbirdWindow(QMainWindow):
         if vm is not None and self.win_start_popup.isVisible():
             running = engine.is_vm_running(vm)
             rdp_ready = running and engine.is_rdp_port_open(vm, timeout=0.2)
-            self.win_start_popup.set_state(vm.name, running, rdp_ready, apps, syncing=False)
+            self.win_start_popup.set_state(
+                vm.name,
+                running,
+                rdp_ready,
+                apps,
+                syncing=False,
+                coherence_only=bool(getattr(vm, "coherence_only", False)),
+            )
         self._refresh_all()
         if not getattr(self, "_sync_silent", True) and self.tray_icon is not None:
             self.tray_icon.showMessage(
@@ -3781,7 +4301,12 @@ class MockingbirdWindow(QMainWindow):
             running = engine.is_vm_running(vm)
             rdp_ready = running and engine.is_rdp_port_open(vm, timeout=0.2)
             self.win_start_popup.set_state(
-                vm.name, running, rdp_ready, engine.load_cached_windows_apps(vm), syncing=False
+                vm.name,
+                running,
+                rdp_ready,
+                engine.load_cached_windows_apps(vm),
+                syncing=False,
+                coherence_only=bool(getattr(vm, "coherence_only", False)),
             )
         self._refresh_all()
         if not getattr(self, "_sync_silent", True):
@@ -3832,6 +4357,15 @@ class MockingbirdWindow(QMainWindow):
         if self.launch_worker is not None and self.launch_worker.isRunning():
             self.launch_worker.cancel()
             self.launch_worker.wait(500)
+        if self.warm_worker is not None and self.warm_worker.isRunning():
+            self.warm_worker.cancel()
+            self.warm_worker.wait(500)
+        if self.strip_worker is not None and self.strip_worker.isRunning():
+            self.strip_worker.cancel()
+            self.strip_worker.wait(500)
+        if getattr(self, "uac_worker", None) is not None and self.uac_worker.isRunning():
+            self.uac_worker.cancel()
+            self.uac_worker.wait(500)
         if self.sync_worker is not None and self.sync_worker.isRunning():
             self.sync_worker.wait(500)
         self.ipc_server.stop()
@@ -3855,6 +4389,7 @@ def main() -> int:
     initial_file = ""
     open_windows_start = False
     start_minimized = False
+    warm_coherence = False
     initial_widget_msg: Optional[dict] = None
 
     args = sys.argv[1:]
@@ -3865,6 +4400,8 @@ def main() -> int:
             open_windows_start = True
         elif arg in ("--minimized", "--tray"):
             start_minimized = True
+        elif arg == "--warm-coherence":
+            warm_coherence = True
         elif arg == "--run-file":
             initial_widget_msg = {"action": "run_file"}
         elif arg == "--launch-quick" and idx + 1 < len(args):
@@ -3894,6 +4431,9 @@ def main() -> int:
     if open_windows_start:
         if send_to_existing_instance(action="toggle_windows_start"):
             return 0
+    elif warm_coherence and start_minimized:
+        if send_to_existing_instance(action="start_vm"):
+            return 0
     elif initial_widget_msg is None and send_to_existing_instance(initial_file):
         return 0
 
@@ -3908,6 +4448,7 @@ def main() -> int:
         initial_file=initial_file,
         open_windows_start=open_windows_start,
         start_minimized=start_minimized,
+        warm_coherence=warm_coherence,
     )
     if initial_widget_msg is not None:
         QTimer.singleShot(250, lambda m=initial_widget_msg: win._on_widget_ipc_action(m))

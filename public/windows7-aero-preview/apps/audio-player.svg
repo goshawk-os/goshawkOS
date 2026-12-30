@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#9AE5FF"/>
+      <stop offset="52%" stop-color="#2898E8"/>
+      <stop offset="100%" stop-color="#0D52A0"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.82"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <filter id="sh" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#0F172A" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+  <g filter="url(#sh)">
+    <rect x="6" y="6" width="52" height="52" rx="11" fill="url(#bg)" stroke="#0A3E7D" stroke-width="1.5"/>
+    <rect x="7.5" y="7.5" width="49" height="49" rx="9.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1"/>
+    <path d="M 8.5 16 C 8.5 11.2 12 8.5 16.5 8.5 L 47.5 8.5 C 52 8.5 55.5 11.2 55.5 16 L 55.5 29 C 44 33.5 20 33.5 8.5 29 Z" fill="url(#gloss)"/>
+    <path d="M 27 42 L 27 21 L 45 17 L 45 37" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+     <ellipse cx="22.5" cy="43" rx="5.5" ry="4" fill="#FFFFFF"/>
+     <ellipse cx="40.5" cy="38.5" rx="5.5" ry="4" fill="#FFFFFF"/>
+  </g>
+</svg>

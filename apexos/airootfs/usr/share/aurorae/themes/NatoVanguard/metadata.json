@@ -1,0 +1,16 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Email": "hello@goshawk-os.com",
+        "Name": "NATO Vanguard"
+      }
+    ],
+    "Description": "NATO Vanguard — Woodland olive drab, coyote tan & tactical brass chamfered camo window borders for KDE Plasma 6",
+    "Id": "NatoVanguard",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard",
+    "Version": "2.0"
+  },
+  "X-Plasma-API": "5.0"
+}

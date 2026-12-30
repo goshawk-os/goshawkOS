@@ -1,9 +1,13 @@
 [kdeglobals][KDE]
 widgetStyle=kvantum
 SingleClick=false
+AnimationDurationFactor=0.65
 
 [kdeglobals][General]
 ColorScheme=GoshawkPrism
+accentColorFromWallpaper=false
+font=Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [kdeglobals][Icons]
 Theme=Goshawk-Prism
@@ -30,7 +34,7 @@ blurEnabled=true
 contrastEnabled=true
 
 [kcminputrc][Mouse]
-cursorTheme=breeze_cursors
+cursorTheme=Goshawk-Prism-Cursors
 
 [ksplashrc][KSplash]
 Theme=org.goshawk.prism

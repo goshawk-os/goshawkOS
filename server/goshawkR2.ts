@@ -17,7 +17,7 @@ export function getConfiguredR2PublicBase(): string {
     process.env.R2_PUBLIC_BASE_URL ||
     process.env.CF_R2_PUBLIC_BASE_URL ||
     process.env.APEXOS_R2_BASE ||
-    'https://downloads.goshawk-os.com'
+    'https://pub-6df4f2807a8a40499f47ad853a2a5565.r2.dev'
   )
     .trim()
     .replace(/\/+$/, '');
@@ -229,28 +229,36 @@ interface R2ObjectEntry {
   lastModified: string;
 }
 
-const publicUrlProbeCache = new Map<string, { ok: boolean; checkedAt: number }>();
+const publicUrlProbeCache = new Map<string, { status: 'ok' | 'not_found' | 'unreachable'; checkedAt: number }>();
 let r2ObjectListCache: { bucket: string; objects: R2ObjectEntry[]; fetchedAt: number } | null = null;
 
-async function isPublicUrlReachable(url: string): Promise<boolean> {
+async function probePublicUrl(url: string): Promise<'ok' | 'not_found' | 'unreachable'> {
   const now = Date.now();
   const cached = publicUrlProbeCache.get(url);
   if (cached && now - cached.checkedAt < 120_000) {
-    return cached.ok;
+    return cached.status;
   }
   try {
     const res = await fetch(url, {
       method: 'HEAD',
       redirect: 'follow',
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(3500),
     });
-    const ok = res.ok;
-    publicUrlProbeCache.set(url, { ok, checkedAt: now });
-    return ok;
+    const status: 'ok' | 'not_found' | 'unreachable' = res.ok
+      ? 'ok'
+      : res.status === 404 || res.status === 410
+        ? 'not_found'
+        : 'unreachable';
+    publicUrlProbeCache.set(url, { status, checkedAt: now });
+    return status;
   } catch {
-    publicUrlProbeCache.set(url, { ok: false, checkedAt: now });
-    return false;
+    publicUrlProbeCache.set(url, { status: 'unreachable', checkedAt: now });
+    return 'unreachable';
   }
+}
+
+async function isPublicUrlReachable(url: string): Promise<boolean> {
+  return (await probePublicUrl(url)) === 'ok';
 }
 
 async function listR2ObjectsCached(cfg: R2Config, force = false): Promise<R2ObjectEntry[]> {
@@ -323,16 +331,18 @@ export async function resolveGoshawkR2Download(
   const cleanBase = fallbackPublicBase.trim().replace(/\/+$/, '');
   const directUrl = `${cleanBase}/${encodePath(preferredKey)}`;
 
-  // 1. If the configured public CDN/R2 custom domain responds 200 OK, use it directly
-  if (cleanBase && (await isPublicUrlReachable(directUrl))) {
-    let host = 'Cloudflare R2 Global Edge';
-    try {
-      host = new URL(cleanBase).host;
-    } catch {}
+  let mirrorHost = 'Cloudflare R2 Global Edge';
+  try {
+    if (cleanBase) mirrorHost = new URL(cleanBase).host;
+  } catch {}
+
+  // 1. Probe the configured public CDN/R2 custom domain
+  const probeStatus = cleanBase ? await probePublicUrl(directUrl) : 'not_found';
+  if (probeStatus === 'ok') {
     return {
       url: directUrl,
       filename: preferredKey,
-      mirrorHost: host,
+      mirrorHost,
       viaPresigned: false,
     };
   }
@@ -340,6 +350,16 @@ export async function resolveGoshawkR2Download(
   // 2. Fallback: generate a direct 2-hour Cloudflare R2 presigned GET URL using server R2 credentials
   const cfg = getR2Config();
   if (!cfg) {
+    // If the server-side HEAD probe was merely blocked by sandbox egress or Cloudflare WAF/timeout
+    // (not an explicit 404), let the visitor's own browser follow the direct R2 public URL.
+    if (cleanBase && probeStatus === 'unreachable') {
+      return {
+        url: directUrl,
+        filename: preferredKey,
+        mirrorHost,
+        viaPresigned: false,
+      };
+    }
     return null;
   }
 
@@ -407,7 +427,7 @@ goshawkR2Router.get('/status', requireGoshawkAdmin, (_req, res) => {
   return res.json({
     configured: Boolean(cfg),
     bucket: cfg?.bucket || null,
-    publicBaseUrl: cfg?.publicBaseUrl || 'https://downloads.goshawk-os.com',
+    publicBaseUrl: cfg?.publicBaseUrl || 'https://pub-6df4f2807a8a40499f47ad853a2a5565.r2.dev',
   });
 });
 

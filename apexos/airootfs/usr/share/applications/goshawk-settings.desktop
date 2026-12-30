@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=System Settings
+Name=Goshawk Settings
 GenericName=Coast System Settings
 Comment=macOS-inspired System Settings for Goshawk Coast
 Exec=/usr/local/bin/goshawk-settings %U

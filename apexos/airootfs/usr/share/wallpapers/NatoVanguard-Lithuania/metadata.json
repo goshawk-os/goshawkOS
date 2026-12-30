@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Lithuania",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Lithuania (M05 / M11 Lithuanian Forest)"
+  }
+}

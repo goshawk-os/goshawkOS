@@ -45,7 +45,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <span class="ver-tag">Aegis v2.1.0</span>
+        <span class="ver-tag">Aegis v2.2.0</span>
         <span class="telemetry-tag">Zero Telemetry</span>
       </div>
     </aside>
@@ -69,7 +69,7 @@
           <label class="toggle-row">
             <div>
               <strong>Native Tracker &amp; Ad Blocker</strong>
-              <p>Blocks 166 third-party analytics, ad-tech, and session-recorder domains inside Chromium's network engine.</p>
+              <p>Blocks 166 third-party analytics, ad-tech, and session-recorder domains inside Aegis's native network engine.</p>
             </div>
             <input id="set-trackers" type="checkbox" checked />
           </label>
@@ -194,7 +194,7 @@
           <label class="toggle-row">
             <div>
               <strong>Use Aegis Settings &amp; About Pages</strong>
-              <p>Automatically routes Chromium's Settings and About menu items to Aegis's native Settings and About Aegis pages.</p>
+              <p>Automatically routes browser Settings and About menu items to Aegis's native Settings and About Aegis pages.</p>
             </div>
             <input id="set-intercept" type="checkbox" checked />
           </label>
@@ -206,7 +206,7 @@
         <header class="panel-head">
           <div>
             <h1>Engine &amp; Advanced</h1>
-            <p>Direct access to deep Chromium engine controls while keeping Aegis branding and zero-telemetry policies intact.</p>
+            <p>Direct access to deep Aegis engine controls while keeping Aegis branding and zero-telemetry policies intact.</p>
           </div>
         </header>
 
@@ -241,7 +241,7 @@
 
           <div class="raw-engine-bar">
             <div>
-              <strong>Need full raw Chromium settings?</strong>
+              <strong>Need full raw engine settings?</strong>
               <p>Temporarily bypasses Aegis Settings routing for one tab so you can inspect every low-level engine preference.</p>
             </div>
             <button id="open-raw-settings" type="button" class="btn-secondary">Open Engine Settings</button>
@@ -258,7 +258,7 @@
           <div class="about-meta">
             <span class="about-edition">Neon Obsidian Edition</span>
             <h1>Aegis Browser</h1>
-            <p class="about-version">Version <strong>2.1.0</strong> (64-bit Linux · Zero-Telemetry Build)</p>
+            <p class="about-version">Version <strong>2.2.0</strong> (64-bit · Zero-Telemetry Build)</p>
             <div class="about-status-line">
               <span class="dot-ok"></span>
               <span>Zero telemetry verified · Privacy Sandbox stripped · Isolated profile active</span>
@@ -271,11 +271,11 @@
           <dl class="spec-grid">
             <div>
               <dt>Browser Identity</dt>
-              <dd>Aegis Browser 2.1.0 (Goshawk OS &amp; Linux)</dd>
+              <dd>Aegis Browser 2.2.0 (Goshawk OS, Linux &amp; Windows)</dd>
             </div>
             <div>
               <dt>Rendering Engine</dt>
-              <dd id="about-engine">Chromium (Zero-Telemetry Hardened)</dd>
+              <dd id="about-engine">Aegis Core (Zero-Telemetry Hardened)</dd>
             </div>
             <div>
               <dt>Operating System</dt>
@@ -287,7 +287,7 @@
             </div>
             <div>
               <dt>System Policy</dt>
-              <dd><code>/etc/chromium/policies/managed/aegis-zero-telemetry.json</code></dd>
+              <dd>Managed Zero-Telemetry Policy (Active)</dd>
             </div>
             <div>
               <dt>Protection Rules</dt>
@@ -299,12 +299,12 @@
         <div class="card">
           <h2>Zero-Telemetry Guarantees</h2>
           <ul class="guarantee-list">
-            <li><strong>No Google Cloud Telemetry:</strong> Background networking, component auto-pings, domain reliability, crash reporting, Safe Browsing telemetry, and Google Sync are disabled at both flag and managed policy level.</li>
-            <li><strong>No Ad Tracking Frameworks:</strong> Chromium Privacy Sandbox (Topics API, FLEDGE, Ad Measurement, Attribution Reporting) is fully stripped.</li>
+            <li><strong>No Cloud Telemetry:</strong> Background networking, component auto-pings, domain reliability, crash reporting, Safe Browsing telemetry, and cloud sync are disabled at both flag and managed policy level.</li>
+            <li><strong>No Ad Tracking Frameworks:</strong> Privacy Sandbox (Topics API, FLEDGE, Ad Measurement, Attribution Reporting) is fully stripped.</li>
             <li><strong>Compatibility-First Privacy:</strong> Strict third-party cookie blocking and WebRTC non-proxied UDP protection keep video calls, banking, and OAuth logins working seamlessly.</li>
             <li><strong>Local Diagnostics:</strong> Run <code>aegis --diagnostics</code> in your terminal anytime to audit every active privacy control.</li>
           </ul>
-          <p class="about-credit">Aegis Browser is an independent, privacy-first browser built with the Neon Obsidian design language, powered by the open-source Chromium rendering engine.</p>
+          <p class="about-credit">Aegis Browser is an independent, privacy-first browser built with the Neon Obsidian design language and a zero-telemetry Blink rendering engine.</p>
         </div>
       </section>
     </main>

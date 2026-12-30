@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Finland",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Finland (M05 Finnish Boreal Woodland)"
+  }
+}

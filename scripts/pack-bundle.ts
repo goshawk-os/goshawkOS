@@ -115,6 +115,9 @@ async function packBundle() {
         [
           '-czf',
           overlayTarPath,
+          '--exclude=__pycache__',
+          '--exclude=*.pyc',
+          '--exclude=*.pyo',
           '-C',
           apexosDir,
           'airootfs',
@@ -155,6 +158,18 @@ async function packBundle() {
           fs.renameSync(extractedPrism, path.resolve(stagePkg, 'Goshawk-Prism'));
         }
       }
+      const prismCursorsTar = path.resolve(rootDir, 'public', 'goshawk-prism-cursors.tar.gz');
+      if (fs.existsSync(prismCursorsTar)) {
+        const cursTmp = path.resolve(stageRoot, 'prism-cursors-tmp');
+        fs.mkdirSync(cursTmp, { recursive: true });
+        execFileSync('tar', ['-xzf', prismCursorsTar, '-C', cursTmp], { stdio: 'ignore' });
+        const extractedCursors = path.resolve(cursTmp, 'Goshawk-Prism-Cursors');
+        if (fs.existsSync(extractedCursors)) {
+          fs.rmSync(path.resolve(extractedCursors, 'install-goshawk-prism-cursors.sh'), { force: true });
+          fs.rmSync(path.resolve(extractedCursors, 'README.txt'), { force: true });
+          fs.renameSync(extractedCursors, path.resolve(stagePkg, 'Goshawk-Prism-Cursors'));
+        }
+      }
       execFileSync('tar', ['-czf', updatePackPath, '-C', stageRoot, 'goshawk-update-pack'], {
         stdio: 'ignore',
       });
@@ -175,6 +190,7 @@ async function packBundle() {
         'airootfs/usr/share/plasma/plasmoids/org.goshawk.coastmenu',
         'airootfs/usr/share/plasma/plasmoids/org.goshawk.launchpad',
         'airootfs/usr/share/plasma/plasmoids/org.goshawk.windowtitle',
+        'airootfs/usr/share/plasma/plasmoids/org.goshawk.docktasks',
         'airootfs/usr/share/plasma/look-and-feel/org.apexos.coast-dark',
         'airootfs/usr/share/plasma/look-and-feel/org.apexos.coast-light',
         'airootfs/usr/share/plasma/desktoptheme/GoshawkCoastDark',
@@ -190,18 +206,17 @@ async function packBundle() {
         'airootfs/usr/share/icons/Goshawk/launchpad-grid.svg',
         'airootfs/usr/share/icons/Goshawk/start-button-emblem.png',
         'airootfs/usr/share/icons/Goshawk/scalable/apps',
-        'airootfs/usr/share/icons/GoshawkCoast-WhiteSur',
-        'airootfs/usr/share/icons/GoshawkCoast-WhiteSur-dark',
+        'airootfs/usr/share/icons/Alpine-Sur',
         'airootfs/usr/local/bin/apexos-theme-switch',
         'airootfs/usr/local/bin/apexos-layout-switcher',
         'airootfs/usr/local/bin/goshawk-build-coast-kvantum',
         'airootfs/usr/local/bin/goshawk-settings',
         'airootfs/usr/local/bin/goshawk-icon-sync',
+        'airootfs/usr/local/bin/alpine-sur-sync',
         'airootfs/usr/local/lib/goshawk-settings',
         'airootfs/usr/share/applications/goshawk-settings.desktop',
         'airootfs/usr/share/applications/goshawk-icons-sync.desktop',
-        'airootfs/usr/share/applications/goshawk-coast-light-sync.desktop',
-        'airootfs/usr/share/applications/goshawk-coast-dark-sync.desktop',
+        'airootfs/usr/share/applications/alpine-sur-sync.desktop',
       ].filter((rel) => fs.existsSync(path.resolve(apexosDir, rel)));
 
       execFileSync('tar', ['-czf', coastPackPath, '-C', apexosDir, ...coastItems], {
@@ -247,6 +262,20 @@ async function packBundle() {
     packCondor(rootDir);
   } catch (err) {
     console.warn('  ! Could not refresh condor.tar.gz:', err);
+  }
+
+  try {
+    const { packLyrebird } = await import('./pack-lyrebird');
+    packLyrebird(rootDir);
+  } catch (err) {
+    console.warn('  ! Could not refresh lyrebird.tar.gz:', err);
+  }
+
+  try {
+    const { packMerlin } = await import('./pack-merlin');
+    packMerlin(rootDir);
+  } catch (err) {
+    console.warn('  ! Could not refresh merlin.tar.gz:', err);
   }
 
   // 6. public/ runtime files only (tarballs, maintenance.html, SEO files — static images/icons live in dist/)

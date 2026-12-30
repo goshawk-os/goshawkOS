@@ -12,6 +12,7 @@ KCM.SimpleKCM {
     readonly property string emblemIcon: "/usr/share/icons/Goshawk/start-button-emblem.png"
     readonly property string gridIcon: "/usr/share/icons/Goshawk/start-button-grid.svg"
     readonly property string monoIcon: "/usr/share/icons/Goshawk/start-button-mono.svg"
+    readonly property string natoIcon: normalizeFileUrl(Qt.resolvedUrl("../images/nato-logo.svg"))
 
     property alias cfg_alignLeft: leftAlignRadio.checked
     property string cfg_allAppsMode: "alphabetical"
@@ -155,9 +156,11 @@ KCM.SimpleKCM {
         }
 
         // --- BUILT-IN GOSHAWK OS ICON PRESETS ---
-        RowLayout {
+        GridLayout {
             Kirigami.FormData.label: "Presets:"
-            spacing: Kirigami.Units.smallSpacing
+            columns: 3
+            columnSpacing: Kirigami.Units.smallSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
 
             QQC2.Button {
                 text: "Goshawk Wing"
@@ -201,6 +204,17 @@ KCM.SimpleKCM {
                 icon.width: 22
                 icon.height: 22
                 onClicked: configPage.cfg_icon = configPage.gridIcon
+            }
+
+            QQC2.Button {
+                text: "NATO Emblem"
+                checkable: true
+                checked: configPage.cfg_icon === configPage.natoIcon || configPage.cfg_icon === "/usr/share/icons/Goshawk/start-button-nato.svg" || configPage.cfg_icon === "nato-vanguard-logo"
+                icon.source: Qt.resolvedUrl("../images/nato-logo.svg")
+                icon.color: "transparent"
+                icon.width: 22
+                icon.height: 22
+                onClicked: configPage.cfg_icon = configPage.natoIcon
             }
         }
 

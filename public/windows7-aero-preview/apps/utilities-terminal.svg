@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="cmdFrame" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#D9EEFF"/>
+      <stop offset="48%" stop-color="#76B7EA"/>
+      <stop offset="100%" stop-color="#296BB0"/>
+    </linearGradient>
+    <filter id="sh" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#0F172A" flood-opacity="0.40"/>
+    </filter>
+  </defs>
+  <g filter="url(#sh)">
+    <rect x="6" y="10" width="52" height="44" rx="5" fill="url(#cmdFrame)" stroke="#1B528C" stroke-width="1.5"/>
+    <rect x="10" y="19" width="44" height="31" rx="2" fill="#0C1118" stroke="#4D7FB0" stroke-width="1"/>
+    <rect x="44" y="12.5" width="9" height="4" rx="1" fill="#E04638" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="0.6"/>
+    <polyline points="16,28 24,33 16,38" fill="none" stroke="#E5F6FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="27" y1="38" x2="38" y2="38" stroke="#7AE0FF" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

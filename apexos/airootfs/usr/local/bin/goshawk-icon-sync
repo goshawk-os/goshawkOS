@@ -47,18 +47,6 @@ THEME_SPECS: Dict[str, Dict[str, object]] = {
         "style": "goshawk",
         "parents": ("Papirus-Dark", "Papirus"),
     },
-    "coast-light": {
-        "dir_name": "GoshawkCoast-WhiteSur",
-        "label": "Goshawk Coast Light",
-        "style": "coast-light",
-        "parents": ("WhiteSur", "Goshawk"),
-    },
-    "coast-dark": {
-        "dir_name": "GoshawkCoast-WhiteSur-dark",
-        "label": "Goshawk Coast Dark",
-        "style": "coast-dark",
-        "parents": ("WhiteSur-dark", "WhiteSur", "GoshawkCoast-WhiteSur", "Goshawk"),
-    },
 }
 
 EXACT_HANDCRAFTED_RULES: List[Tuple[str, str]] = [
@@ -68,7 +56,7 @@ EXACT_HANDCRAFTED_RULES: List[Tuple[str, str]] = [
     (r"\b(vulture|goshawk-vulture)\b", "vulture"),
     (r"\b(lyrebird|goshawk-lyrebird)\b", "lyrebird"),
     (r"\b(merlin|merlin-assistant)\b", "merlin-assistant"),
-    (r"\b(mockingbird|mockingbird-windows-start)\b", "mockingbird"),
+    (r"\bmockingbird\b", "mockingbird"),
     (r"\b(goshawk-settings|apexos-control-centre)\b", "goshawk-settings"),
     (r"\b(systemsettings|org\.kde\.systemsettings)\b", "systemsettings"),
 ]
@@ -369,19 +357,27 @@ def refresh_caches(theme_dir: Path) -> None:
             except OSError:
                 pass
     if shutil.which("gtk-update-icon-cache"):
-        subprocess.run(
-            ["gtk-update-icon-cache", "-f", "-t", str(theme_dir)],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
+        try:
+            subprocess.run(
+                ["gtk-update-icon-cache", "-f", "-t", str(theme_dir)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+                timeout=20,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
     if shutil.which("kbuildsycoca6"):
-        subprocess.run(
-            ["kbuildsycoca6", "--noincremental"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
+        try:
+            subprocess.run(
+                ["kbuildsycoca6", "--noincremental"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+                timeout=20,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
 
 
 def scan_installed_apps() -> Tuple[int, Dict[str, Dict[str, str]]]:
@@ -509,26 +505,26 @@ def sync_single_theme(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Scan installed apps and create missing Goshawk, Coast Light, and Coast Dark icons."
+        description="Scan installed apps and create missing Goshawk icons."
     )
     parser.add_argument(
         "--theme",
-        choices=("goshawk", "coast-light", "coast-dark", "all"),
-        default="all",
-        help="Target icon theme (default: all)",
+        choices=("goshawk", "all"),
+        default="goshawk",
+        help="Target icon theme (default: goshawk)",
     )
     parser.add_argument("--list-missing", action="store_true", help="Report missing icons without writing files")
     parser.add_argument("--force", action="store_true", help="Regenerate previously auto-generated icons")
     parser.add_argument(
         "--all-missing",
         action="store_true",
-        help="Ignore inherited Papirus/WhiteSur parent themes and check only the target theme folder",
+        help="Ignore inherited Papirus parent themes and check only the target theme folder",
     )
-    parser.add_argument("--theme-dir", default=None, help="Override target theme directory (single-theme mode only)")
+    parser.add_argument("--theme-dir", default=None, help="Override target theme directory")
     parser.add_argument("--quiet", action="store_true", help="Compact summary output")
     args = parser.parse_args()
 
-    targets = ["goshawk", "coast-light", "coast-dark"] if args.theme == "all" else [args.theme]
+    targets = ["goshawk"]
     if args.theme_dir and len(targets) > 1:
         raise SystemExit("--theme-dir can only be used with a single --theme target.")
 
@@ -548,7 +544,7 @@ def main() -> int:
         found_any = found_any or ok
 
     if not found_any:
-        raise SystemExit("No matching Goshawk / Coast icon theme found in ~/.local/share/icons or /usr/share/icons.")
+        raise SystemExit("No matching Goshawk icon theme found in ~/.local/share/icons or /usr/share/icons.")
     return 0
 
 

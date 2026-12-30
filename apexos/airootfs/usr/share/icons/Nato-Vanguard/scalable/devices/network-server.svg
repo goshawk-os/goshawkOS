@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+  <linearGradient id="dnas-chassis" x1="8%" y1="6%" x2="92%" y2="94%">
+    <stop offset="0%" stop-color="#445538"/>
+    <stop offset="50%" stop-color="#2D3A25"/>
+    <stop offset="100%" stop-color="#1E2718"/>
+  </linearGradient>
+  <linearGradient id="dnas-well" x1="15%" y1="10%" x2="85%" y2="92%">
+    <stop offset="0%" stop-color="#25311F"/>
+    <stop offset="100%" stop-color="#182014"/>
+  </linearGradient>
+  <linearGradient id="dnas-nato" x1="10%" y1="8%" x2="90%" y2="92%">
+    <stop offset="0%" stop-color="#586E43"/>
+    <stop offset="52%" stop-color="#3B4D2D"/>
+    <stop offset="100%" stop-color="#25321C"/>
+  </linearGradient>
+  <linearGradient id="dnas-brass" x1="8%" y1="6%" x2="92%" y2="94%">
+    <stop offset="0%" stop-color="#FCE7A2"/>
+    <stop offset="48%" stop-color="#D4AE54"/>
+    <stop offset="100%" stop-color="#8A681D"/>
+  </linearGradient>
+  <linearGradient id="dnas-steel" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#E8E4D4"/>
+    <stop offset="55%" stop-color="#A6A891"/>
+    <stop offset="100%" stop-color="#5B614C"/>
+  </linearGradient>
+  <linearGradient id="dnas-crimson" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#F55B6C"/>
+    <stop offset="55%" stop-color="#D12D42"/>
+    <stop offset="100%" stop-color="#821524"/>
+  </linearGradient>
+  <linearGradient id="dnas-emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#7EE08A"/>
+    <stop offset="55%" stop-color="#39A652"/>
+    <stop offset="100%" stop-color="#1D5C2C"/>
+  </linearGradient>
+  <linearGradient id="dnas-orange" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#FFB84D"/>
+    <stop offset="52%" stop-color="#E67A28"/>
+    <stop offset="100%" stop-color="#A64312"/>
+  </linearGradient>
+  <linearGradient id="dnas-sky" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#6DD5FF"/>
+    <stop offset="55%" stop-color="#2B94D9"/>
+    <stop offset="100%" stop-color="#15578A"/>
+  </linearGradient>
+  <linearGradient id="dnas-purple" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#A892FF"/>
+    <stop offset="55%" stop-color="#6B56D6"/>
+    <stop offset="100%" stop-color="#3C2B8C"/>
+  </linearGradient>
+  <linearGradient id="dnas-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#E8CA74" stop-opacity="0.94"/>
+    <stop offset="50%" stop-color="#7D8E5D" stop-opacity="0.9"/>
+    <stop offset="100%" stop-color="#9C8044" stop-opacity="0.92"/>
+  </linearGradient>
+  <linearGradient id="dnas-sheen" x1="0%" y1="0%" x2="55%" y2="100%">
+    <stop offset="0%" stop-color="#FFF9E0" stop-opacity="0.14"/>
+    <stop offset="45%" stop-color="#DCE4C0" stop-opacity="0.04"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+  
+  <ellipse cx="64" cy="122" rx="43" ry="4.2" fill="#000000" fill-opacity="0.4"/>
+  <path d="M 22 10 L 106 10 L 118 22 L 118 106 L 106 118 L 22 118 L 10 106 L 10 22 Z" fill="url(#dnas-chassis)" stroke="url(#dnas-rim)" stroke-width="2.2"/>
+  <!-- Subtle coyote-tan & moss camo edge facets on outer bezel -->
+  <polygon points="10,44 20,38 20,66 10,74" fill="#6B5836" fill-opacity="0.42"/>
+  <polygon points="108,58 118,50 118,86 108,82" fill="#52663B" fill-opacity="0.45"/>
+  <rect x="44" y="12.2" width="40" height="3.2" rx="1.2" fill="#8EA369"/>
+  <path d="M 26 19 L 102 19 L 109 26 L 109 100 L 102 107 L 26 107 L 19 100 L 19 26 Z" fill="url(#dnas-well)" stroke="#60734C" stroke-opacity="0.72" stroke-width="1.2"/>
+  <path d="M 22 11 L 106 11 L 117 22 L 117 48 L 11 64 L 11 22 Z" fill="url(#dnas-sheen)"/>
+  <circle cx="19" cy="19" r="2" fill="#6B5836" stroke="#F0D584" stroke-width="0.7"/>
+  <circle cx="109" cy="19" r="2" fill="#6B5836" stroke="#F0D584" stroke-width="0.7"/>
+  <circle cx="19" cy="109" r="2" fill="#6B5836" stroke="#F0D584" stroke-width="0.7"/>
+  <circle cx="109" cy="109" r="2" fill="#6B5836" stroke="#F0D584" stroke-width="0.7"/>
+  <rect x="29" y="30" width="70" height="19" rx="3" fill="#1E2F45" stroke="#8FA8C8" stroke-width="2"/>
+     <rect x="29" y="54" width="70" height="19" rx="3" fill="#1E2F45" stroke="#8FA8C8" stroke-width="2"/>
+     <rect x="29" y="78" width="70" height="19" rx="3" fill="#1E2F45" stroke="#8FA8C8" stroke-width="2"/>
+     <circle cx="41" cy="39.5" r="3.2" fill="#4CE083"/>
+     <circle cx="41" cy="63.5" r="3.2" fill="#4CE083"/>
+     <circle cx="41" cy="87.5" r="3.2" fill="#FCE7A2"/>
+     <line x1="56" y1="39.5" x2="88" y2="39.5" stroke="#6DD5FF" stroke-width="2.6"/>
+     <line x1="56" y1="63.5" x2="88" y2="63.5" stroke="#6DD5FF" stroke-width="2.6"/>
+     <line x1="56" y1="87.5" x2="88" y2="87.5" stroke="#6DD5FF" stroke-width="2.6"/>
+  <polygon points="64,108.3 65.344,111.156 68.2,112.5 65.344,113.844 64,116.7 62.656,113.844 59.8,112.5 62.656,111.156" fill="#D4AE54" fill-opacity="0.88"/>
+
+</svg>

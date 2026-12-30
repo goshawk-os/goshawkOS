@@ -406,7 +406,7 @@ export async function packAegisBrowser(rootDir = process.cwd()): Promise<string>
   }
 
   // Ensure scripts are executable
-  for (const rel of ['bin/aegis', 'install.sh', 'uninstall.sh']) {
+  for (const rel of ['bin/aegis', 'bin/aegis-rebrand-locales', 'install.sh', 'uninstall.sh']) {
     const p = path.join(aegisDir, rel);
     if (fs.existsSync(p)) fs.chmodSync(p, 0o755);
   }
@@ -417,11 +417,32 @@ export async function packAegisBrowser(rootDir = process.cwd()): Promise<string>
     const goshawkSvgPath = path.join(aegisDir, 'assets', 'aegis-goshawk.svg');
     const coastSvgPath = path.join(aegisDir, 'assets', 'aegis-coast.svg');
 
-    // Launcher binary
+    // Launcher binary + locale UI rebrander + pacman hook
     const destBin = path.join(airootfsDir, 'usr', 'local', 'bin', 'aegis');
     fs.mkdirSync(path.dirname(destBin), { recursive: true });
     fs.copyFileSync(path.join(aegisDir, 'bin', 'aegis'), destBin);
     fs.chmodSync(destBin, 0o755);
+
+    const rebrandSrc = path.join(aegisDir, 'bin', 'aegis-rebrand-locales');
+    if (fs.existsSync(rebrandSrc)) {
+      const destRebrand = path.join(airootfsDir, 'usr', 'local', 'bin', 'aegis-rebrand-locales');
+      fs.copyFileSync(rebrandSrc, destRebrand);
+      fs.chmodSync(destRebrand, 0o755);
+
+      const hookDest = path.join(
+        airootfsDir,
+        'etc',
+        'pacman.d',
+        'hooks',
+        '99-aegis-rebrand-locales.hook'
+      );
+      fs.mkdirSync(path.dirname(hookDest), { recursive: true });
+      fs.writeFileSync(
+        hookDest,
+        `[Trigger]\nOperation = Install\nOperation = Upgrade\nType = Package\nTarget = chromium\nTarget = ungoogled-chromium\n\n[Action]\nDescription = Applying Aegis Browser UI branding to web engine locales...\nWhen = PostTransaction\nExec = /usr/local/bin/aegis-rebrand-locales\n`,
+        'utf8'
+      );
+    }
 
     // Runtime share directory (extensions, policies, assets)
     const destShare = path.join(airootfsDir, 'usr', 'local', 'share', 'aegis');
@@ -464,20 +485,12 @@ export async function packAegisBrowser(rootDir = process.cwd()): Promise<string>
 
     // Theme-matched SVG icons so default Goshawk install never shows the Neon icon:
     // - Goshawk (default theme) -> circular cobalt-sky Goshawk medallion (aegis-goshawk.svg)
-    // - GoshawkCoast-WhiteSur*  -> macOS squircle icon (aegis-coast.svg)
     // - hicolor / pixmaps       -> Neon Obsidian fallback (aegis.svg + PNGs)
+    // (Alpine-Sur ships its own symbol-only squircle aegis.svg / aegis-browser.svg)
     const themeIconMappings: Array<{ dir: string; src: string }> = [
       {
         dir: path.join(airootfsDir, 'usr', 'share', 'icons', 'Goshawk', 'scalable', 'apps'),
         src: goshawkSvgPath,
-      },
-      {
-        dir: path.join(airootfsDir, 'usr', 'share', 'icons', 'GoshawkCoast-WhiteSur', 'scalable', 'apps'),
-        src: coastSvgPath,
-      },
-      {
-        dir: path.join(airootfsDir, 'usr', 'share', 'icons', 'GoshawkCoast-WhiteSur-dark', 'scalable', 'apps'),
-        src: coastSvgPath,
       },
       {
         dir: path.join(airootfsDir, 'usr', 'share', 'icons', 'hicolor', 'scalable', 'apps'),
@@ -561,6 +574,7 @@ export async function packAegisBrowser(rootDir = process.cwd()): Promise<string>
       'uninstall.ps1',
       'aegis-launcher.ps1',
       'aegis-taskbar.ps1',
+      'aegis-rebrand-locales.ps1',
       'Aegis.vbs',
       'README-Windows.txt',
     ]) {

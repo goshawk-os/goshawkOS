@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Goshawk OS Team"
+      }
+    ],
+    "Id": "NatoVanguard-Hungary",
+    "License": "GPL-3.0-or-later",
+    "Name": "NATO Vanguard — Hungary (Hungarian 2015M Multicam)"
+  }
+}

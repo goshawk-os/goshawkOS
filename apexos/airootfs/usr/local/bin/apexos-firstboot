@@ -4,11 +4,19 @@
 MARKER="${HOME}/.config/apexos-firstboot.done"
 [[ -f "${MARKER}" ]] && exit 0
 
+# Prevent concurrent first-boot runs if autostart is triggered twice
+LOCKFILE="/tmp/apexos-firstboot-${UID:-$(id -u)}.lock"
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"${LOCKFILE}"
+  flock -n 9 || exit 0
+fi
+
 mkdir -p "${HOME}/.config" "${HOME}/Desktop"
 
 # Place clean desktop shortcuts for quick access (installer shortcut appears only in live session)
 for app in \
   /usr/share/applications/install-apexos.desktop \
+  /usr/share/applications/goshawk-recovery.desktop \
   /usr/share/applications/merlin-assistant.desktop \
   /usr/share/applications/steam.desktop \
   /usr/share/applications/aegis-browser.desktop; do
@@ -69,12 +77,12 @@ if [[ -n "${KWC}" ]]; then
   "${KWC}" --file kglobalshortcutsrc --group "services" --group "org.kde.spectacle.desktop" --key "RectangularRegionScreenShot" $'Meta+Shift+S\tPrint' || true
 fi
 
-# Wait briefly for PlasmaShell D-Bus service to come up on first login
-for _ in $(seq 1 25); do
+# Wait briefly for PlasmaShell D-Bus service to come up on first login (250ms poll = faster boot)
+for _ in $(seq 1 100); do
   if dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1; then
     break
   fi
-  sleep 1
+  sleep 0.25
 done
 
 # Remove any stale kdedefaults before applying Goshawk OS Dark Global Theme
@@ -93,9 +101,9 @@ elif command -v plasma-apply-lookandfeel >/dev/null 2>&1 && [[ -d /usr/share/pla
   plasma-apply-lookandfeel -a org.apexos.dark --resetLayout || true
 fi
 
-# Enable Flathub for Discover & Flatpak apps
+# Enable Flathub asynchronously with a 15s timeout so offline first boots never stall
 if command -v flatpak >/dev/null 2>&1; then
-  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+  ( timeout 15 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || true ) &
 fi
 
 touch "${MARKER}"

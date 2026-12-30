@@ -29,7 +29,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What if I need Adobe Creative Cloud, Microsoft 365, or a specialized Windows 11 program?',
-    a: 'For heavy proprietary suites or hardware-locked utilities that cannot run in Wine on any Linux distro, use Mockingbird VM Studio—Goshawk OS’s built-in hardware-accelerated KVM/QEMU Windows 11 VM with FreeRDP Coherence mode. Individual Windows 11 app windows float seamlessly alongside your Linux apps, complete with a native Windows Start Menu widget on your dock, shared folders, clipboard sync, and right-click "Open in Mockingbird" support.',
+    a: 'Use Mockingbird VM Studio—Goshawk OS’s built-in KVM/QEMU virtual machine manager with UEFI, TPM 2.0, fast SPICE display, Coherence mode for individual Windows apps, instant qcow2 snapshots, and a native KDE Plasma Windows Start Menu widget.',
   },
   {
     q: 'Does Goshawk OS work with NVIDIA, AMD, and Intel graphics cards?',
@@ -45,7 +45,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What browser and media player come preinstalled?',
-    a: 'Goshawk OS ships with Aegis Browser (zero-telemetry Chromium with built-in tracker shielding) and Raven Media Player (universal obsidian-glass player powered by embedded libmpv & FFmpeg for MKV, MP4, HEVC, AV1, FLAC, and streams). Their underlying Chromium and mpv engines are hidden cleanly from menus so you only ever see Aegis and Raven.',
+    a: 'Goshawk OS ships with Aegis Browser (zero-telemetry private web browser with built-in tracker shielding and Neon Obsidian UI) and Raven Media Player (universal obsidian-glass player powered by embedded libmpv & FFmpeg for MKV, MP4, HEVC, AV1, FLAC, and streams).',
   },
   {
     q: 'Do I have to use the terminal?',
